@@ -1,0 +1,92 @@
+<div class="userAccountWrap login-page">
+  <div class="image-part-left login-hero">
+    <div class="image-content-part">
+      <span class="hero-pill">Fixed Asset Management • Lifecycle Tracking</span>
+      <h2 class="HeadingUA">Manage and Track Your Business Assets</h2>
+      <p class="stepTitle">Track your business's tangible assets with Asatrax's easy and efficient fixed asset management software. From acquisition to disposal, gain complete visibility and control.</p>
+      <ul class="hero-features">
+        <li><i class="fa fa-check" aria-hidden="true"></i> No Credit Card Required</li>
+        <li><i class="fa fa-check" aria-hidden="true"></i> 14-Day Free Trial</li>
+        <li><i class="fa fa-check" aria-hidden="true"></i> Cancel Anytime</li>
+      </ul>
+    </div>
+  </div>
+  <div class="content-part-right login-form-panel">
+    <div class="ucCont login-form-box">
+      <img class="AsatraxLogo login-logo" src="assets/images/company_logo.svg" alt="Asatrax">
+      <h5 class="login-heading">Sign In</h5>
+      <form class="formCustomUA" id="loginForm" [formGroup]="loginFormGroup" (keydown.enter)="handleEnterKey($event)">
+        <div class="fcCustom">
+          <label>{{ "LOGIN.L-106" | translate }}</label>
+          <input type="text" class="form-control right" tabindex="1" #search formControlName="username" name="username"
+            placeholder="{{ 'LOGIN.L-111' | translate }}" />
+          <div *ngIf="loginFormGroup.controls.username.errors" class="text-danger fs-12">
+            <div *ngIf="
+                submitFlag && loginFormGroup.controls.username.errors.required
+              ">
+              {{ "CMO.C-104" | translate }}
+            </div>
+
+            <div *ngIf="loginFormGroup.controls.username.errors.email">
+              Please enter a valid email address
+            </div>
+          </div>
+        </div>
+
+        <div class="fcCustom mb-0">
+          <label>{{ "LOGIN.L-108" | translate }}</label>
+          <div class="form-group Eye">
+            <div class="input-group">
+              <input #passwordInput class="form-control right" tabindex="2" [type]="isTextFieldType ? 'text' : 'password'"
+                placeholder="{{ 'LOGIN.L-112' | translate }}" formControlName="password" />
+
+              <div (click)="togglePasswordFieldType()" class="input-group-addon right">
+                <i class="fa fa-eye" aria-hidden="true" *ngIf="isTextFieldType"></i>
+                <i class="fa fa-eye-slash" aria-hidden="true" *ngIf="!isTextFieldType"></i>
+              </div>
+            </div>
+
+            <div *ngIf="loginFormGroup.controls.password.errors" class="text-danger fs-12">
+              <div *ngIf="
+                  submitFlag && loginFormGroup.controls.password.errors.required
+                ">
+                {{ "CMO.C-104" | translate }}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-3 mb-3 d-flex remMeSec" style="text-align: center;">
+          <div class="me-2 w-50 tleft">
+            <input type="checkbox" [checked]="rememberMe" (change)="rememberMe = $any($event.target).checked"> Remember me
+          </div>
+          <a class="w-50 tRight" routerLink="/en/forgot-password" tabindex="4">{{
+            "LOGIN.L-109" | translate
+            }}</a>
+        </div>
+        <div class="fcCustomActions mb-30">
+          <button type="button" class="uaActionBtn1 login-submit-btn" tabindex="3" (click)="onSubmit()">
+            {{ "LOGIN.L-104" | translate }}
+          </button>
+        </div>
+        <div class="apk-link-row">
+          <span class="apk-link-text">Android APK</span>
+          <button type="button" class="apk-icon-btn" (click)="openAndroidApk()" aria-label="Open Android APK link in new tab">
+            <img src="assets/images/android-apk-icon.png" alt="Android" class="android-icon-img">
+          </button>
+          <button type="button" class="apk-icon-btn" (click)="copyAndroidApkLink()" aria-label="Copy Android APK link">
+            <i class="fa fa-copy" aria-hidden="true"></i>
+          </button>
+        </div>
+        <footer class="login-footer" >
+          <p class="Plink login-developed-by">Developed by <a href="https://inspoworks.com/" target="_blank" rel="noopener noreferrer">Inspoworks Technologies</a></p>
+          <p class="Plink">© Copyright 2023. All Rights Reserved.</p>
+        </footer>
+
+
+
+
+      </form>
+    </div>
+  </div>
+</div>
+<notifier-container></notifier-container>

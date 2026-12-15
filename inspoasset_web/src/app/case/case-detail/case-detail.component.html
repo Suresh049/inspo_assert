@@ -1,0 +1,424 @@
+<section class="case-detail-page" *ngIf="caseData">
+  <header class="case-detail-header">
+    <div class="case-detail-header-inner">
+      <div class="case-detail-title-wrap">
+        <h1 class="case-detail-title">Case details</h1>
+        <p class="case-detail-description mb-0">{{ caseData?.caseNumber }} · {{ caseData?.caseTitle }}</p>
+      </div>
+      <div class="case-detail-header-actions">
+        <button type="button" class="btn btn-case-back" (click)="backToList()">Back to list</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="case-detail-card card">
+        <div class="card-header case-detail-card-header">
+          <h2 class="case-detail-card-title mb-0">Case info</h2>
+        </div>
+        <div class="card-body">
+          <dl class="case-detail-dl">
+            <div class="case-detail-dl-row"><dt>Case number</dt><dd>{{ caseData?.caseNumber || '—' }}</dd></div>
+            <div class="case-detail-dl-row"><dt>Case title</dt><dd>{{ caseData?.caseTitle || '—' }}</dd></div>
+            <div class="case-detail-dl-row"><dt>Case type</dt><dd>{{ caseData?.caseType || '—' }}</dd></div>
+            <div class="case-detail-dl-row"><dt>Status</dt><dd><span class="case-detail-badge" [ngClass]="getStatusClass(caseData?.status)">{{ caseData?.status || '—' }}</span></dd></div>
+            <div class="case-detail-dl-row"><dt>Opened date</dt><dd>{{ caseData?.openedDate | dateFormat }}</dd></div>
+            <div class="case-detail-dl-row"><dt>Closed date</dt><dd>{{ caseData?.closedDate ? (caseData?.closedDate | dateFormat) : '—' }}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="case-detail-card card">
+        <div class="card-header case-detail-card-header">
+          <h2 class="case-detail-card-title mb-0">Legal &amp; court</h2>
+        </div>
+        <div class="card-body">
+          <dl class="case-detail-dl">
+            <div class="case-detail-dl-row"><dt>Court name</dt><dd>{{ caseData?.courtName || '—' }}</dd></div>
+            <div class="case-detail-dl-row"><dt>Investigating agency</dt><dd>{{ caseData?.investigatingAgency || '—' }}</dd></div>
+            <div class="case-detail-dl-row"><dt>Description</dt><dd>{{ caseData?.description || '—' }}</dd></div>
+            <div class="case-detail-dl-row"><dt>Legal basis</dt><dd>{{ legalBasisList?.length || 0 }}</dd></div>
+            <div class="case-detail-dl-row"><dt>Milestones</dt><dd>{{ milestonesList?.length || 0 }}</dd></div>
+            <div class="case-detail-dl-row"><dt>Judgments</dt><dd>{{ judgmentsList?.length || 0 }}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="case-detail-card card">
+        <div class="card-header case-detail-card-header">
+          <h2 class="case-detail-card-title mb-0">Notes &amp; links</h2>
+        </div>
+        <div class="card-body">
+          <dl class="case-detail-dl">
+            <div class="case-detail-dl-row"><dt>Notes</dt><dd>{{ caseData?.notes || '—' }}</dd></div>
+            <div class="case-detail-dl-row"><dt>Created by</dt><dd>{{ caseData?.createdBy || '—' }}</dd></div>
+            <div class="case-detail-dl-row"><dt>Linked assets</dt><dd>{{ caseAssets?.length || 0 }}</dd></div>
+            <div class="case-detail-dl-row"><dt>Documents</dt><dd>{{ caseDocuments?.length || 0 }}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="case-detail-tabs card mt-4">
+    <ul class="nav case-detail-nav-tabs" id="caseTabs" role="tablist">
+      <li class="nav-item"><a class="nav-link active" id="legal-basis-tab" data-bs-toggle="tab" href="#legal-basis" role="tab">Legal basis</a></li>
+      <li class="nav-item"><a class="nav-link" id="milestones-tab" data-bs-toggle="tab" href="#milestones" role="tab">Milestones</a></li>
+      <li class="nav-item"><a class="nav-link" id="judgments-tab" data-bs-toggle="tab" href="#judgments" role="tab">Judgments</a></li>
+      <li class="nav-item"><a class="nav-link" id="assets-tab" data-bs-toggle="tab" href="#assets" role="tab">Linked assets</a></li>
+      <li class="nav-item"><a class="nav-link" id="documents-tab" data-bs-toggle="tab" href="#documents" role="tab">Documents</a></li>
+    </ul>
+    <div class="tab-content case-detail-tab-content" id="caseTabContent">
+      <!-- Legal basis -->
+      <div class="tab-pane fade show active" id="legal-basis" role="tabpanel">
+        <div class="case-detail-tab-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h3 class="case-detail-tab-title mb-0">Legal basis</h3>
+          <button type="button" class="btn btn-case-add" (click)="openLegalBasisForm()">+ Add legal basis</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table case-detail-table table-hover mb-0">
+            <thead><tr><th>Basis type</th><th>Document number</th><th>Issued date</th><th>Issued by</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let basis of legalBasisList"><td>{{ getBasisTypeLabel(basis.basisType) }} <span *ngIf="basis.basisTypeCustom" class="text-muted">({{ basis.basisTypeCustom }})</span></td><td>{{ basis.documentNumber }}</td><td>{{ basis.issuedDate | dateFormat }}</td><td>{{ basis.issuedBy }}</td><td>{{ basis.isActive ? 'Active' : 'Inactive' }}</td><td class="text-end"><button type="button" class="btn btn-case-delete-sm" (click)="deleteLegalBasis(basis.legalBasisId)">Delete</button></td></tr>
+              <tr *ngIf="!legalBasisList?.length"><td colspan="6" class="text-center case-detail-empty">No records</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <!-- Milestones -->
+      <div class="tab-pane fade" id="milestones" role="tabpanel">
+        <div class="case-detail-tab-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h3 class="case-detail-tab-title mb-0">Court milestones</h3>
+          <button type="button" class="btn btn-case-add" (click)="openMilestoneForm()">+ Add milestone</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table case-detail-table table-hover mb-0">
+            <thead><tr><th>Type</th><th>Date</th><th>Outcome</th><th>Description</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let milestone of milestonesList"><td>{{ getMilestoneTypeLabel(milestone.milestoneType) }}</td><td>{{ milestone.milestoneDate | dateFormat }}</td><td>{{ getOutcomeLabel(milestone.outcome) }}</td><td>{{ milestone.description || '—' }}</td><td class="text-end"><button type="button" class="btn btn-case-delete-sm" (click)="deleteMilestone(milestone.milestoneId)">Delete</button></td></tr>
+              <tr *ngIf="!milestonesList?.length"><td colspan="5" class="text-center case-detail-empty">No records</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <!-- Judgments -->
+      <div class="tab-pane fade" id="judgments" role="tabpanel">
+        <div class="case-detail-tab-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h3 class="case-detail-tab-title mb-0">Judgments</h3>
+          <button type="button" class="btn btn-case-add" (click)="openJudgmentForm()">+ Add judgment</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table case-detail-table table-hover mb-0">
+            <thead><tr><th>Type</th><th>Date</th><th>Amount</th><th>Final</th><th>Description</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let judgment of judgmentsList"><td>{{ getJudgmentTypeLabel(judgment.judgmentType) }}</td><td>{{ judgment.judgmentDate | dateFormat }}</td><td>{{ judgment.judgmentAmount | currency }}</td><td>{{ judgment.isFinal ? 'Yes' : 'No' }}</td><td>{{ judgment.description || '—' }}</td><td class="text-end"><button type="button" class="btn btn-case-delete-sm" (click)="deleteJudgment(judgment.judgmentId)">Delete</button></td></tr>
+              <tr *ngIf="!judgmentsList?.length"><td colspan="6" class="text-center case-detail-empty">No records</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <!-- Linked assets -->
+      <div class="tab-pane fade" id="assets" role="tabpanel">
+        <div class="case-detail-tab-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h3 class="case-detail-tab-title mb-0">Linked assets</h3>
+          <button type="button" class="btn btn-case-add" (click)="openLinkAssetForm()">+ Link asset</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table case-detail-table table-hover mb-0">
+            <thead><tr><th>Asset ID</th><th>Linked date</th><th>Link reason</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let asset of caseAssets"><td><a (click)="viewAsset(asset.assetId)" class="case-detail-link">{{ asset.assetId }}</a></td><td>{{ asset.linkedDate | dateFormat }}</td><td>{{ asset.linkReason || '—' }}</td><td>{{ asset.status || '—' }}</td><td class="text-end"><button type="button" class="btn btn-case-delete-sm" (click)="unlinkAsset(asset.id)">Unlink</button></td></tr>
+              <tr *ngIf="!caseAssets?.length"><td colspan="5" class="text-center case-detail-empty">No records</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <!-- Documents -->
+      <div class="tab-pane fade" id="documents" role="tabpanel">
+        <div class="case-detail-tab-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h3 class="case-detail-tab-title mb-0">Documents</h3>
+          <button type="button" class="btn btn-case-add" (click)="openDocumentForm()">+ Upload document</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table case-detail-table table-hover mb-0">
+            <thead><tr><th>Description</th><th>File type</th><th>File name</th><th>Upload date</th><th>Upload by</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let doc of caseDocuments">
+                <td>{{ doc.description || '—' }}</td>
+                <td>{{ doc.fileType || '—' }}</td>
+                <td>{{ doc.fileName || '—' }}</td>
+                <td>{{ (doc.uploadedDate || doc.createdOn) | dateFormat }}</td>
+                <td>{{ doc.createdBy || '—' }}</td>
+                <td class="case-detail-doc-actions">
+                  <button type="button" class="btn btn-case-detail-icon" (click)="openCaseDocumentView(doc, caseDocumentViewModal)" title="View" aria-label="View">
+                    <i class="fa fa-eye" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="btn btn-case-detail-icon" (click)="downloadCaseDocument(doc, $event)" [disabled]="isCaseDocumentDownloading(doc)" title="Download" aria-label="Download">
+                    <i *ngIf="!isCaseDocumentDownloading(doc)" class="fa fa-download" aria-hidden="true"></i>
+                    <i *ngIf="isCaseDocumentDownloading(doc)" class="fa fa-spinner fa-spin" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="btn btn-case-detail-icon btn-case-detail-icon-danger" (click)="deleteDocument(doc.fileId)" title="Delete" aria-label="Delete">
+                    <i class="fa fa-trash" aria-hidden="true"></i>
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="!caseDocuments?.length"><td colspan="6" class="text-center case-detail-empty">No records</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div *ngIf="!caseData && caseIdValue" class="case-detail-loading text-center py-5 text-muted">Loading...</div>
+
+<ng-template #caseDocumentViewModal let-modal>
+  <div class="modal-header case-document-view-modal-header">
+    <h5 class="modal-title mb-0">View document</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="closeCaseDocumentView(modal)"></button>
+  </div>
+  <div class="modal-body" *ngIf="viewDocumentRow">
+    <div class="case-document-view">
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">File name</div>
+        <div class="col-sm-8">{{ viewDocumentRow.fileName || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Description</div>
+        <div class="col-sm-8">{{ viewDocumentRow.description || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">File type</div>
+        <div class="col-sm-8">{{ viewDocumentRow.fileType || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">File size</div>
+        <div class="col-sm-8">{{ formatDocumentFileSize(viewDocumentRow.fileSize) }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Upload date</div>
+        <div class="col-sm-8">{{ (viewDocumentRow.uploadedDate || viewDocumentRow.createdOn) | dateFormat }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Case ID</div>
+        <div class="col-sm-8">{{ viewDocumentRow.caseId || caseIdValue || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Document ID</div>
+        <div class="col-sm-8">{{ viewDocumentRow.docId || viewDocumentRow.id || '—' }}</div>
+      </div>
+
+      <div class="row mb-2" *ngIf="isDocumentPreviewable(viewDocumentRow) || viewDocumentPreviewLoading">
+        <div class="col-sm-4 text-muted align-self-start">Preview</div>
+        <div class="col-sm-8">
+          <div *ngIf="viewDocumentPreviewLoading" class="case-document-view-preview-loading text-muted">
+            <i class="fa fa-spinner fa-spin me-2" aria-hidden="true"></i>Loading preview…
+          </div>
+          <div *ngIf="!viewDocumentPreviewLoading && (viewDocumentPreviewUrl || getDocumentMediaType(viewDocumentRow) === 'PDF')" class="case-document-view-thumb-wrap">
+            <div
+              class="case-document-view-thumb case-document-view-thumb-clickable"
+              (click)="openDocumentFullPreview()"
+              title="View full preview">
+              <img
+                *ngIf="getDocumentMediaType(viewDocumentRow) === 'PHOTO'"
+                [src]="viewDocumentPreviewUrl"
+                [alt]="viewDocumentRow.fileName || 'Document thumbnail'"
+                class="case-document-view-thumb-media">
+              <video
+                *ngIf="getDocumentMediaType(viewDocumentRow) === 'VIDEO'"
+                [src]="viewDocumentPreviewUrl"
+                class="case-document-view-thumb-media"
+                muted
+                playsinline
+                preload="metadata"></video>
+              <div
+                *ngIf="getDocumentMediaType(viewDocumentRow) === 'AUDIO'"
+                class="case-document-view-thumb-audio">
+                <i class="fa fa-file-audio-o" aria-hidden="true"></i>
+              </div>
+              <div
+                *ngIf="getDocumentMediaType(viewDocumentRow) === 'PDF'"
+                class="case-document-view-thumb-pdf">
+                <i class="fa fa-file-pdf-o" aria-hidden="true"></i>
+              </div>
+              <button
+                type="button"
+                class="case-document-view-thumb-btn case-document-view-thumb-btn-download"
+                (click)="downloadCaseDocument(viewDocumentRow, $event)"
+                [disabled]="isCaseDocumentDownloading(viewDocumentRow)"
+                title="Download"
+                aria-label="Download">
+                <i *ngIf="!isCaseDocumentDownloading(viewDocumentRow)" class="fa fa-download" aria-hidden="true"></i>
+                <i *ngIf="isCaseDocumentDownloading(viewDocumentRow)" class="fa fa-spinner fa-spin" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                class="case-document-view-thumb-btn case-document-view-thumb-btn-view"
+                (click)="openDocumentFullPreview(); $event.stopPropagation()"
+                title="View"
+                aria-label="View full preview">
+                <i class="fa fa-eye" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="!isDocumentPreviewable(viewDocumentRow) && !viewDocumentPreviewLoading" class="row mb-2">
+        <div class="col-sm-4 text-muted align-self-start">Preview</div>
+        <div class="col-sm-8">
+          <div class="case-document-view-file-icon">
+            <i class="fa fa-file-o" aria-hidden="true"></i>
+            <span>{{ viewDocumentRow.fileName || 'File preview not available' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-footer case-document-view-modal-footer">
+    <button type="button" class="btn btn-case-cancel" (click)="closeCaseDocumentView(modal)">Close</button>
+  </div>
+</ng-template>
+
+<div *ngIf="documentMediaPreviewOpen" class="case-document-media-preview-overlay" [class.case-document-media-preview-overlay--pdf]="documentMediaPreviewType === 'PDF'" (click)="closeDocumentMediaPreview()">
+  <div
+    class="case-document-media-preview-dialog"
+    [class.case-document-media-preview-dialog--pdf]="documentMediaPreviewType === 'PDF'"
+    (click)="$event.stopPropagation()">
+    <div *ngIf="documentMediaPreviewType === 'PDF'" class="case-document-media-preview-toolbar">
+      <button type="button" class="case-document-media-preview-close" (click)="closeDocumentMediaPreview()" aria-label="Close preview">×</button>
+    </div>
+    <button
+      *ngIf="documentMediaPreviewType !== 'PDF'"
+      type="button"
+      class="case-document-media-preview-close case-document-media-preview-close--media"
+      (click)="closeDocumentMediaPreview()"
+      aria-label="Close preview">×</button>
+    <div
+      class="case-document-media-preview-body"
+      [class.case-document-media-preview-body--pdf]="documentMediaPreviewType === 'PDF'">
+      <img *ngIf="documentMediaPreviewType === 'PHOTO'" [src]="documentMediaPreviewUrl" class="case-document-media-preview-image" [alt]="viewDocumentRow?.fileName || 'Image preview'">
+      <video *ngIf="documentMediaPreviewType === 'VIDEO'" [src]="documentMediaPreviewUrl" class="case-document-media-preview-video" controls autoplay playsinline></video>
+      <audio *ngIf="documentMediaPreviewType === 'AUDIO'" [src]="documentMediaPreviewUrl" class="case-document-media-preview-audio" controls autoplay></audio>
+      <div *ngIf="documentMediaPreviewType === 'PDF'" class="case-document-media-preview-pdf-wrap">
+        <div *ngIf="documentMediaPreviewLoading" class="case-document-media-preview-loading">
+          <i class="fa fa-spinner fa-spin me-2" aria-hidden="true"></i>Loading PDF…
+        </div>
+        <iframe
+          *ngIf="!documentMediaPreviewLoading && documentMediaPreviewPdfIframeUrl"
+          [src]="documentMediaPreviewPdfIframeUrl"
+          class="case-document-media-preview-pdf-iframe"
+          title="PDF preview"></iframe>
+        <pdf-viewer
+          *ngIf="!documentMediaPreviewLoading && documentMediaPreviewPdfSrc && !documentMediaPreviewPdfIframeUrl"
+          [src]="documentMediaPreviewPdfSrc"
+          [render-text]="true"
+          [original-size]="false"
+          [show-all]="true"
+          [zoom-scale]="'page-width'"
+          class="case-document-media-preview-pdf-viewer"></pdf-viewer>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Legal Basis Modal -->
+<div id="legalBasisForm" class="modal case-detail-modal fade hide" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content case-detail-modal-content">
+      <div class="modal-header case-detail-modal-header">
+        <h4 class="modal-title">Add legal basis</h4>
+        <button type="button" class="btn case-detail-modal-close" (click)="closeLegalBasisForm()">&times;</button>
+      </div>
+      <form [formGroup]="legalBasisForm" (ngSubmit)="submitLegalBasis()">
+        <div class="modal-body">
+          <div class="mb-3"><label class="form-label">Basis type <span class="text-danger">*</span></label><ng-select formControlName="basisType" placeholder="Select type"><ng-option *ngFor="let type of basisTypes" [value]="type.value">{{ type.label }}</ng-option></ng-select></div>
+          <div class="mb-3" *ngIf="legalBasisForm.get('basisType')?.value === 'CUSTOM'"><label class="form-label">Custom type</label><input type="text" class="form-control case-detail-input" formControlName="basisTypeCustom"></div>
+          <div class="mb-3"><label class="form-label">Document number <span class="text-danger">*</span></label><input type="text" class="form-control case-detail-input" formControlName="documentNumber"></div>
+          <div class="mb-3"><label class="form-label">Issued date <span class="text-danger">*</span></label><input type="date" class="form-control case-detail-input" formControlName="issuedDate"></div>
+          <div class="mb-3"><label class="form-label">Issued by <span class="text-danger">*</span></label><input type="text" class="form-control case-detail-input" formControlName="issuedBy"></div>
+          <div class="mb-3"><label class="form-label">Expiry date</label><input type="date" class="form-control case-detail-input" formControlName="expiryDate"></div>
+          <div class="mb-3"><label class="form-label">Description</label><textarea class="form-control case-detail-input" formControlName="description" rows="2"></textarea></div>
+          <div class="form-check mb-3"><input type="checkbox" class="form-check-input" formControlName="isActive"><label class="form-check-label">Active</label></div>
+        </div>
+        <div class="modal-footer case-detail-modal-footer"><button type="button" class="btn btn-case-cancel" (click)="closeLegalBasisForm()">Cancel</button><button type="submit" class="btn btn-case-submit">Save</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Milestone Modal -->
+<div id="milestoneForm" class="modal case-detail-modal fade hide" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content case-detail-modal-content">
+      <div class="modal-header case-detail-modal-header"><h4 class="modal-title">Add milestone</h4><button type="button" class="btn case-detail-modal-close" (click)="closeMilestoneForm()">&times;</button></div>
+      <form [formGroup]="milestoneForm" (ngSubmit)="submitMilestone()">
+        <div class="modal-body">
+          <div class="mb-3"><label class="form-label">Milestone type <span class="text-danger">*</span></label><ng-select formControlName="milestoneType" placeholder="Select type"><ng-option *ngFor="let type of milestoneTypes" [value]="type.value">{{ type.label }}</ng-option></ng-select></div>
+          <div class="mb-3"><label class="form-label">Milestone date <span class="text-danger">*</span></label><input type="date" class="form-control case-detail-input" formControlName="milestoneDate"></div>
+          <div class="mb-3"><label class="form-label">Outcome</label><ng-select formControlName="outcome" placeholder="Select outcome"><ng-option *ngFor="let outcome of outcomeTypes" [value]="outcome.value">{{ outcome.label }}</ng-option></ng-select></div>
+          <div class="mb-3"><label class="form-label">Description</label><textarea class="form-control case-detail-input" formControlName="description" rows="2"></textarea></div>
+          <div class="mb-3"><label class="form-label">Notes</label><textarea class="form-control case-detail-input" formControlName="notes" rows="2"></textarea></div>
+        </div>
+        <div class="modal-footer case-detail-modal-footer"><button type="button" class="btn btn-case-cancel" (click)="closeMilestoneForm()">Cancel</button><button type="submit" class="btn btn-case-submit">Save</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Judgment Modal -->
+<div id="judgmentForm" class="modal case-detail-modal fade hide" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content case-detail-modal-content">
+      <div class="modal-header case-detail-modal-header"><h4 class="modal-title">Add judgment</h4><button type="button" class="btn case-detail-modal-close" (click)="closeJudgmentForm()">&times;</button></div>
+      <form [formGroup]="judgmentForm" (ngSubmit)="submitJudgment()">
+        <div class="modal-body">
+          <div class="mb-3"><label class="form-label">Judgment type <span class="text-danger">*</span></label><ng-select formControlName="judgmentType" placeholder="Select type"><ng-option *ngFor="let type of judgmentTypes" [value]="type.value">{{ type.label }}</ng-option></ng-select></div>
+          <div class="mb-3"><label class="form-label">Judgment date <span class="text-danger">*</span></label><input type="date" class="form-control case-detail-input" formControlName="judgmentDate"></div>
+          <div class="mb-3"><label class="form-label">Judgment amount</label><input type="number" class="form-control case-detail-input" formControlName="judgmentAmount"></div>
+          <div class="mb-3"><label class="form-label">Description</label><textarea class="form-control case-detail-input" formControlName="description" rows="2"></textarea></div>
+          <div class="mb-3"><label class="form-label">Notes</label><textarea class="form-control case-detail-input" formControlName="notes" rows="2"></textarea></div>
+          <div class="form-check mb-3"><input type="checkbox" class="form-check-input" formControlName="isFinal"><label class="form-check-label">Final judgment</label></div>
+        </div>
+        <div class="modal-footer case-detail-modal-footer"><button type="button" class="btn btn-case-cancel" (click)="closeJudgmentForm()">Cancel</button><button type="submit" class="btn btn-case-submit">Save</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Link Asset Modal -->
+<div id="linkAssetForm" class="modal case-detail-modal fade hide" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content case-detail-modal-content">
+      <div class="modal-header case-detail-modal-header"><h4 class="modal-title">Link asset to case</h4><button type="button" class="btn case-detail-modal-close" (click)="closeLinkAssetForm()">&times;</button></div>
+      <form [formGroup]="assetLinkForm" (ngSubmit)="submitLinkAsset()">
+        <div class="modal-body">
+          <div class="mb-3"><label class="form-label">Asset <span class="text-danger">*</span></label><ng-select formControlName="assetId" placeholder="Select asset"><ng-option *ngFor="let asset of availableAssets" [value]="asset.assetId">{{ asset.assetName }} ({{ asset.assetId }})</ng-option></ng-select></div>
+          <div class="mb-3"><label class="form-label">Link reason <span class="text-danger">*</span></label><textarea class="form-control case-detail-input" formControlName="linkReason" rows="2"></textarea></div>
+          <div class="mb-3"><label class="form-label">Status</label><ng-select formControlName="status" placeholder="Select status"><ng-option *ngFor="let status of assetStatuses" [value]="status.value">{{ status.label }}</ng-option></ng-select></div>
+        </div>
+        <div class="modal-footer case-detail-modal-footer"><button type="button" class="btn btn-case-cancel" (click)="closeLinkAssetForm()">Cancel</button><button type="submit" class="btn btn-case-submit">Link asset</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Document Upload Modal -->
+<div id="documentForm" class="modal case-detail-modal fade hide" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content case-detail-modal-content">
+      <div class="modal-header case-detail-modal-header"><h4 class="modal-title">Upload document</h4><button type="button" class="btn case-detail-modal-close" (click)="closeDocumentForm()">&times;</button></div>
+      <form [formGroup]="documentsForm" (ngSubmit)="onFileSubmit()">
+        <div class="modal-body">
+          <div class="mb-3"><label class="form-label">Description</label><input type="text" class="form-control case-detail-input" formControlName="description"></div>
+          <div class="mb-3"><label class="form-label">File</label><input type="file" class="form-control" (change)="onFileSelect($event)"></div>
+        </div>
+        <div class="modal-footer case-detail-modal-footer"><button type="button" class="btn btn-case-cancel" (click)="closeDocumentForm()">Cancel</button><button type="submit" class="btn btn-case-submit">Upload</button></div>
+      </form>
+    </div>
+  </div>
+</div>

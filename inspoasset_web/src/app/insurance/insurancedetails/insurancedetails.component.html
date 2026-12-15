@@ -1,0 +1,429 @@
+<section class="insurance-detail-page" *ngIf="insuranceDataById">
+  <header class="insurance-detail-header">
+    <div class="insurance-detail-header-inner">
+      <div class="insurance-detail-title-wrap">
+        <h1 class="insurance-detail-title">Insurance details</h1>
+        <p class="insurance-detail-description mb-0">{{ insuranceDataById?.insuranceCompany }} · {{ insuranceDataById?.policyNo }}</p>
+      </div>
+      <div class="insurance-detail-header-actions">
+        <button type="button" class="btn btn-insurance-detail-back" (click)="backToList()"><i class="fa fa-arrow-left"></i> Back to list</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="insurance-detail-card card">
+        <div class="card-header insurance-detail-card-header">
+          <h2 class="insurance-detail-card-title mb-0">Policy info</h2>
+        </div>
+        <div class="card-body">
+          <dl class="insurance-detail-dl">
+            <div class="insurance-detail-dl-row"><dt>#Id</dt><dd>{{ insuranceDataById?.insuranceId || '—' }}</dd></div>
+            <div class="insurance-detail-dl-row"><dt>Company</dt><dd>{{ insuranceDataById?.insuranceCompany || '—' }}</dd></div>
+            <div class="insurance-detail-dl-row"><dt>Policy no</dt><dd>{{ insuranceDataById?.policyNo || '—' }}</dd></div>
+            <div class="insurance-detail-dl-row"><dt>Description</dt><dd>{{ insuranceDataById?.description || '—' }}</dd></div>
+            <div class="insurance-detail-dl-row"><dt>Type</dt><dd>{{ insuranceDataById?.insuranceType || '—' }}</dd></div>
+            <div class="insurance-detail-dl-row"><dt>Status</dt><dd><span class="insurance-detail-badge" [ngClass]="getStatusClass(insuranceDataById?.status)">{{ insuranceDataById?.status || '—' }}</span></dd></div>
+            <div class="insurance-detail-dl-row"><dt>Created by</dt><dd>{{ insuranceDataById?.createdBy || '—' }}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="insurance-detail-card card">
+        <div class="card-header insurance-detail-card-header">
+          <h2 class="insurance-detail-card-title mb-0">Period &amp; contact</h2>
+        </div>
+        <div class="card-body">
+          <dl class="insurance-detail-dl">
+            <div class="insurance-detail-dl-row"><dt>Effective date</dt><dd>{{ insuranceDataById?.startDate | dateFormat }}</dd></div>
+            <div class="insurance-detail-dl-row"><dt>Expiry date</dt><dd>{{ insuranceDataById?.endDate | dateFormat }}</dd></div>
+            <div class="insurance-detail-dl-row"><dt>Contact person</dt><dd>{{ insuranceDataById?.name || '—' }}</dd></div>
+            <div class="insurance-detail-dl-row"><dt>Phone</dt><dd>{{ insuranceDataById?.phoneNo || '—' }}</dd></div>
+            <div class="insurance-detail-dl-row"><dt>Email</dt><dd>{{ insuranceDataById?.email || '—' }}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="insurance-detail-card card">
+        <div class="card-header insurance-detail-card-header">
+          <h2 class="insurance-detail-card-title mb-0">Financials</h2>
+        </div>
+        <div class="card-body">
+          <dl class="insurance-detail-dl">
+            <div class="insurance-detail-dl-row"><dt>Premium</dt><dd>{{ insuranceDataById?.premium | currency }}</dd></div>
+            <div class="insurance-detail-dl-row"><dt>Coverage</dt><dd>{{ insuranceDataById?.coverage || '—' }}</dd></div>
+            <div class="insurance-detail-dl-row"><dt>Limits</dt><dd>{{ insuranceDataById?.limits | currency }}</dd></div>
+            <div class="insurance-detail-dl-row"><dt>Deductible</dt><dd>{{ insuranceDataById?.deductible | currency }}</dd></div>
+            <div class="insurance-detail-dl-row"><dt>Notes</dt><dd>{{ insuranceDataById?.notes || '—' }}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="insurance-detail-tabs card mt-4">
+    <ul class="nav insurance-detail-nav-tabs" role="tablist">
+      <li class="nav-item"><a class="nav-link active" id="assets-tab" data-bs-toggle="tab" href="#insurance-assets-pane" role="tab">Associated assets</a></li>
+      <li class="nav-item"><a class="nav-link" id="doc-tab" data-bs-toggle="tab" href="#insurance-doc-pane" role="tab">Document</a></li>
+    </ul>
+    <div class="tab-content insurance-detail-tab-content">
+      <div class="tab-pane fade show active" id="insurance-assets-pane" role="tabpanel">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h3 class="insurance-detail-tab-title mb-0">Associated assets</h3>
+          <button type="button" class="btn btn-insurance-detail-link" (click)="openLinkAsset()">
+            <i class="fa fa-link" aria-hidden="true"></i> Link
+          </button>
+        </div>
+        <div class="table-responsive">
+          <table class="table insurance-detail-table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Asset ID</th>
+                <th>Asset name</th>
+                <th>Site</th>
+                <th>Manufacturer</th>
+                <th>Purchase date</th>
+                <th>Vendor</th>
+                <th>Cost</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngIf="!(insuranceAssets && insuranceAssets.length)">
+                <td colspan="8" class="text-center insurance-detail-empty">No records to display</td>
+              </tr>
+              <tr *ngFor="let a of insuranceAssets">
+                <td>{{ a?.assetTag ?? a?.assetId ?? '—' }}</td>
+                <td>{{ a?.assetName ?? '—' }}</td>
+                <td>{{ a?.site ?? a?.siteName ?? '—' }}</td>
+                <td>{{ a?.manufacturer ?? a?.manfacturerName ?? '—' }}</td>
+                <td>{{ a?.purchasedOn | dateFormat }}</td>
+                <td>{{ a?.vendor ?? a?.vendorName ?? '—' }}</td>
+                <td>{{ a?.cost | currency }}</td>
+                <td class="insurance-detail-asset-actions">
+                  <button type="button" class="btn btn-insurance-detail-icon" (click)="openViewAsset(a)" title="View" aria-label="View">
+                    <i class="fa fa-eye" aria-hidden="true"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-insurance-detail-unlink"
+                    (click)="unlinkAsset(a, unlinkConfirmModal)"
+                    title="Unlink">
+                    <i class="fa fa-unlink" aria-hidden="true"></i> Unlink
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="tab-pane fade" id="insurance-doc-pane" role="tabpanel">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h3 class="insurance-detail-tab-title mb-0">Documents</h3>
+          <button type="button" class="btn btn-insurance-detail-upload" (click)="openDocument()">Upload</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table insurance-detail-table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th>File type</th>
+                <th>File name</th>
+                <th>Upload date</th>
+                <th>Upload by</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngIf="!(insuranceDocuments && insuranceDocuments.length)">
+                <td colspan="6" class="text-center insurance-detail-empty">No records to display</td>
+              </tr>
+              <tr *ngFor="let file of insuranceDocuments">
+                <td>{{ file?.description }}</td>
+                <td>{{ file?.fileType }}</td>
+                <td>{{ file?.fileName }}</td>
+                <td>{{ (file?.uploadedDate || file?.createdOn) | dateFormat }}</td>
+                <td>{{ file?.createdBy || '—' }}</td>
+                <td class="insurance-detail-doc-actions">
+                  <button type="button" class="btn btn-insurance-detail-icon" (click)="openInsuranceDocumentView(file, insuranceDocumentViewModal)" title="View" aria-label="View">
+                    <i class="fa fa-eye" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="btn btn-insurance-detail-icon" (click)="downloadInsuranceDocument(file, $event)" title="Download" aria-label="Download">
+                    <i class="fa fa-download" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="btn btn-insurance-detail-icon btn-insurance-detail-icon-danger" (click)="deleteDocument(file?.fileId)" title="Delete" aria-label="Delete">
+                    <i class="fa fa-trash" aria-hidden="true"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<ng-template #insuranceDocumentViewModal let-modal>
+  <div class="modal-header insurance-document-view-modal-header">
+    <h5 class="modal-title mb-0">View document</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="closeInsuranceDocumentView(modal)"></button>
+  </div>
+  <div class="modal-body" *ngIf="viewDocumentRow">
+    <div class="insurance-document-view">
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">File name</div>
+        <div class="col-sm-8">{{ viewDocumentRow.fileName || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Description</div>
+        <div class="col-sm-8">{{ viewDocumentRow.description || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">File type</div>
+        <div class="col-sm-8">{{ viewDocumentRow.fileType || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">File size</div>
+        <div class="col-sm-8">{{ formatDocumentFileSize(viewDocumentRow.fileSize) }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Upload date</div>
+        <div class="col-sm-8">{{ (viewDocumentRow.uploadedDate || viewDocumentRow.createdOn) | dateFormat }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Insurance ID</div>
+        <div class="col-sm-8">{{ viewDocumentRow.insuranceId || insuranceIdValue || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Document ID</div>
+        <div class="col-sm-8">{{ viewDocumentRow.docId || viewDocumentRow.id || '—' }}</div>
+      </div>
+
+      <div class="row mb-2" *ngIf="isDocumentPreviewable(viewDocumentRow) || viewDocumentPreviewLoading">
+        <div class="col-sm-4 text-muted align-self-start">Preview</div>
+        <div class="col-sm-8">
+          <div *ngIf="viewDocumentPreviewLoading" class="insurance-document-view-preview-loading text-muted">
+            <i class="fa fa-spinner fa-spin me-2" aria-hidden="true"></i>Loading preview…
+          </div>
+          <div *ngIf="!viewDocumentPreviewLoading && (viewDocumentPreviewUrl || getDocumentMediaType(viewDocumentRow) === 'PDF')" class="insurance-document-view-thumb-wrap">
+            <div
+              class="insurance-document-view-thumb insurance-document-view-thumb-clickable"
+              (click)="openDocumentFullPreview()"
+              title="View full preview">
+              <img
+                *ngIf="getDocumentMediaType(viewDocumentRow) === 'PHOTO'"
+                [src]="viewDocumentPreviewUrl"
+                [alt]="viewDocumentRow.fileName || 'Document thumbnail'"
+                class="insurance-document-view-thumb-media">
+              <video
+                *ngIf="getDocumentMediaType(viewDocumentRow) === 'VIDEO'"
+                [src]="viewDocumentPreviewUrl"
+                class="insurance-document-view-thumb-media"
+                muted
+                playsinline
+                preload="metadata"></video>
+              <div
+                *ngIf="getDocumentMediaType(viewDocumentRow) === 'AUDIO'"
+                class="insurance-document-view-thumb-audio">
+                <i class="fa fa-file-audio-o" aria-hidden="true"></i>
+              </div>
+              <div
+                *ngIf="getDocumentMediaType(viewDocumentRow) === 'PDF'"
+                class="insurance-document-view-thumb-pdf">
+                <i class="fa fa-file-pdf-o" aria-hidden="true"></i>
+              </div>
+              <button
+                type="button"
+                class="insurance-document-view-thumb-btn insurance-document-view-thumb-btn-download"
+                (click)="downloadInsuranceDocument(viewDocumentRow, $event)"
+                title="Download"
+                aria-label="Download">
+                <i class="fa fa-download" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                class="insurance-document-view-thumb-btn insurance-document-view-thumb-btn-view"
+                (click)="openDocumentFullPreview(); $event.stopPropagation()"
+                title="View"
+                aria-label="View full preview">
+                <i class="fa fa-eye" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="!isDocumentPreviewable(viewDocumentRow) && !viewDocumentPreviewLoading" class="row mb-2">
+        <div class="col-sm-4 text-muted align-self-start">Preview</div>
+        <div class="col-sm-8">
+          <div class="insurance-document-view-file-icon">
+            <i class="fa fa-file-o" aria-hidden="true"></i>
+            <span>{{ viewDocumentRow.fileName || 'File preview not available' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-footer insurance-document-view-modal-footer">
+    <button type="button" class="btn btn-insurance-detail-cancel" (click)="closeInsuranceDocumentView(modal)">Close</button>
+  </div>
+</ng-template>
+
+<div *ngIf="documentMediaPreviewOpen" class="insurance-document-media-preview-overlay" [class.insurance-document-media-preview-overlay--pdf]="documentMediaPreviewType === 'PDF'" (click)="closeDocumentMediaPreview()">
+  <div
+    class="insurance-document-media-preview-dialog"
+    [class.insurance-document-media-preview-dialog--pdf]="documentMediaPreviewType === 'PDF'"
+    (click)="$event.stopPropagation()">
+    <div *ngIf="documentMediaPreviewType === 'PDF'" class="insurance-document-media-preview-toolbar">
+      <button type="button" class="insurance-document-media-preview-close" (click)="closeDocumentMediaPreview()" aria-label="Close preview">×</button>
+    </div>
+    <button
+      *ngIf="documentMediaPreviewType !== 'PDF'"
+      type="button"
+      class="insurance-document-media-preview-close insurance-document-media-preview-close--media"
+      (click)="closeDocumentMediaPreview()"
+      aria-label="Close preview">×</button>
+    <div
+      class="insurance-document-media-preview-body"
+      [class.insurance-document-media-preview-body--pdf]="documentMediaPreviewType === 'PDF'">
+      <img *ngIf="documentMediaPreviewType === 'PHOTO'" [src]="documentMediaPreviewUrl" class="insurance-document-media-preview-image" [alt]="viewDocumentRow?.fileName || 'Image preview'">
+      <video *ngIf="documentMediaPreviewType === 'VIDEO'" [src]="documentMediaPreviewUrl" class="insurance-document-media-preview-video" controls autoplay playsinline></video>
+      <audio *ngIf="documentMediaPreviewType === 'AUDIO'" [src]="documentMediaPreviewUrl" class="insurance-document-media-preview-audio" controls autoplay></audio>
+      <div *ngIf="documentMediaPreviewType === 'PDF'" class="insurance-document-media-preview-pdf-wrap">
+        <div *ngIf="documentMediaPreviewLoading" class="insurance-document-media-preview-loading">
+          <i class="fa fa-spinner fa-spin me-2" aria-hidden="true"></i>Loading PDF…
+        </div>
+        <iframe
+          *ngIf="!documentMediaPreviewLoading && documentMediaPreviewPdfIframeUrl"
+          [src]="documentMediaPreviewPdfIframeUrl"
+          class="insurance-document-media-preview-pdf-iframe"
+          title="PDF preview"></iframe>
+        <pdf-viewer
+          *ngIf="!documentMediaPreviewLoading && documentMediaPreviewPdfSrc && !documentMediaPreviewPdfIframeUrl"
+          [src]="documentMediaPreviewPdfSrc"
+          [render-text]="true"
+          [original-size]="false"
+          [show-all]="true"
+          [zoom-scale]="'page-width'"
+          class="insurance-document-media-preview-pdf-viewer"></pdf-viewer>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Document upload modal -->
+<div id="documentForm" class="modal insurance-detail-modal fade hide" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-md">
+    <div class="modal-content insurance-detail-modal-content">
+      <div class="modal-header insurance-detail-modal-header">
+        <h4 class="modal-title">Upload document</h4>
+        <button type="button" class="btn insurance-detail-modal-close" aria-label="Close" (click)="closeDocument()">&times;</button>
+      </div>
+      <form [formGroup]="documentsForm" (ngSubmit)="onFileSubmit()">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label" for="docDescription">Description</label>
+            <input type="text" class="form-control" id="docDescription" placeholder="Enter description" formControlName="description">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="docFile">File <span class="text-danger">*</span></label>
+            <input type="file" class="form-control" id="docFile" (change)="onFileSelect($event)">
+            <div
+              *ngIf="documentsForm.controls['file'].invalid && (documentsForm.controls['file'].dirty || documentsForm.controls['file'].touched)"
+              class="text-danger fs-12 mt-1">
+              Please select a file.
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer insurance-detail-modal-footer">
+          <button type="button" class="btn btn-insurance-detail-cancel me-2" (click)="closeDocument()">Cancel</button>
+          <button type="submit" class="btn btn-insurance-detail-upload">Upload</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Link asset modal -->
+<div id="linkAssetForm" class="modal insurance-detail-modal fade hide" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-md">
+    <div class="modal-content insurance-detail-modal-content">
+      <div class="modal-header insurance-detail-modal-header">
+        <h4 class="modal-title">Link asset</h4>
+        <button type="button" class="btn insurance-detail-modal-close" aria-label="Close" (click)="closeLinkAsset()">&times;</button>
+      </div>
+      <form [formGroup]="linkAssetForm" (ngSubmit)="submitLinkAsset()">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Active asset <span class="text-danger">*</span></label>
+            <ng-select formControlName="assetId" placeholder="Select asset" [clearable]="false">
+              <ng-option *ngFor="let asset of activeAssetsForLink" [value]="asset.assetId ?? asset.id">
+                {{ asset.assetTag ?? asset.assetId ?? asset.id }} — {{ asset.description ?? asset.assetName }}
+              </ng-option>
+            </ng-select>
+            <div
+              *ngIf="linkAssetForm.controls['assetId'].invalid && (linkAssetForm.controls['assetId'].dirty || linkAssetForm.controls['assetId'].touched)"
+              class="text-danger fs-12 mt-1">
+              Please select an asset.
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer insurance-detail-modal-footer">
+          <button type="button" class="btn btn-insurance-detail-cancel me-2" (click)="closeLinkAsset()">Cancel</button>
+          <button type="submit" class="btn btn-insurance-detail-link">
+            <i class="fa fa-link" aria-hidden="true"></i> Link
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- View asset modal -->
+<div id="viewAssetForm" class="modal insurance-detail-modal fade hide" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-md">
+    <div class="modal-content insurance-detail-modal-content">
+      <div class="modal-header insurance-detail-modal-header">
+        <h4 class="modal-title">View asset</h4>
+        <button type="button" class="btn insurance-detail-modal-close" aria-label="Close" (click)="closeViewAsset()">&times;</button>
+      </div>
+      <div class="modal-body" *ngIf="viewAssetRow">
+        <dl class="insurance-detail-dl">
+          <div class="insurance-detail-dl-row"><dt>Asset ID</dt><dd>{{ viewAssetRow?.assetTag ?? viewAssetRow?.assetId ?? '—' }}</dd></div>
+          <div class="insurance-detail-dl-row"><dt>Asset name</dt><dd>{{ viewAssetRow?.assetName ?? '—' }}</dd></div>
+          <div class="insurance-detail-dl-row"><dt>Description</dt><dd>{{ viewAssetRow?.description ?? '—' }}</dd></div>
+          <div class="insurance-detail-dl-row"><dt>Site</dt><dd>{{ viewAssetRow?.site ?? viewAssetRow?.siteName ?? '—' }}</dd></div>
+          <div class="insurance-detail-dl-row"><dt>Manufacturer</dt><dd>{{ viewAssetRow?.manufacturer ?? viewAssetRow?.manfacturerName ?? '—' }}</dd></div>
+          <div class="insurance-detail-dl-row"><dt>Serial number</dt><dd>{{ viewAssetRow?.serialNumber ?? '—' }}</dd></div>
+          <div class="insurance-detail-dl-row"><dt>Purchase date</dt><dd>{{ viewAssetRow?.purchasedOn | dateFormat }}</dd></div>
+          <div class="insurance-detail-dl-row"><dt>Vendor</dt><dd>{{ viewAssetRow?.vendor ?? viewAssetRow?.vendorName ?? '—' }}</dd></div>
+          <div class="insurance-detail-dl-row"><dt>Cost</dt><dd>{{ viewAssetRow?.cost | currency }}</dd></div>
+          <div class="insurance-detail-dl-row"><dt>Asset state</dt><dd>{{ viewAssetRow?.assetStateObj?.assetState ?? viewAssetRow?.stateName ?? '—' }}</dd></div>
+        </dl>
+      </div>
+      <div class="modal-footer insurance-detail-modal-footer">
+        <button type="button" class="btn btn-insurance-detail-cancel" (click)="closeViewAsset()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<ng-template #unlinkConfirmModal let-modal>
+  <div class="modal-header insurance-detail-modal-header">
+    <h5 class="modal-title" id="unlink-confirm-title">{{ unlinkConfirmTitle }}</h5>
+    <button type="button" class="btn insurance-detail-modal-close" aria-label="Close" (click)="closeUnlinkConfirmModal()">&times;</button>
+  </div>
+  <div class="modal-body">
+    <p class="mb-0">{{ unlinkConfirmMessage }}</p>
+  </div>
+  <div class="modal-footer insurance-detail-modal-footer">
+    <button type="button" class="btn btn-insurance-detail-unlink-confirm" [disabled]="unlinkingPending" (click)="confirmPendingUnlink()">
+      {{ unlinkingPending ? '...' : 'Yes' }}
+    </button>
+    <button type="button" class="btn btn-insurance-detail-cancel" [disabled]="unlinkingPending" (click)="closeUnlinkConfirmModal()">No</button>
+  </div>
+</ng-template>

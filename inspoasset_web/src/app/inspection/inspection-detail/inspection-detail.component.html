@@ -1,0 +1,846 @@
+<section class="inspection-detail-page">
+  <header class="inspection-detail-header">
+    <div class="inspection-detail-header-inner">
+      <div class="inspection-detail-title-row">
+        <button
+          type="button"
+          class="inspection-detail-toolbar-back"
+          (click)="back()"
+          [attr.title]="backButtonTitle"
+          [attr.aria-label]="backButtonTitle">
+          <i class="fa fa-arrow-left" aria-hidden="true"></i>
+        </button>
+        <div class="inspection-detail-title-wrap">
+          <h1 class="inspection-detail-title">{{ isBrowseView ? 'View inspection' : 'Inspection' }}</h1>
+        </div>
+      </div>
+      <div class="inspection-detail-header-actions">
+        <ng-container *ngIf="!isReadOnly">
+          <button type="button" class="btn btn-inspection-save" (click)="saveResponses()" [disabled]="saving">
+            {{ saving ? 'Saving...' : 'Save responses' }}
+          </button>
+          <button
+            *ngIf="canSubmitInspection()"
+            type="button"
+            class="btn btn-inspection-complete"
+            (click)="openSubmitConfirm(submitInspectionModal)"
+            [disabled]="submitting || saving || cancelling || completing">
+            {{ submitting ? 'Submitting...' : 'Submit inspection' }}
+          </button>
+        </ng-container>
+        <button
+          *ngIf="canCompleteInspection()"
+          type="button"
+          class="btn btn-inspection-complete"
+          (click)="openCompleteConfirm(completeInspectionModal)"
+          [disabled]="completing || saving || cancelling || submitting">
+          {{ completing ? 'Completing...' : 'Complete inspection' }}
+        </button>
+        <button
+          *ngIf="canCreateInspectionFromIncident"
+          type="button"
+          class="btn btn-inspection-create-from-incident"
+          (click)="createInspectionFromIncident()"
+          [disabled]="creatingInspectionFromIncident"
+          [title]="!displayIncidentId ? 'No incident linked to this inspection' : (!incidentFormIds.length ? 'No inspection forms linked to this incident' : 'Create inspection from incident')"
+        >
+          {{ creatingInspectionFromIncident ? 'Creating...' : 'Create inspection' }}
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div *ngIf="loading" class="inspection-detail-loading text-center py-5 text-muted">Loading...</div>
+
+  <ng-container *ngIf="!loading && inspection">
+    <div class="inspection-detail-meta card">
+      <div class="card-body">
+        <div class="inspection-detail-meta-badges mb-3">
+          <span class="inspection-detail-badge" [ngClass]="inspection.status === 'COMPLETED' ? 'inspection-badge-success' : inspection.status === 'CANCELLED' ? 'inspection-badge-secondary' : 'inspection-badge-primary'">{{ inspection.status }}</span>
+          <span class="text-muted small ms-2" *ngIf="inspection.completedDate">Completed {{ inspection.completedDate | date:'short' }}</span>
+        </div>
+        <div class="inspection-detail-meta-grid">
+          <div class="inspection-detail-meta-item" *ngIf="displayInspectionId">
+            <span class="inspection-detail-meta-label">Inspection ID</span>
+            <span class="inspection-detail-meta-value">{{ displayInspectionId }}</span>
+          </div>
+          <div class="inspection-detail-meta-item" *ngIf="displayIncidentId">
+            <span class="inspection-detail-meta-label">Incident ID</span>
+            <span class="inspection-detail-meta-value">{{ displayIncidentId }}</span>
+          </div>
+          <div class="inspection-detail-meta-item">
+            <span class="inspection-detail-meta-label">Form</span>
+            <span class="inspection-detail-meta-value">{{ displayFormLabel }}</span>
+          </div>
+          <div class="inspection-detail-meta-item">
+            <span class="inspection-detail-meta-label">Scheduled</span>
+            <span class="inspection-detail-meta-value">{{ inspection.scheduledDate | date:'mediumDate' }}</span>
+          </div>
+          <div class="inspection-detail-meta-item" *ngIf="displayOverdueDate">
+            <span class="inspection-detail-meta-label">Due date</span>
+            <span class="inspection-detail-meta-value">{{ displayOverdueDate | date:'mediumDate' }}</span>
+          </div>
+          <div class="inspection-detail-meta-item" *ngIf="displayCreatedOn">
+            <span class="inspection-detail-meta-label">Created on</span>
+            <span class="inspection-detail-meta-value">{{ displayCreatedOn | date:'mediumDate' }}</span>
+          </div>
+          <div class="inspection-detail-meta-item" *ngIf="displayCreatedBy">
+            <span class="inspection-detail-meta-label">Created by</span>
+            <span class="inspection-detail-meta-value">{{ displayCreatedBy }}</span>
+          </div>
+          <div class="inspection-detail-meta-item" *ngIf="inspection.inspectorName">
+            <span class="inspection-detail-meta-label">Inspector</span>
+            <span class="inspection-detail-meta-value">{{ inspection.inspectorName }}</span>
+          </div>
+          <div class="inspection-detail-meta-item" *ngIf="inspection.assetName">
+            <span class="inspection-detail-meta-label">Asset</span>
+            <span class="inspection-detail-meta-value">{{ inspection.assetName }}</span>
+          </div>
+          <div class="inspection-detail-meta-item" *ngIf="inspection.siteName">
+            <span class="inspection-detail-meta-label">Site</span>
+            <span class="inspection-detail-meta-value">{{ inspection.siteName }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p *ngIf="isBrowseView && !showChecklistSection" class="text-muted mb-3 inspection-detail-checklist-empty">
+      No checklist except when Submitted or Completed.
+    </p>
+
+    <ng-container *ngIf="showChecklistSection">
+        <ng-template #readOnlyChecklistEvidenceTpl let-item="item">
+          <div *ngIf="getChecklistEvidenceUrls(item).length" class="mt-2">
+            <label class="form-label mb-1 small text-muted">Reason record</label>
+            <div class="inspection-detail-photo-grid">
+              <div *ngFor="let url of getChecklistEvidenceUrls(item)" class="inspection-detail-photo-tile">
+                <div [ngSwitch]="getChecklistEvidenceType(url)">
+                  <div *ngSwitchCase="'PHOTO'" class="inspection-detail-photo-preview inspection-detail-photo-preview--readonly inspection-detail-clickable" (click)="openMediaPreview('PHOTO', url)">
+                    <img *ngIf="isPhotoThumbnailReady(url)" [src]="getPhotoThumbnailSrc(url)" class="inspection-detail-photo-thumb" alt="Evidence image">
+                    <div *ngIf="url && !isPhotoThumbnailReady(url)" class="inspection-detail-photo-thumb inspection-detail-photo-thumb--loading text-muted small" aria-busy="true">Loading…</div>
+                    <button type="button" class="inspection-detail-photo-download" (click)="downloadMedia(url, 'PHOTO', $event)" aria-label="Download evidence" title="Download evidence">
+                      <i class="fa fa-download" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                  <div *ngSwitchCase="'VIDEO'" class="inspection-detail-photo-preview inspection-detail-video-preview inspection-detail-photo-preview--readonly inspection-detail-clickable" (click)="openMediaPreview('VIDEO', url)">
+                    <img *ngIf="getVideoThumbnailSrc(url)" [src]="getVideoThumbnailSrc(url)" class="inspection-detail-video-thumb" alt="Evidence video">
+                    <video
+                      *ngIf="!getVideoThumbnailSrc(url) && getVideoPlayableSrc(url)"
+                      [src]="getVideoPlayableSrc(url)"
+                      class="inspection-detail-video-thumb inspection-detail-video-thumb--live"
+                      muted
+                      playsinline
+                      preload="auto"
+                      (loadedmetadata)="seekVideoPreviewFrame($event.target)"></video>
+                    <div *ngIf="!getVideoThumbnailSrc(url) && !getVideoPlayableSrc(url)" class="inspection-detail-video-thumb inspection-detail-photo-thumb--loading text-muted small" aria-busy="true">Loading…</div>
+                    <button type="button" class="inspection-detail-photo-download" (click)="downloadMedia(url, 'VIDEO', $event)" aria-label="Download evidence" title="Download evidence">
+                      <i class="fa fa-download" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                  <div *ngSwitchDefault class="inspection-detail-audio-preview inspection-detail-audio-preview--readonly inspection-detail-clickable" (click)="openMediaPreview('AUDIO', url)">
+                    <audio [src]="getAudioPlayableSrc(url)" controls preload="metadata" class="inspection-detail-audio-el"></audio>
+                    <button type="button" class="inspection-detail-photo-download inspection-detail-audio-download" (click)="downloadMedia(url, 'AUDIO', $event)" aria-label="Download evidence" title="Download evidence">
+                      <i class="fa fa-download" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </ng-template>
+        <div
+          *ngFor="let group of checkListGroups; trackBy: trackByFormGroupId"
+          class="inspection-detail-form-card card mb-3">
+          <div class="card-header inspection-detail-form-card-header">
+            <h3 class="inspection-detail-form-card-title mb-0">{{ getFormGroupTitle(group) }}</h3>
+          </div>
+          <div class="card-body">
+            <div
+              *ngFor="let partGroup of getPartGroupsForForm(group); trackBy: trackByPartGroupId"
+              class="inspection-detail-part-card card mb-3">
+              <div class="card-header inspection-detail-part-card-header">
+                <h4 class="inspection-detail-part-card-title mb-0">{{ partGroup.partName }}</h4>
+              </div>
+              <div class="card-body">
+                <div class="inspection-detail-items">
+          <div *ngFor="let item of partGroup.items; trackBy: trackByItemId" class="inspection-detail-item">
+            <label class="inspection-detail-item-label">
+              {{ item.sequence != null ? item.sequence + '. ' : '' }}{{ item.label || '—' }}
+              <span *ngIf="item.required" class="text-danger">*</span>
+            </label>
+
+            <div *ngIf="item.itemType === 'YES_NO'" class="inspection-detail-control inspection-detail-control--checkboxes">
+              <ng-container *ngIf="!isReadOnly">
+                <div class="form-check form-check-inline">
+                  <input type="checkbox" class="form-check-input" [id]="'yn_yes_' + item.formItemId"
+                    [checked]="getResponse(item).value === 'YES'"
+                    (change)="onYesNoCheckbox(item, 'YES', $any($event.target).checked)">
+                  <label class="form-check-label" [for]="'yn_yes_' + item.formItemId">Yes</label>
+                </div>
+                <div class="form-check form-check-inline">
+                  <input type="checkbox" class="form-check-input" [id]="'yn_no_' + item.formItemId"
+                    [checked]="getResponse(item).value === 'NO'"
+                    (change)="onYesNoCheckbox(item, 'NO', $any($event.target).checked)">
+                  <label class="form-check-label" [for]="'yn_no_' + item.formItemId">No</label>
+                </div>
+                <div *ngIf="shouldShowReasonInput(item)" class="inspection-detail-reason mt-2">
+                  <div class="inspection-detail-reason-header">
+                    <label class="inspection-detail-reason-label mb-0" [for]="'reason_' + item.formItemId">
+                      {{ getReasonLabel(item) }} <span class="text-danger">*</span>
+                    </label>
+                    <small class="text-muted">{{ reasonLength(item) }}/100</small>
+                  </div>
+                  <input
+                    type="text"
+                    class="form-control inspection-detail-input"
+                    [id]="'reason_' + item.formItemId"
+                    [value]="displayReasonInputValue(item)"
+                    (input)="setReason(item, $any($event.target).value)"
+                    [attr.maxlength]="100"
+                    placeholder="Enter reason" />
+                  <small *ngIf="getReasonError(item)" class="text-danger d-block mt-1">{{ getReasonError(item) }}</small>
+                </div>
+                <div *ngIf="shouldShowChecklistFilePicker(item)" class="mt-2">
+                  <label class="form-label mb-1">Reason Record</label>
+                  <div class="inspection-detail-photo-actions">
+                    <input type="file" class="inspection-detail-photo-file-input" [id]="'yn_file_upload_' + item.formItemId"
+                      [attr.accept]="checklistEvidenceAcceptAttr" multiple (change)="onChecklistEvidenceSelected(item, $event)">
+                    <label class="btn btn-sm btn-inspection-photo-upload" [for]="'yn_file_upload_' + item.formItemId">
+                      Add files
+                    </label>
+                    <span *ngIf="mediaUploading[item.formItemId!]" class="inspection-detail-photo-uploading text-muted small ms-2">Uploading…</span>
+                  </div>
+                  <p class="text-muted small mb-2 mt-1">Accepted: JPG, JPEG, PNG, WEBP, MP4, WEBM, OGG, MOV, AVI, MKV, M4V, MP3, WAV, OGA, M4A, AAC, FLAC, OPUS; max 20 MB per image, 100 MB per video, 20 MB per audio file.</p>
+                  <div *ngIf="getChecklistEvidenceUrls(item).length" class="inspection-detail-photo-grid">
+                    <div *ngFor="let url of getChecklistEvidenceUrls(item); let i = index" class="inspection-detail-photo-tile">
+                      <div [ngSwitch]="getChecklistEvidenceType(url)">
+                        <div *ngSwitchCase="'PHOTO'" class="inspection-detail-photo-preview inspection-detail-clickable" (click)="openMediaPreview('PHOTO', url)">
+                          <img *ngIf="isPhotoThumbnailReady(url)" [src]="getPhotoThumbnailSrc(url)" class="inspection-detail-photo-thumb" alt="Evidence image">
+                          <div *ngIf="url && !isPhotoThumbnailReady(url)" class="inspection-detail-photo-thumb inspection-detail-photo-thumb--loading text-muted small" aria-busy="true">Loading…</div>
+                          <button type="button" class="inspection-detail-photo-close" (click)="$event.stopPropagation(); removeChecklistEvidenceAt(item, i)" aria-label="Remove evidence" title="Remove">
+                            <i class="fa fa-times" aria-hidden="true"></i>
+                          </button>
+                          <button
+                            type="button"
+                            class="inspection-detail-photo-download"
+                            (click)="downloadMedia(url, 'PHOTO', $event)"
+                            aria-label="Download evidence"
+                            title="Download evidence">
+                            <i class="fa fa-download" aria-hidden="true"></i>
+                          </button>
+                        </div>
+                        <div *ngSwitchCase="'VIDEO'" class="inspection-detail-photo-preview inspection-detail-video-preview inspection-detail-clickable" (click)="openMediaPreview('VIDEO', url)">
+                          <img *ngIf="getVideoThumbnailSrc(url)" [src]="getVideoThumbnailSrc(url)" class="inspection-detail-video-thumb" alt="Evidence video">
+                          <video
+                            *ngIf="!getVideoThumbnailSrc(url) && getVideoPlayableSrc(url)"
+                            [src]="getVideoPlayableSrc(url)"
+                            class="inspection-detail-video-thumb inspection-detail-video-thumb--live"
+                            muted
+                            playsinline
+                            preload="auto"
+                            (loadedmetadata)="seekVideoPreviewFrame($event.target)"></video>
+                          <div *ngIf="!getVideoThumbnailSrc(url) && !getVideoPlayableSrc(url)" class="inspection-detail-video-thumb inspection-detail-photo-thumb--loading text-muted small" aria-busy="true">Loading…</div>
+                          <button type="button" class="inspection-detail-photo-close" (click)="$event.stopPropagation(); removeChecklistEvidenceAt(item, i)" aria-label="Remove evidence" title="Remove">
+                            <i class="fa fa-times" aria-hidden="true"></i>
+                          </button>
+                          <button
+                            type="button"
+                            class="inspection-detail-photo-download"
+                            (click)="downloadMedia(url, 'VIDEO', $event)"
+                            aria-label="Download evidence"
+                            title="Download evidence">
+                            <i class="fa fa-download" aria-hidden="true"></i>
+                          </button>
+                        </div>
+                        <div *ngSwitchDefault class="inspection-detail-audio-preview inspection-detail-clickable" (click)="openMediaPreview('AUDIO', url)">
+                          <audio [src]="getAudioPlayableSrc(url)" controls preload="metadata" class="inspection-detail-audio-el"></audio>
+                          <button type="button" class="inspection-detail-photo-close inspection-detail-audio-close" (click)="$event.stopPropagation(); removeChecklistEvidenceAt(item, i)" aria-label="Remove evidence" title="Remove">
+                            <i class="fa fa-times" aria-hidden="true"></i>
+                          </button>
+                          <button
+                            type="button"
+                            class="inspection-detail-photo-download inspection-detail-audio-download"
+                            (click)="downloadMedia(url, 'AUDIO', $event)"
+                            aria-label="Download evidence"
+                            title="Download evidence">
+                            <i class="fa fa-download" aria-hidden="true"></i>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </ng-container>
+              <div *ngIf="isReadOnly">
+                <span>{{ getResponse(item).value ?? '—' }}</span>
+                <p *ngIf="displayReasonInputValue(item)" class="text-muted small mb-0 mt-1">
+                  <strong>{{ getReasonLabel(item) }}:</strong> {{ displayReasonInputValue(item) }}
+                </p>
+                <ng-container *ngTemplateOutlet="readOnlyChecklistEvidenceTpl; context: { item: item }"></ng-container>
+              </div>
+            </div>
+
+            <div *ngIf="item.itemType === 'PASS_FAIL'" class="inspection-detail-control inspection-detail-control--checkboxes">
+              <ng-container *ngIf="!isReadOnly">
+                <div class="form-check form-check-inline">
+                  <input type="checkbox" class="form-check-input" [id]="'pf_pass_' + item.formItemId"
+                    [checked]="getResponse(item).passFail === true"
+                    (change)="onPassFailCheckbox(item, true, $any($event.target).checked)">
+                  <label class="form-check-label" [for]="'pf_pass_' + item.formItemId">Pass</label>
+                </div>
+                <div class="form-check form-check-inline">
+                  <input type="checkbox" class="form-check-input" [id]="'pf_fail_' + item.formItemId"
+                    [checked]="getResponse(item).passFail === false"
+                    (change)="onPassFailCheckbox(item, false, $any($event.target).checked)">
+                  <label class="form-check-label" [for]="'pf_fail_' + item.formItemId">Fail</label>
+                </div>
+                <div *ngIf="shouldShowReasonInput(item)" class="inspection-detail-reason mt-2">
+                  <div class="inspection-detail-reason-header">
+                    <label class="inspection-detail-reason-label mb-0" [for]="'reason_' + item.formItemId">
+                      {{ getReasonLabel(item) }} <span class="text-danger">*</span>
+                    </label>
+                    <small class="text-muted">{{ reasonLength(item) }}/100</small>
+                  </div>
+                  <input
+                    type="text"
+                    class="form-control inspection-detail-input"
+                    [id]="'reason_' + item.formItemId"
+                    [value]="displayReasonInputValue(item)"
+                    (input)="setReason(item, $any($event.target).value)"
+                    [attr.maxlength]="100"
+                    placeholder="Enter reason" />
+                  <small *ngIf="getReasonError(item)" class="text-danger d-block mt-1">{{ getReasonError(item) }}</small>
+                </div>
+                <div *ngIf="shouldShowChecklistFilePicker(item)" class="mt-2">
+                  <label class="form-label mb-1">Reason Record</label>
+                  <div class="inspection-detail-photo-actions">
+                    <input type="file" class="inspection-detail-photo-file-input" [id]="'pf_file_upload_' + item.formItemId"
+                      [attr.accept]="checklistEvidenceAcceptAttr" multiple (change)="onChecklistEvidenceSelected(item, $event)">
+                    <label class="btn btn-sm btn-inspection-photo-upload" [for]="'pf_file_upload_' + item.formItemId">
+                      Add files
+                    </label>
+                    <span *ngIf="mediaUploading[item.formItemId!]" class="inspection-detail-photo-uploading text-muted small ms-2">Uploading…</span>
+                  </div>
+                  <p class="text-muted small mb-2 mt-1">Accepted: JPG, JPEG, PNG, WEBP, MP4, WEBM, OGG, MOV, AVI, MKV, M4V, MP3, WAV, OGA, M4A, AAC, FLAC, OPUS; max 20 MB per image, 100 MB per video, 20 MB per audio file.</p>
+                  <div *ngIf="getChecklistEvidenceUrls(item).length" class="inspection-detail-photo-grid">
+                    <div *ngFor="let url of getChecklistEvidenceUrls(item); let i = index" class="inspection-detail-photo-tile">
+                      <div [ngSwitch]="getChecklistEvidenceType(url)">
+                        <div *ngSwitchCase="'PHOTO'" class="inspection-detail-photo-preview inspection-detail-clickable" (click)="openMediaPreview('PHOTO', url)">
+                          <img *ngIf="isPhotoThumbnailReady(url)" [src]="getPhotoThumbnailSrc(url)" class="inspection-detail-photo-thumb" alt="Evidence image">
+                          <div *ngIf="url && !isPhotoThumbnailReady(url)" class="inspection-detail-photo-thumb inspection-detail-photo-thumb--loading text-muted small" aria-busy="true">Loading…</div>
+                          <button type="button" class="inspection-detail-photo-close" (click)="$event.stopPropagation(); removeChecklistEvidenceAt(item, i)" aria-label="Remove evidence" title="Remove">
+                            <i class="fa fa-times" aria-hidden="true"></i>
+                          </button>
+                          <button
+                            type="button"
+                            class="inspection-detail-photo-download"
+                            (click)="downloadMedia(url, 'PHOTO', $event)"
+                            aria-label="Download evidence"
+                            title="Download evidence">
+                            <i class="fa fa-download" aria-hidden="true"></i>
+                          </button>
+                        </div>
+                        <div *ngSwitchCase="'VIDEO'" class="inspection-detail-photo-preview inspection-detail-video-preview inspection-detail-clickable" (click)="openMediaPreview('VIDEO', url)">
+                          <img *ngIf="getVideoThumbnailSrc(url)" [src]="getVideoThumbnailSrc(url)" class="inspection-detail-video-thumb" alt="Evidence video">
+                          <video
+                            *ngIf="!getVideoThumbnailSrc(url) && getVideoPlayableSrc(url)"
+                            [src]="getVideoPlayableSrc(url)"
+                            class="inspection-detail-video-thumb inspection-detail-video-thumb--live"
+                            muted
+                            playsinline
+                            preload="auto"
+                            (loadedmetadata)="seekVideoPreviewFrame($event.target)"></video>
+                          <div *ngIf="!getVideoThumbnailSrc(url) && !getVideoPlayableSrc(url)" class="inspection-detail-video-thumb inspection-detail-photo-thumb--loading text-muted small" aria-busy="true">Loading…</div>
+                          <button type="button" class="inspection-detail-photo-close" (click)="$event.stopPropagation(); removeChecklistEvidenceAt(item, i)" aria-label="Remove evidence" title="Remove">
+                            <i class="fa fa-times" aria-hidden="true"></i>
+                          </button>
+                          <button
+                            type="button"
+                            class="inspection-detail-photo-download"
+                            (click)="downloadMedia(url, 'VIDEO', $event)"
+                            aria-label="Download evidence"
+                            title="Download evidence">
+                            <i class="fa fa-download" aria-hidden="true"></i>
+                          </button>
+                        </div>
+                        <div *ngSwitchDefault class="inspection-detail-audio-preview inspection-detail-clickable" (click)="openMediaPreview('AUDIO', url)">
+                          <audio [src]="getAudioPlayableSrc(url)" controls preload="metadata" class="inspection-detail-audio-el"></audio>
+                          <button type="button" class="inspection-detail-photo-close inspection-detail-audio-close" (click)="$event.stopPropagation(); removeChecklistEvidenceAt(item, i)" aria-label="Remove evidence" title="Remove">
+                            <i class="fa fa-times" aria-hidden="true"></i>
+                          </button>
+                          <button
+                            type="button"
+                            class="inspection-detail-photo-download inspection-detail-audio-download"
+                            (click)="downloadMedia(url, 'AUDIO', $event)"
+                            aria-label="Download evidence"
+                            title="Download evidence">
+                            <i class="fa fa-download" aria-hidden="true"></i>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </ng-container>
+              <div *ngIf="isReadOnly">
+                <span>{{ getResponse(item).passFail === true ? 'Pass' : getResponse(item).passFail === false ? 'Fail' : '—' }}</span>
+                <p *ngIf="displayReasonInputValue(item)" class="text-muted small mb-0 mt-1">
+                  <strong>{{ getReasonLabel(item) }}:</strong> {{ displayReasonInputValue(item) }}
+                </p>
+                <ng-container *ngTemplateOutlet="readOnlyChecklistEvidenceTpl; context: { item: item }"></ng-container>
+              </div>
+            </div>
+
+            <div *ngIf="item.itemType === 'TEXT'" class="inspection-detail-control">
+              <input *ngIf="!isReadOnly" type="text" class="form-control inspection-detail-input" [value]="displayTextValue(item)" (input)="setValue(item, $any($event.target).value)" placeholder="Enter text">
+              <span *ngIf="isReadOnly">{{ displayTextValue(item) || '—' }}</span>
+            </div>
+
+            <div *ngIf="item.itemType === 'NUMBER'" class="inspection-detail-control">
+              <input *ngIf="!isReadOnly" type="number" class="form-control inspection-detail-input" [value]="displayNumberInputValue(item)" (input)="setValue(item, $any($event.target).value === '' ? undefined : +$any($event.target).value)" placeholder="Enter number">
+              <span *ngIf="isReadOnly">{{ displayNumberInputValue(item) || '—' }}</span>
+            </div>
+
+            <div *ngIf="item.itemType === 'DATE'" class="inspection-detail-control">
+              <input *ngIf="!isReadOnly" type="date" class="form-control inspection-detail-input" [value]="displayDateInputValue(item)" (input)="setValue(item, $any($event.target).value)" placeholder="Select date">
+              <span *ngIf="isReadOnly">{{ getResponse(item).value ? (getResponse(item).value | date:'shortDate') : '—' }}</span>
+            </div>
+
+            <div *ngIf="item.itemType === 'PHOTO'" class="inspection-detail-control inspection-detail-control--photos">
+              <ng-container *ngIf="!isReadOnly">
+                <div class="inspection-detail-photo-actions">
+                  <input
+                    type="file"
+                    class="inspection-detail-photo-file-input"
+                    [id]="'photo_upload_' + item.formItemId"
+                    [attr.accept]="photoAcceptAttr"
+                    multiple
+                    (change)="onInspectionPhotosSelected(item, $event)">
+                  <label class="btn btn-sm btn-inspection-photo-upload" [for]="'photo_upload_' + item.formItemId">
+                    Add photos
+                  </label>
+                  <span *ngIf="mediaUploading[item.formItemId!]" class="inspection-detail-photo-uploading text-muted small ms-2">Uploading…</span>
+                </div>
+                <p class="text-muted small mb-2 mt-1">Accepted image formats: JPG, JPEG, PNG, WEBP. 20 MB max per file.</p>
+                <div *ngIf="getPhotoUrls(item).length" class="inspection-detail-photo-grid">
+                  <div *ngFor="let url of getPhotoUrls(item); let i = index" class="inspection-detail-photo-tile">
+                    <div class="inspection-detail-photo-preview inspection-detail-clickable" (click)="openMediaPreview('PHOTO', url)">
+                      <img *ngIf="isPhotoThumbnailReady(url)" [src]="getPhotoThumbnailSrc(url)" class="inspection-detail-photo-thumb" alt="Photo preview">
+                      <div *ngIf="url && !isPhotoThumbnailReady(url)" class="inspection-detail-photo-thumb inspection-detail-photo-thumb--loading text-muted small" aria-busy="true">Loading…</div>
+                      <button type="button" class="inspection-detail-photo-close" (click)="$event.stopPropagation(); removePhotoAt(item, i)" aria-label="Remove photo" title="Remove">
+                        <i class="fa fa-times" aria-hidden="true"></i>
+                      </button>
+                      <button
+                        type="button"
+                        class="inspection-detail-photo-download"
+                        (click)="downloadMedia(url, 'PHOTO', $event)"
+                        aria-label="Download photo"
+                        title="Download photo">
+                        <i class="fa fa-download" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <small *ngIf="getMediaError(item)" class="text-danger d-block mt-1">{{ getMediaError(item) }}</small>
+              </ng-container>
+              <ng-container *ngIf="isReadOnly">
+                <div *ngIf="getPhotoUrls(item).length" class="inspection-detail-photo-grid">
+                  <div *ngFor="let url of getPhotoUrls(item)" class="inspection-detail-photo-tile">
+                    <div class="inspection-detail-photo-preview inspection-detail-photo-preview--readonly inspection-detail-clickable" (click)="openMediaPreview('PHOTO', url)">
+                      <img *ngIf="isPhotoThumbnailReady(url)" [src]="getPhotoThumbnailSrc(url)" class="inspection-detail-photo-thumb" alt="Photo">
+                      <div *ngIf="url && !isPhotoThumbnailReady(url)" class="inspection-detail-photo-thumb inspection-detail-photo-thumb--loading text-muted small" aria-busy="true">Loading…</div>
+                      <button
+                        type="button"
+                        class="inspection-detail-photo-download"
+                        (click)="downloadMedia(url, 'PHOTO', $event)"
+                        aria-label="Download photo"
+                        title="Download photo">
+                        <i class="fa fa-download" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <span *ngIf="!getPhotoUrls(item).length">—</span>
+              </ng-container>
+            </div>
+
+            <div *ngIf="item.itemType === 'VIDEO'" class="inspection-detail-control inspection-detail-control--photos">
+              <ng-container *ngIf="!isReadOnly">
+                <div class="inspection-detail-photo-actions">
+                  <input
+                    type="file"
+                    class="inspection-detail-photo-file-input"
+                    [id]="'video_upload_' + item.formItemId"
+                    [attr.accept]="videoAcceptAttr"
+                    multiple
+                    (change)="onInspectionVideosSelected(item, $event)">
+                  <label class="btn btn-sm btn-inspection-photo-upload" [for]="'video_upload_' + item.formItemId">
+                    Add videos
+                  </label>
+                  <span *ngIf="mediaUploading[item.formItemId!]" class="inspection-detail-photo-uploading text-muted small ms-2">Uploading…</span>
+                </div>
+                <p class="text-muted small mb-2 mt-1">Accepted video formats: MP4, WEBM, OGG/OGV, MOV, AVI, MKV, M4V. 100 MB max per file.</p>
+                <div *ngIf="getVideoUrls(item).length" class="inspection-detail-photo-grid">
+                  <div *ngFor="let url of getVideoUrls(item); let i = index" class="inspection-detail-photo-tile">
+                    <div class="inspection-detail-photo-preview inspection-detail-video-preview inspection-detail-clickable" (click)="openMediaPreview('VIDEO', url)">
+                      <img *ngIf="getVideoThumbnailSrc(url)" [src]="getVideoThumbnailSrc(url)" class="inspection-detail-video-thumb" alt="Video thumbnail">
+                      <video
+                        *ngIf="!getVideoThumbnailSrc(url) && getVideoPlayableSrc(url)"
+                        [src]="getVideoPlayableSrc(url)"
+                        class="inspection-detail-video-thumb inspection-detail-video-thumb--live"
+                        muted
+                        playsinline
+                        preload="auto"
+                        (loadedmetadata)="seekVideoPreviewFrame($event.target)"></video>
+                      <div *ngIf="!getVideoThumbnailSrc(url) && !getVideoPlayableSrc(url)" class="inspection-detail-video-thumb inspection-detail-photo-thumb--loading text-muted small" aria-busy="true">Loading…</div>
+                      <button type="button" class="inspection-detail-photo-close" (click)="$event.stopPropagation(); removeVideoAt(item, i)" aria-label="Remove video" title="Remove">
+                        <i class="fa fa-times" aria-hidden="true"></i>
+                      </button>
+                      <button
+                        type="button"
+                        class="inspection-detail-photo-download"
+                        (click)="downloadMedia(url, 'VIDEO', $event)"
+                        aria-label="Download video"
+                        title="Download video">
+                        <i class="fa fa-download" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <small *ngIf="getMediaError(item)" class="text-danger d-block mt-1">{{ getMediaError(item) }}</small>
+              </ng-container>
+              <ng-container *ngIf="isReadOnly">
+                <div *ngIf="getVideoUrls(item).length" class="inspection-detail-photo-grid">
+                  <div *ngFor="let url of getVideoUrls(item)" class="inspection-detail-photo-tile">
+                    <div class="inspection-detail-photo-preview inspection-detail-video-preview inspection-detail-photo-preview--readonly inspection-detail-clickable" (click)="openMediaPreview('VIDEO', url)">
+                      <img *ngIf="getVideoThumbnailSrc(url)" [src]="getVideoThumbnailSrc(url)" class="inspection-detail-video-thumb" alt="Video thumbnail">
+                      <video
+                        *ngIf="!getVideoThumbnailSrc(url) && getVideoPlayableSrc(url)"
+                        [src]="getVideoPlayableSrc(url)"
+                        class="inspection-detail-video-thumb inspection-detail-video-thumb--live"
+                        muted
+                        playsinline
+                        preload="auto"
+                        (loadedmetadata)="seekVideoPreviewFrame($event.target)"></video>
+                      <div *ngIf="!getVideoThumbnailSrc(url) && !getVideoPlayableSrc(url)" class="inspection-detail-video-thumb inspection-detail-photo-thumb--loading text-muted small" aria-busy="true">Loading…</div>
+                      <button
+                        type="button"
+                        class="inspection-detail-photo-download"
+                        (click)="downloadMedia(url, 'VIDEO', $event)"
+                        aria-label="Download video"
+                        title="Download video">
+                        <i class="fa fa-download" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <span *ngIf="!getVideoUrls(item).length">—</span>
+              </ng-container>
+            </div>
+
+            <div *ngIf="item.itemType === 'AUDIO'" class="inspection-detail-control inspection-detail-control--audio">
+              <ng-container *ngIf="!isReadOnly">
+                <div class="inspection-detail-photo-actions">
+                  <input
+                    type="file"
+                    class="inspection-detail-photo-file-input"
+                    [id]="'audio_upload_' + item.formItemId"
+                    [attr.accept]="audioAcceptAttr"
+                    multiple
+                    (change)="onInspectionAudiosSelected(item, $event)">
+                  <label class="btn btn-sm btn-inspection-photo-upload" [for]="'audio_upload_' + item.formItemId">
+                    Add audio
+                  </label>
+                  <span *ngIf="mediaUploading[item.formItemId!]" class="inspection-detail-photo-uploading text-muted small ms-2">Uploading…</span>
+                </div>
+                <p class="text-muted small mb-2 mt-1">Accepted audio formats: MP3, WAV, OGG/OGA, M4A, AAC, FLAC, OPUS, WEBM. 20 MB max per file.</p>
+                <div *ngIf="getAudioUrls(item).length" class="inspection-detail-audio-list">
+                  <div *ngFor="let url of getAudioUrls(item); let i = index" class="inspection-detail-audio-row">
+                    <div class="inspection-detail-audio-preview inspection-detail-clickable" (click)="openMediaPreview('AUDIO', url)">
+                      <audio [src]="getAudioPlayableSrc(url)" controls preload="metadata" class="inspection-detail-audio-el"></audio>
+                      <button type="button" class="inspection-detail-photo-close inspection-detail-audio-close" (click)="$event.stopPropagation(); removeAudioAt(item, i)" aria-label="Remove audio" title="Remove">
+                        <i class="fa fa-times" aria-hidden="true"></i>
+                      </button>
+                      <button
+                        type="button"
+                        class="inspection-detail-photo-download inspection-detail-audio-download"
+                        (click)="downloadMedia(url, 'AUDIO', $event)"
+                        aria-label="Download audio"
+                        title="Download audio">
+                        <i class="fa fa-download" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <small *ngIf="getMediaError(item)" class="text-danger d-block mt-1">{{ getMediaError(item) }}</small>
+              </ng-container>
+              <ng-container *ngIf="isReadOnly">
+                <div *ngIf="getAudioUrls(item).length" class="inspection-detail-audio-list">
+                  <div *ngFor="let url of getAudioUrls(item)" class="inspection-detail-audio-row">
+                    <div class="inspection-detail-audio-preview inspection-detail-audio-preview--readonly inspection-detail-clickable" (click)="openMediaPreview('AUDIO', url)">
+                      <audio [src]="getAudioPlayableSrc(url)" controls preload="metadata" class="inspection-detail-audio-el"></audio>
+                      <button
+                        type="button"
+                        class="inspection-detail-photo-download inspection-detail-audio-download"
+                        (click)="downloadMedia(url, 'AUDIO', $event)"
+                        aria-label="Download audio"
+                        title="Download audio">
+                        <i class="fa fa-download" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <span *ngIf="!getAudioUrls(item).length">—</span>
+              </ng-container>
+            </div>
+
+            <div *ngIf="item.itemType === 'SINGLE_CHOICE'" class="inspection-detail-control">
+              <select *ngIf="!isReadOnly" class="form-select inspection-detail-input" [value]="displayTextValue(item)" (change)="setValue(item, $any($event.target).value)">
+                <option value="">Select</option>
+                <option *ngFor="let opt of item.options" [value]="opt">{{ opt }}</option>
+              </select>
+              <span *ngIf="isReadOnly">{{ displayTextValue(item) || '—' }}</span>
+            </div>
+
+            <small *ngIf="getRequiredFieldError(item)" class="text-danger d-block mt-1">{{ getRequiredFieldError(item) }}</small>
+          </div>
+                </div>
+              </div>
+            </div>
+            <div *ngIf="hasChecklistItems && showChecklistSection" class="mt-3 pt-3 border-top">
+          <h3 class="h6 mb-2">Suggestions</h3>
+          <div *ngIf="canEditCommonSuggestions()" class="inspection-detail-suggestions-edit">
+            <div class="row g-2 mb-3">
+              <div class="col-md-6">
+                <label class="form-label mb-1">Suggestion service type</label>
+                <div class="inspection-detail-service-type-multiselect">
+                  <div
+                    class="form-select inspection-detail-input inspection-detail-service-type-trigger"
+                    (click)="toggleServiceTypeDropdown()"
+                    [attr.aria-expanded]="serviceTypeDropdownOpen">
+                    <div *ngIf="commonServiceTypeIds.length === 0" class="inspection-detail-service-type-placeholder">
+                      Select suggestion service type
+                    </div>
+                    <div *ngIf="commonServiceTypeIds.length > 0" class="inspection-detail-service-type-chips">
+                      <span
+                        *ngFor="let selectedId of commonServiceTypeIds"
+                        class="inspection-detail-service-type-chip">
+                        <span>{{ getServiceTypeLabelById(selectedId) }}</span>
+                        <button
+                          *ngIf="canEditCommonSuggestions()"
+                          type="button"
+                          class="inspection-detail-service-type-chip-remove"
+                          (click)="removeCommonServiceType(selectedId, $event)"
+                          aria-label="Remove service type">
+                          ×
+                        </button>
+                      </span>
+                    </div>
+                  </div>
+                  <div *ngIf="serviceTypeDropdownOpen" class="inspection-detail-service-type-menu">
+                    <label
+                      *ngFor="let s of getServiceTypeOptionsForSuggestion()"
+                      class="inspection-detail-service-type-option">
+                      <input
+                        type="checkbox"
+                        [checked]="isCommonServiceTypeIdSelected(getServiceTypeOptionValue(s))"
+                        (change)="onCommonServiceTypeOptionChange(getServiceTypeOptionValue(s), $any($event.target).checked)" />
+                      <span>{{ getServiceTypeLabel(s) }}</span>
+                    </label>
+                    <div *ngIf="getServiceTypeOptionsForSuggestion().length === 0" class="inspection-detail-service-type-empty">
+                      No service types available
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="mb-0">
+              <div class="inspection-detail-suggestion-parts-table-wrap">
+                <div class="inspection-detail-suggestion-parts-header">
+                  <label class="form-label mb-0">Suggestion parts</label>
+                  <button type="button" class="btn btn-sm btn-outline-secondary inspection-detail-suggestion-add-part"
+                    (click)="addSuggestionPartRow()">
+                    Add part
+                  </button>
+                </div>
+                <table class="table table-sm table-bordered align-middle mb-0 inspection-detail-suggestion-parts-table">
+                  <thead class="table-light">
+                    <tr>
+                      <th scope="col">Parts</th>
+                      <th scope="col" class="inspection-detail-suggestion-parts-available-col">Available parts</th>
+                      <th scope="col" class="inspection-detail-suggestion-parts-qty-col">Qty</th>
+                      <th scope="col" class="inspection-detail-suggestion-parts-action-col">
+                        <span class="visually-hidden">Remove row</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let row of suggestionPartRows; trackBy: trackBySuggestionPartRow">
+                      <td>
+                        <select
+                          class="form-select form-select-sm inspection-detail-input"
+                          [ngModel]="row.spareId"
+                          (ngModelChange)="setSuggestionRowSpare(row.rowId, $event)"
+                          [ngModelOptions]="{ standalone: true }">
+                          <option value="">Select part</option>
+                          <ng-container *ngFor="let spare of getSpareOptionsForSuggestion()">
+                            <option *ngIf="shouldShowSpareInSuggestionRow(row.rowId, spare)" [value]="getSpareOptionValue(spare)">
+                              {{ getSpareLabel(spare) }}
+                            </option>
+                          </ng-container>
+                        </select>
+                      </td>
+                      <td class="inspection-detail-suggestion-parts-available-cell">
+                        {{ getSuggestionPartAvailableQtyById(row.spareId) ?? '—' }}
+                      </td>
+                      <td class="inspection-detail-suggestion-parts-qty-cell">
+                        <input
+                          type="number"
+                          class="form-control form-control-sm inspection-detail-suggestion-qty-input"
+                          [attr.min]="getSuggestionPartQtyInputMin(row.spareId)"
+                          step="1"
+                          [ngModel]="row.qty"
+                          (ngModelChange)="setSuggestionRowQty(row.rowId, $event)"
+                          [ngModelOptions]="{ standalone: true }" />
+                        <small *ngIf="getSuggestionPartQtyError(row)" class="text-danger d-block mt-1 inspection-detail-suggestion-qty-error">
+                          {{ getSuggestionPartQtyError(row) }}
+                        </small>
+                      </td>
+                      <td class="inspection-detail-suggestion-parts-action-cell">
+                        <button
+                          type="button"
+                          class="btn btn-link btn-sm text-danger text-decoration-none p-1 inspection-detail-suggestion-remove-row"
+                          *ngIf="suggestionPartRows.length > 1"
+                          (click)="removeSuggestionPartRow(row.rowId)"
+                          aria-label="Remove row"
+                          title="Remove row">
+                          <i class="fa fa-times" aria-hidden="true"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div *ngIf="!canEditCommonSuggestions()" class="inspection-detail-suggestions-readonly">
+            <div class="mb-3">
+              <div class="inspection-detail-suggestion-parts-table-wrap">
+                <div class="inspection-detail-suggestion-parts-header">
+                  <label class="form-label mb-0">Suggestion parts</label>
+                </div>
+                <table class="table table-sm table-bordered align-middle mb-0 inspection-detail-suggestion-parts-table inspection-detail-suggestion-parts-table--readonly">
+                  <thead class="table-light">
+                    <tr>
+                      <th scope="col">Parts</th>
+                      <th scope="col" class="inspection-detail-suggestion-parts-available-col">Available parts</th>
+                      <th scope="col" class="inspection-detail-suggestion-parts-qty-col">Qty</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <ng-container *ngIf="getReadOnlySuggestionPartRows() as readonlySuggestionParts">
+                      <tr *ngFor="let row of readonlySuggestionParts; trackBy: trackBySuggestionPartRow">
+                        <td>{{ getSuggestionPartLabelById(row.spareId) }}</td>
+                        <td class="inspection-detail-suggestion-parts-available-cell">
+                          {{ getSuggestionPartAvailableQtyById(row.spareId) ?? '—' }}
+                        </td>
+                        <td class="inspection-detail-suggestion-parts-qty-cell">{{ row.qty ?? '—' }}</td>
+                      </tr>
+                      <tr *ngIf="readonlySuggestionParts.length === 0">
+                        <td colspan="3" class="text-muted text-center">—</td>
+                      </tr>
+                    </ng-container>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <!-- <p class="mb-0 text-muted big">
+              <strong>Suggestion service type:</strong> {{ getSelectedCommonServiceTypeLabel() }}
+            </p> -->
+
+            <p class="mb-0 text-muted">
+            <strong style="font-size: 1.25rem; font-weight: 700;">Suggestion service type:</strong>
+            <span style="font-size: 1.25rem;">{{ getSelectedCommonServiceTypeLabel() }}</span>
+            </p>
+          </div>
+            </div>
+          </div>
+        </div>
+    <p *ngIf="!hasChecklistItems" class="text-muted mb-0 inspection-detail-checklist-empty">No checklist items defined for this inspection.</p>
+    </ng-container>
+  </ng-container>
+
+  <div *ngIf="!loading && !inspection" class="inspection-detail-notfound text-muted text-center py-5">Inspection not found.</div>
+</section>
+
+<ng-template #submitInspectionModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title" id="inspection-submit-modal-title">Submit inspection</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">Submit this inspection for completion?</p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="confirmSubmitInspection()" [disabled]="submitting">
+      <span *ngIf="submitting"><i class="fa fa-spinner fa-spin me-1"></i></span>
+      Submit inspection
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+      {{ 'CTO.C-126' | translate }}
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #completeInspectionModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title" id="inspection-complete-modal-title">Inspection</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">Mark this inspection as completed? You can no longer edit responses.</p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="confirmCompleteInspection()" [disabled]="completing">
+      <span *ngIf="completing"><i class="fa fa-spinner fa-spin me-1"></i></span>
+      {{ 'CTO.C-127' | translate }}
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+      {{ 'CTO.C-126' | translate }}
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #cancelInspectionModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title" id="inspection-cancel-modal-title">Cancel inspection</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">Are you sure you want to cancel this inspection?</p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="confirmCancelInspection()" [disabled]="cancelling">
+      <span *ngIf="cancelling"><i class="fa fa-spinner fa-spin me-1"></i></span>
+      Cancel inspection
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+      {{ 'CTO.C-126' | translate }}
+    </button>
+  </div>
+</ng-template>
+
+<div *ngIf="previewOpen" class="inspection-media-preview-overlay" (click)="closeMediaPreview()">
+  <div class="inspection-media-preview-dialog" (click)="$event.stopPropagation()">
+    <button type="button" class="inspection-media-preview-close" (click)="closeMediaPreview()" aria-label="Close preview">×</button>
+    <img *ngIf="previewType === 'PHOTO'" [src]="previewUrl" class="inspection-media-preview-image" alt="Image preview">
+    <video *ngIf="previewType === 'VIDEO'" [src]="previewUrl" class="inspection-media-preview-video" controls autoplay playsinline></video>
+    <audio *ngIf="previewType === 'AUDIO'" [src]="previewUrl" class="inspection-media-preview-audio" controls autoplay></audio>
+  </div>
+</div>

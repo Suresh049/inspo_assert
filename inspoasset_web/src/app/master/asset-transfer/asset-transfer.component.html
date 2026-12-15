@@ -1,0 +1,79 @@
+<app-curdlayout [masterScreen]="masterScreen" [rowData]="rowData" [form]="assetTransferForm" [new]="new" [save]="save"
+    [view]="view" [query]="queryHandler" [delete]="delete" [update]="update" [setData]="setData" [uploadFile]="uploadFile"
+    [useDropdownActions]="useDropdownActions" [showBackToCategory]="true"
+    [serverSide]="true"
+  [totalItems]="totalRecords"
+  (pageChanged)="onPageChange($event)"
+  (searchChanged)="onSearch($event)">
+    <form name="assetTransferForm" class="form-validation" [formGroup]="assetTransferForm">
+
+
+        <div class="row">
+            <div class="col-sm-6">
+                <div class="form-group">
+                    <label for="siteId">{{'AssetTransfer.AT-102'|translate}} <span class="text-danger">*</span></label>
+                    <ng-select  id="siteId" formControlName="siteId" placeholder="Select">
+                        <ng-option value="" disabled>Select site</ng-option>
+                        <ng-option *ngFor="let s of sites"
+                            [value]="s.siteId"
+                            [disabled]="!((s?.isActive === true) || ((s?.status || '').toString().toUpperCase() === 'ACTIVE'))">
+                            {{ s.siteName }}
+                        </ng-option>
+                    </ng-select>
+                    <div *ngIf="assetTransferForm.controls['siteId'].invalid && (assetTransferForm.controls['siteId'].dirty || assetTransferForm.controls['siteId'].touched)"
+                        class="text-danger fs-12">
+                        <div *ngIf="assetTransferForm.controls['siteId']?.errors?.['required']">
+                            {{'CMO.C-104'|translate}}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="row">
+            <div class="col-12">
+                <div class="asset-transfer-table-header mt-3">
+                    <span class="asset-transfer-label">Assets <span class="text-danger">*</span> <span class="asset-transfer-selected-count" *ngIf="selectedCount > 0">({{ selectedCount }} selected)</span></span>
+                    <div class="asset-transfer-search-wrap">
+                        <span class="input-group-text"><i class="fa fa-search"></i></span>
+                        <input type="search" class="form-control form-control-sm asset-transfer-search"
+                            placeholder="Search assets..." [(ngModel)]="assetSearchText" [ngModelOptions]="{standalone: true}" />
+                    </div>
+                </div>
+                <div class="asset-transfer-table-scroll">
+                    <table class="table with-border asset-transfer-table">
+                        <thead>
+                            <tr>
+                                <th class="th-checkbox">
+                                    <input type="checkbox" [checked]="allFilteredSelected" [indeterminate]="someFilteredSelected" (change)="toggleAllFiltered()" />
+                                </th>
+                                <th>Asset Id</th>
+                                <th>Asset Name</th>
+                                <th>Manufacturer</th>
+                                <th>Model</th>
+                                <th>Site</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr *ngFor="let a of filteredAssets">
+                                <td>
+                                    <input type="checkbox" [checked]="isAssetSelected(a)" (change)="toggleAssetSelection(a)" />
+                                </td>
+                                <td>{{ a['assetId'] }}</td>
+                                <td>{{ a['assetName'] }}</td>
+                                <td>{{ a['manufacturer'] }}</td>
+                                <td>{{ a['model'] }}</td>
+                                <td>{{ (a['site'] ?? '').toString().trim() }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div *ngIf="assetTransferForm.controls['assetIds'].invalid && (assetTransferForm.controls['assetIds'].dirty || assetTransferForm.controls['assetIds'].touched || isSaveButtonClick)" class="text-danger fs-12 mt-1">
+                    Select at least one asset.
+                </div>
+            </div>
+        </div>
+
+    </form>
+</app-curdlayout>

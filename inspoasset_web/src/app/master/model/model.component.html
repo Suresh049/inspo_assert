@@ -1,0 +1,55 @@
+<app-curdlayout [masterScreen]="masterScreen" [rowData]="rowData" [form]="modelform" [new]="new.bind(this)" [save]="save.bind(this)"
+  [view]="view.bind(this)" [query]="queryHandler" [delete]="delete.bind(this)" [update]="update.bind(this)" [setData]="setData.bind(this)" [uploadFile]="uploadFile.bind(this)" [useDropdownActions]="useDropdownActions" [showBackToCategory]="true"
+  [serverSide]="true"
+  [totalItems]="totalRecords"
+  (pageChanged)="onPageChange($event)"
+  (searchChanged)="onSearch($event)">
+  <form name="modelform" class="form-validation" [formGroup]="modelform">
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center">
+            <label for="modelName" class="mb-0">{{'MODEL.M-101'|translate}} <span class="text-danger">*</span></label>
+            <span class="text-muted fs-12">{{ (modelform.get('modelName')?.value?.length ?? 0) }}/{{ modelNameMaxLength }}</span>
+          </div>
+          <input type="text" [attr.maxlength]="modelNameMaxLength" class="form-control" id="modelName"
+            placeholder="{{'MODEL.M-103'|translate}}" formControlName="modelName">
+          <div *ngIf="getError('modelName', 'Model name')" class="text-danger fs-12">
+            {{ getError('modelName', 'Model name') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="makeCode">Manufacturer Name <span class="text-danger">*</span></label>
+          <ng-select id="makeCode" formControlName="makeCode" placeholder="Select">
+            <ng-option value="null" [disabled]="true">{{'CMO.C-137'|translate}}</ng-option>
+            <ng-option *ngFor="let make of Makes" value={{make.makeName}}>{{make.makeName}}</ng-option>
+          </ng-select>
+          <div *ngIf="getError('makeCode', 'Make')" class="text-danger fs-12">
+            {{ getError('makeCode', 'Make') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="status">Status <span class="text-danger">*</span></label>
+          <ng-select id="status" formControlName="status" placeholder="Select">
+            <ng-option value="null" [disabled]="true">{{'CMO.C-137'|translate}}</ng-option>
+            <ng-option value="Active">Active</ng-option>
+            <ng-option value="Inactive">Inactive</ng-option>
+          </ng-select>
+          <div *ngIf="getError('status', 'Status')" class="text-danger fs-12">
+            {{ getError('status', 'Status') }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</app-curdlayout>

@@ -1,0 +1,839 @@
+<section class="cp-page">
+
+  <!-- ── Header ─────────────────────────────────────────────────────────── -->
+  <header class="cp-header">
+    <div class="cp-header-inner">
+      <div class="cp-title-wrap">
+        <h1 class="cp-title">Complaint</h1>
+        <p class="cp-desc mb-0">Manage and track customer complaint records.</p>
+      </div>
+      <div class="cp-header-stats">
+        <div class="cp-header-stat" (click)="onStatusCardClick('')" [class.is-active]="statusFilter === ''" title="Show all">
+          <div class="cp-header-stat-icon"><i class="fa fa-list"></i></div>
+          <div class="cp-header-stat-content">
+            <span class="cp-header-stat-value">{{ count?.customerCount ?? 0 }}</span>
+            <span class="cp-header-stat-label">Customers</span>
+          </div>
+        </div>
+         <div class="cp-header-stat" (click)="onStatusCardClick('')" [class.is-active]="statusFilter === ''" title="Show all">
+          <div class="cp-header-stat-icon"><i class="fa fa-list"></i></div>
+          <div class="cp-header-stat-content">
+            <span class="cp-header-stat-value">{{ count?.totalCount ?? 0 }}</span>
+            <span class="cp-header-stat-label">Total</span>
+          </div>
+        </div>
+        <div class="cp-header-stat" (click)="onStatusCardClick('OPEN')" [class.is-active]="statusFilter === 'OPEN'">
+          <div class="cp-header-stat-icon cp-header-stat-icon-open"><i class="fa fa-folder-open-o"></i></div>
+          <div class="cp-header-stat-content">
+            <span class="cp-header-stat-value">{{ count?.openCount ?? 0 }}</span>
+            <span class="cp-header-stat-label">Open</span>
+          </div>
+        </div>
+        <div class="cp-header-stat" (click)="onStatusCardClick('IN_PROGRESS')" [class.is-active]="statusFilter === 'IN_PROGRESS'">
+          <div class="cp-header-stat-icon cp-header-stat-icon-inprogress"><i class="fa fa-spinner"></i></div>
+          <div class="cp-header-stat-content">
+            <span class="cp-header-stat-value">{{ count?.inProgressCount ?? 0 }}</span>
+            <span class="cp-header-stat-label">In Progress</span>
+          </div>
+        </div>
+        <div class="cp-header-stat" (click)="onStatusCardClick('RESOLVED')" [class.is-active]="statusFilter === 'RESOLVED'">
+          <div class="cp-header-stat-icon cp-header-stat-icon-resolved"><i class="fa fa-check-circle-o"></i></div>
+          <div class="cp-header-stat-content">
+            <span class="cp-header-stat-value">{{ count?.resolvedCount ?? 0 }}</span>
+            <span class="cp-header-stat-label">Resolved</span>
+          </div>
+        </div>
+         <div class="cp-header-stat" (click)="onStatusCardClick('CLOSED')" [class.is-active]="statusFilter === 'CLOSED'">
+          <div class="cp-header-stat-icon cp-header-stat-icon-resolved"><i class="fa fa-check-circle-o"></i></div>
+          <div class="cp-header-stat-content">
+            <span class="cp-header-stat-value">{{ count?.closedCount ?? 0 }}</span>
+            <span class="cp-header-stat-label">Closed</span>
+          </div>
+        </div>
+      </div>
+      <div class="cp-header-actions">
+        <div class="dropdown" ngbDropdown>
+          <button type="button" class="btn cp-btn-outline cp-btn-more" id="cpActionsMenu" ngbDropdownToggle>
+            <i class="fa fa-ellipsis-v"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end cp-dropdown-menu" ngbDropdownMenu aria-labelledby="cpActionsMenu">
+            <li><button type="button" class="dropdown-item" (click)="exportCsv()"><i class="fa fa-file-excel-o me-2"></i>Export CSV</button></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button type="button" class="dropdown-item" (click)="loadComplaints(); loadCount()"><i class="fa fa-refresh me-2"></i>Refresh</button></li>
+          </ul>
+        </div>
+        <button type="button" class="btn cp-btn-primary" *ngIf="isSalesUser" (click)="openNew()"><i class="fa fa-plus me-1"></i> Add</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Filter bar ─────────────────────────────────────────────────────── -->
+  <div class="cp-filter-card card">
+    <div class="card-body">
+      <div class="cp-filter-row">
+        <div class="cp-filter-search">
+          <div class="input-group">
+            <span class="input-group-text"><i class="fa fa-search"></i></span>
+            <input type="search" class="form-control cp-input" placeholder="Search by code, customer..."
+              [(ngModel)]="searchText" (input)="onSearch()" (search)="onSearch()" />
+          </div>
+        </div>
+        <div class="cp-filter-selects">
+          <div class="cp-filter-date-group">
+            <label>From</label>
+            <input type="date" class="form-control cp-input-date" [(ngModel)]="startDate" (change)="onFilter()" />
+          </div>
+          <div class="cp-filter-date-group">
+            <label>To</label>
+            <input type="date" class="form-control cp-input-date" [(ngModel)]="endDate" [min]="startDate" (change)="onFilter()" />
+          </div>
+           <ng-select class="cp-ng-select" placeholder="Customer" [(ngModel)]="customerFilter" (ngModelChange)="onFilter()" [appendTo]="'body'" [clearable]="true">
+  <ng-option value="">All Customers</ng-option>
+  <ng-option *ngFor="let c of customerFilterOptions" [value]="c.id">{{ c.label }}</ng-option>
+</ng-select>
+          <ng-select class="cp-ng-select" placeholder="Status" [(ngModel)]="statusFilter" (ngModelChange)="onFilter()" [appendTo]="'body'" [clearable]="true">
+            <ng-option value="">All Status</ng-option>
+            <ng-option *ngFor="let s of statusOptions" [value]="s">{{ fmtStatus(s) }}</ng-option>
+          </ng-select>
+          <button type="button" class="btn cp-btn-clear-filter" (click)="clearFilters()">Clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Data table ─────────────────────────────────────────────────────── -->
+  <div class="cp-table-card card">
+    <div class="card-body p-0">
+      <div class="table-responsive" *ngIf="!loading">
+        <table class="table cp-table table-hover mb-0">
+          <caption class="d-none">Complaints list</caption>
+          <thead>
+            <tr>
+              <th scope="col">Code</th>
+              <th scope="col">Customer</th>
+              <th scope="col">Type</th>
+              <th scope="col">Mode</th>
+              <th scope="col">Date</th>
+              <th scope="col">Priority</th>
+              <th scope="col">Status</th>
+              <th scope="col">Images</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="complaints.length === 0">
+              <td colspan="9" class="text-center cp-empty">No complaints found.</td>
+            </tr>
+            <tr *ngFor="let item of complaints" class="cp-row" (dblclick)="canShowEditButton(item) && openEdit(item)">
+              <td class="cp-code-cell">
+                <a href="javascript:void(0)" (click)="canShowEditButton(item) ? openEdit(item) : openView(item, viewModal)" class="cp-id-link">{{ item.code }}</a>
+              </td>
+              <td>{{ item.customerName }}</td>
+              <td>{{ item.complaintType || '—' }}</td>
+              <td>{{ fmtMode(item.complaintMode ?? '') }}</td>
+              <td>{{ item.complaintDate || '—' }}</td>
+              <td><span class="cp-badge" [ngClass]="priorityClass(item.priority ?? '')">{{ fmtPriority(item.priority ?? '') }}</span></td>
+              <td><span class="cp-badge" [ngClass]="statusClass(item.complaintStatus ?? '')">{{ fmtStatus(item.complaintStatus ?? '') }}</span></td>
+              <td>
+                <div class="cp-thumb-row" *ngIf="item.images && item.images.length > 0">
+                  <img *ngFor="let img of item.images | slice:0:3" [src]="img.url" [alt]="img.name || 'img'" class="cp-thumb" />
+                  <span *ngIf="(item.images?.length ?? 0) > 3" class="cp-thumb-more">+{{ (item.images?.length ?? 0) - 3 }}</span>
+                </div>
+                <ng-container *ngIf="!item.images || item.images.length === 0">—</ng-container>
+              </td>
+              <td class="text-end cp-actions-cell">
+                <div class="cp-row-actions" (click)="$event.stopPropagation()">
+                  <button type="button" class="btn cp-btn-view" (click)="openView(item, viewModal)">View</button>
+                  <ng-container *ngIf="item.complaintStatus !== 'RETURNED'">
+                    <button type="button" class="btn cp-btn-row-edit" *ngIf="canShowEditButton(item)" (click)="openEdit(item)">Edit</button>
+                    <button type="button" class="btn cp-btn-delete-row" *ngIf="item.complaintStatus === 'OPEN' && !isQualityUser" (click)="openDelete(item)">Delete</button>
+                  </ng-container>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cp-loading" *ngIf="loading">
+        <i class="fa fa-spinner fa-spin fa-2x"></i><span>Loading...</span>
+      </div>
+    </div>
+    <div class="cp-card-footer card-footer d-flex justify-content-between align-items-center" *ngIf="totalItems > pageSize">
+      <span class="cp-pagination-text">{{ pageRangeText }}</span>
+      <div class="cp-pagination">
+        <button type="button" class="btn cp-btn-page" [disabled]="currentPage <= 1" (click)="changePage(currentPage - 1)">Previous</button>
+        <span class="cp-page-info">{{ currentPage }} / {{ totalPages }}</span>
+        <button type="button" class="btn cp-btn-page" [disabled]="currentPage >= totalPages" (click)="changePage(currentPage + 1)">Next</button>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- Modal: Add / Edit Complaint                                               -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div id="complaintModal" class="modal cp-modal fade hide" tabindex="-1" role="dialog" aria-labelledby="cp-modal-title">
+  <div class="modal-dialog modal-dialog-centered modal-xl cp-modal-dialog" role="document">
+    <div class="modal-content cp-modal-content">
+
+      <!-- Header -->
+      <div class="modal-header cp-modal-header">
+        <div class="cp-modal-header-left">
+          <i class="fa fa-exclamation-circle cp-modal-icon"></i>
+          <h5 class="modal-title" id="cp-modal-title">{{ editMode ? 'Edit Complaint' : 'New Complaint' }}</h5>
+        </div>
+        <button type="button" class="btn-close btn-close-white" (click)="closeModal()"></button>
+      </div>
+
+      <!-- ── Top Info Section ──────────────────────────────────────────── -->
+      <div class="cp-modal-top" [formGroup]="complaintForm">
+
+        <!-- Row 1: Code | Customer | Delivery Number -->
+        <div class="d-flex w-100 gap-3 mb-3">
+          <div class="cp-top-field">
+            <label class="cp-top-label">Code</label>
+            <input type="text" class="cp-top-input" formControlName="code" placeholder="e.g. CMP00022" [class.is-invalid]="isInvalid('code')" />
+            <div *ngIf="fieldError('code','Code')" class="cp-top-error">{{ fieldError('code','Code') }}</div>
+          </div>
+          <div class="cp-top-field cp-top-field--wide">
+            <label class="cp-top-label">Customer <span class="text-danger">*</span></label>
+            <ng-select class="cp-ng-select" formControlName="customerId" placeholder="Select customer"
+              [items]="customers" bindLabel="customerName" bindValue="customerId"
+              [searchable]="true" [clearable]="true" [class.is-invalid]="isInvalid('customerId')"
+              (change)="onCustomerChange($event)">
+            </ng-select>
+            <div *ngIf="isInvalid('customerId')" class="cp-top-error">Customer is required.</div>
+          </div>
+          <!-- <div class="cp-top-field">
+            <label class="cp-top-label">Delivery Number</label>
+            <ng-select class="cp-ng-select" formControlName="grNumber" placeholder="Select Delivery Number"
+              [items]="grNumbers" bindLabel="label" bindValue="docNum"
+              [searchable]="true" [clearable]="true" [loading]="grNumbersLoading"
+              (change)="onGrNumberChange($event)">
+            </ng-select>
+          </div> -->
+          <div class="cp-top-field">
+  <label class="cp-top-label">Delivery Number</label>
+  <ng-select class="cp-ng-select" formControlName="grNumber" placeholder="Select Delivery"
+    [items]="deliveries" bindLabel="label" bindValue="docEntry"
+    [searchable]="true" [clearable]="true" [loading]="deliveriesLoading"
+    (change)="onDeliverySelect($event)">
+  </ng-select>
+</div>
+        </div>
+
+        <!-- Row 2: Complaint Type | Complaint Mode | Priority -->
+        <div class="d-flex w-100 gap-3 mb-3">
+          <div class="cp-top-field">
+            <label class="cp-top-label">Complaint Type <span class="text-danger">*</span></label>
+            <select class="cp-top-select" formControlName="complaintType" [class.is-invalid]="isInvalid('complaintType')">
+              <option value="">Select type</option>
+              <option *ngFor="let t of complaintTypeOptions" [value]="t">{{ t }}</option>
+            </select>
+            <div *ngIf="isInvalid('complaintType')" class="cp-top-error">Complaint Type is required.</div>
+          </div>
+          <div class="cp-top-field">
+            <label class="cp-top-label">Complaint Mode <span class="text-danger">*</span></label>
+            <select class="cp-top-select" formControlName="complaintMode" [class.is-invalid]="isInvalid('complaintMode')">
+              <option value="">Select mode</option>
+              <option *ngFor="let m of modeOptions" [value]="m.value">{{ m.label }}</option>
+            </select>
+            <div *ngIf="isInvalid('complaintMode')" class="cp-top-error">Complaint Mode is required.</div>
+          </div>
+          <div class="cp-top-field cp-top-field--wide">
+            <label class="cp-top-label">Priority <span class="text-danger">*</span></label>
+            <select class="form-select cp-top-select" formControlName="priority" [class.is-invalid]="isInvalid('priority')">
+              <option *ngFor="let p of priorityOptions" [value]="p">{{ fmtPriority(p) }}</option>
+            </select>
+          </div>
+         <div class="cp-top-field cp-top-field--wide" *ngIf="editMode">
+  <label class="cp-top-label">Complaint Status</label>
+  <select class="cp-top-select" formControlName="complaintStatus">
+    <option *ngFor="let s of statusOptions" [value]="s">{{ fmtStatus(s) }}</option>
+  </select>
+</div>
+
+        </div>
+
+        <!-- Row 3: Root Cause | Solution Provided | Complaint Details -->
+        <div class="d-flex w-100 gap-1">
+          <div class="cp-top-field cp-top-field--wide" *ngIf="!isSalesUser">
+            <label class="cp-top-label">Root Cause <span class="text-danger" *ngIf="selectedStatusRequiresQualityFields">*</span></label>
+            <textarea class="form-control cp-top-textarea" formControlName="rootCause"
+              placeholder="Describe the root cause..." rows="2"></textarea>
+          </div>
+          <div class="cp-top-field cp-top-field--wide" *ngIf="!isSalesUser">
+            <label class="cp-top-label">Solution Provided <span class="text-danger" *ngIf="selectedStatusRequiresQualityFields">*</span></label>
+            <textarea class="form-control cp-top-textarea" formControlName="solutionProvided"
+              placeholder="Solution provided to the customer..." rows="2"></textarea>
+          </div>
+          <div class="cp-top-field cp-top-field--wide">
+            <label class="cp-top-label">Complaint Details <span class="text-danger" *ngIf="isSalesUser">*</span></label>
+            <textarea class="form-control cp-top-textarea" formControlName="complaintDetails"
+              placeholder="Detailed description..." rows="2"></textarea>
+          </div>
+        </div>
+
+      </div><!-- /cp-modal-top -->
+
+      <!-- Address Strip -->
+      <div class="cp-address-strip" *ngIf="selectedCustomerAddress">
+        <i class="fa fa-map-marker me-2"></i><span>{{ selectedCustomerAddress }}</span>
+      </div>
+
+      <!-- ── Tabs ──────────────────────────────────────────────────────── -->
+      <div class="cp-tabs">
+        <button type="button" class="cp-tab-btn" [class.active]="activeTab === 'details'" (click)="setTab('details')">
+          Product Details <span *ngIf="selectedProducts.length" class="cp-tab-count cp-tab-count-green">{{ selectedProducts.length }}</span></button>
+       <button type="button" class="cp-tab-btn" [class.active]="activeTab === 'followups'" (click)="setTab('followups')">
+  Followups <span *ngIf="followups.length" class="cp-tab-count cp-tab-count-green">{{ followups.length }}</span>
+</button>
+        <button type="button" class="cp-tab-btn" [class.active]="activeTab === 'attachment'" (click)="setTab('attachment')">
+          Attachment
+          <span *ngIf="attachments.length" class="cp-tab-count cp-tab-count-green">{{ attachments.length }}</span>
+        </button>
+        <button type="button" class="cp-tab-btn" [class.active]="activeTab === 'capa'" (click)="setTab('capa')">CAPA</button>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- Tab: Product Details                                             -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <div class="cp-tab-body" [formGroup]="complaintForm" [hidden]="activeTab !== 'details'">
+        <div class="row g-3">
+
+          <!-- ── Product Details Section ─────────────────────────────── -->
+          <div class="col-12">
+            <div class="cp-product-section">
+              <!-- <div class="cp-product-section-header">
+                <span class="cp-product-section-title">
+                  <i class="fa fa-cubes me-2 text-primary"></i>Product Details
+                  <span *ngIf="selectedProducts.length" class="cp-tab-count cp-tab-count-green">{{ selectedProducts.length }}</span>
+                </span>
+                <div class="cp-product-picker-wrap" *ngIf="complaintForm.get('grNumber')?.value">
+                  <ng-select
+                    class="cp-ng-select cp-product-picker"
+                    placeholder="Add product..."
+                    [items]="deliveryProducts"
+                    bindLabel="label"
+                    bindValue="productCode"
+                    [searchable]="true"
+                    [clearable]="true"
+                    [loading]="productsLoading"
+                    [ngModel]="null"
+                    [ngModelOptions]="{standalone: true}"
+                    (change)="addProductFromDropdown($event)"
+                    [notFoundText]="'No products found'">
+                  </ng-select>
+                </div>
+
+                <span *ngIf="!complaintForm.get('grNumber')?.value" class="cp-product-hint text-muted small">
+                  <i class="fa fa-info-circle me-1"></i>Select a Delivery Number to add products
+                </span>
+              </div> -->
+
+              <!-- Product rows grid -->
+              <div class="cp-product-table-wrap" *ngIf="selectedProducts.length > 0">
+              <table class="table cp-table cp-product-table mb-0">
+  <thead>
+    <tr>
+      <th class="cp-product-col-sno">#</th>
+      <th class="cp-product-col-code">Product Code</th>
+      <th class="cp-product-col-name">Product Name</th>
+      <th>UOM</th>
+      <th>Batch/Serial</th>
+      <th class="cp-product-col-qty">Quantity</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let p of selectedProducts; let i = index" class="cp-product-row">
+      <td class="text-muted">{{ i + 1 }}</td>
+      <td><span class="cp-product-code-badge">{{ p.productCode }}</span></td>
+      <td>{{ p.productName || '—' }}</td>
+      <td>{{ p.uom || '—' }}</td>
+      <td>
+        <span *ngIf="p.manBtchNum === 'Y'">Batch</span>
+        <span *ngIf="p.manSerNum === 'Y'">Serial</span>
+        <span *ngIf="p.manBtchNum !== 'Y' && p.manSerNum !== 'Y'">—</span>
+      </td>
+      <td class="cp-product-col-qty">
+        <input type="number" class="form-control cp-product-qty-input" min="0" step="0.01" disabled
+          [value]="p.quantity ?? ''" />
+      </td>
+    </tr>
+  </tbody>
+</table>
+              </div>
+
+              <div class="cp-product-empty" *ngIf="selectedProducts.length === 0 && complaintForm.get('grNumber')?.value">
+                <i class="fa fa-inbox me-2 text-muted"></i>
+                <span class="text-muted">No products added yet. Use the dropdown above to add products.</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- Tab: Followups                                                    -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <div class="cp-tab-body" [hidden]="activeTab !== 'followups'">
+
+        <!-- Followup form -->
+        <div class="cp-followup-form" [formGroup]="followupForm">
+          <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-3">
+              <label class="cp-form-label">Followup Date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control cp-select" formControlName="followupDate" />
+            </div>
+            <div class="col-12 col-md-5">
+              <label class="cp-form-label">Description <span class="text-danger">*</span></label>
+              <input type="text" class="form-control cp-select" formControlName="description" placeholder="Followup description..." />
+            </div>
+            <div class="col-12 col-md-2">
+              <label class="cp-form-label">Status <span class="text-danger">*</span></label>
+              <!-- <select class="form-select cp-select" formControlName="status">
+                <option *ngFor="let s of followupStatusOptions" [value]="s">{{ fmtStatus(s) }}</option>
+              </select> -->
+            <select class="form-select cp-select" formControlName="status">
+  <option *ngFor="let s of followupStatusOptions" [value]="s" [disabled]="isStatusOptionDisabled(s)">
+    {{ fmtStatus(s) }}
+  </option>
+</select>
+            </div>
+            <div class="col-12 col-md-2 d-flex gap-2">
+              <button type="button" class="btn cp-btn-add flex-grow-1" (click)="addFollowup()">
+                {{ editingFollowupIndex !== null ? 'Update' : 'ADD' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Followup table -->
+        <div class="cp-followup-table-wrap">
+          <table class="table cp-table mb-0">
+            <thead>
+              <tr>
+                <th>Followup Date</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Closed Remark</th>
+                <!-- <th class="text-end">Actions</th> -->
+              </tr>
+            </thead>
+            <tbody>
+              <ng-container *ngIf="followups.length > 0; else noFollowups">
+                <tr *ngFor="let f of followups; let i = index">
+                  <td>{{ f.followupDate }}</td>
+                  <td>{{ f.description }}</td>
+                  <td><span class="cp-badge" [ngClass]="statusClass(f.status)">{{ fmtStatus(f.status) }}</span></td>
+                  <td>{{ f.status === 'CLOSED' ? (f.closedRemark || '—') : '—' }}</td>
+                  <!-- <td class="text-end">
+                    <div class="cp-row-actions">
+                      <button type="button" class="btn cp-btn-edit" (click)="editFollowup(i)"><i class="fa fa-edit"></i></button>
+                      <button type="button" class="btn cp-btn-delete" (click)="removeFollowup(i)"><i class="fa fa-trash"></i></button>
+                    </div>
+                  </td> -->
+                </tr>
+              </ng-container>
+              <ng-template #noFollowups>
+                <tr><td colspan="5" class="text-center py-4 text-muted cp-empty">No followups added yet.</td></tr>
+              </ng-template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- Tab: Attachment                                                   -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <div class="cp-tab-body" [hidden]="activeTab !== 'attachment'">
+        <input #attachmentInput id="cp-attachment-input" type="file" class="d-none" multiple
+          [disabled]="hasUploadingInProgress" (change)="onAttachmentSelected($event)" />
+
+        <div class="cp-attachment-upload-area" (dragover)="onAttachmentDragOver($event)" (drop)="onAttachmentDrop($event)">
+          <div class="cp-attachment-upload-inner">
+            <i class="fa fa-cloud-upload cp-upload-icon" aria-hidden="true"></i>
+            <p class="cp-upload-label">Drag &amp; drop files here, or</p>
+            <label for="cp-attachment-input" class="btn cp-btn-upload-file"
+              [class.disabled]="hasUploadingInProgress" [attr.aria-disabled]="hasUploadingInProgress">
+              <i class="fa fa-folder-open-o me-1"></i> Browse Files
+            </label>
+            <p class="cp-upload-hint">Any file type accepted. Multiple files uploaded at once.</p>
+          </div>
+        </div>
+
+        <div *ngIf="attachmentsLoading" class="cp-attachment-empty mt-3">
+          <i class="fa fa-spinner fa-spin me-2"></i>Loading attachments...
+        </div>
+        <div class="cp-attachment-group mt-3" *ngIf="!attachmentsLoading && attachments.length > 0">
+          <div class="cp-attachment-group-header">
+            <span class="cp-attachment-group-title"><i class="fa fa-paperclip me-1 text-success"></i>Attachments</span>
+            <span class="cp-attachment-group-count cp-attachment-group-count-green">{{ attachments.length }}</span>
+          </div>
+          <ng-container *ngTemplateOutlet="cpAttachmentList; context: { list: attachments, readonly: false }"></ng-container>
+        </div>
+        <div class="cp-attachment-empty" *ngIf="!attachmentsLoading && attachments.length === 0">
+          <i class="fa fa-paperclip me-2"></i>No attachments uploaded yet.
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- Tab: CAPA                                                          -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <div class="cp-tab-body" [formGroup]="complaintForm" [hidden]="activeTab !== 'capa'">
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label class="cp-form-label">Corrective Action <span class="text-danger" *ngIf="selectedStatusRequiresQualityFields">*</span></label>
+            <input type="text" class="form-control cp-select" formControlName="correctiveAction"
+              placeholder="Corrective action taken..." />
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="cp-form-label">Preventive Action <span class="text-danger" *ngIf="selectedStatusRequiresQualityFields">*</span></label>
+            <input type="text" class="form-control cp-select" formControlName="preventiveAction"
+              placeholder="Preventive action taken..." />
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- Modal Footer                                                      -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <div class="modal-footer cp-modal-footer">
+
+        <!-- Closing Remark — shown when the complaint status is being set to CLOSED/REJECTED -->
+        <div class="cp-closed-remark-wrap w-100" *ngIf="selectedStatusRequiresClosedRemark" [formGroup]="complaintForm">
+          <div class="cp-closed-remark-inner">
+            <label class="cp-form-label mb-1">
+              <i class="fa fa-lock me-1 text-muted"></i>Closing Remark <span class="text-danger">*</span>
+            </label>
+            <textarea class="form-control cp-textarea cp-closed-remark-textarea"
+              formControlName="closedRemark"
+              placeholder="Reason for closing/rejecting this complaint..."
+              rows="2">
+            </textarea>
+          </div>
+        </div>
+
+        <!-- Closed Remark — shown when the followup status dropdown is set to CLOSED -->
+        <div class="cp-closed-remark-wrap w-100" *ngIf="isFollowupStatusClosed" [formGroup]="followupForm">
+          <div class="cp-closed-remark-inner">
+            <label class="cp-form-label mb-1">
+              <i class="fa fa-lock me-1 text-muted"></i>Closed Remark
+            </label>
+            <textarea class="form-control cp-textarea cp-closed-remark-textarea"
+              formControlName="closedRemark"
+              placeholder="Add a remark for closing this complaint..."
+              rows="2">
+            </textarea>
+          </div>
+        </div>
+
+        <div class="d-flex gap-2 ms-auto">
+          <button type="button" class="btn cp-btn-cancel" (click)="closeModal()">Close</button>
+          <button type="button" class="btn cp-btn-primary" (click)="saveForm()"
+            [disabled]="hasUploadingInProgress"
+            [title]="hasUploadingInProgress ? 'Please wait for file uploads to finish' : ''">
+            <i class="fa fa-save me-1"></i>{{ editMode ? 'Update' : 'Save' }}
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- View Complaint (read-only)                                                -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ng-template #viewModal let-modal>
+  <div class="modal-header cp-view-modal-header">
+    <div class="cp-modal-header-left">
+      <i class="fa fa-eye cp-modal-icon"></i>
+      <h5 class="modal-title mb-0">View Complaint</h5>
+    </div>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+
+  <ng-container *ngIf="viewRow">
+    <div class="cp-modal-top cp-view-modal-top">
+      <div class="d-flex w-100 gap-3 mb-3">
+        <div class="cp-top-field"><label class="cp-top-label">Code</label><div class="cp-view-text">{{ viewRow.code || '—' }}</div></div>
+        <div class="cp-top-field cp-top-field--wide"><label class="cp-top-label">Customer</label><div class="cp-view-text">{{ viewRow.customerName || '—' }}</div></div>
+        <div class="cp-top-field"><label class="cp-top-label">Delivery Number</label><div class="cp-view-text">{{ viewGrNumberDisplayValue }}</div></div>
+      </div>
+      <div class="d-flex w-100 gap-3">
+        <div class="cp-top-field"><label class="cp-top-label">Complaint Type</label><div class="cp-view-text">{{ viewRow.complaintType || '—' }}</div></div>
+        <div class="cp-top-field"><label class="cp-top-label">Complaint Mode</label><div class="cp-view-text">{{ fmtMode(viewRow.complaintMode ?? '') }}</div></div>
+        <div class="cp-top-field cp-top-field--wide"><label class="cp-top-label">Status</label>
+          <div><span class="cp-badge" [ngClass]="statusClass(viewRow.complaintStatus ?? '')">{{ fmtStatus(viewRow.complaintStatus ?? '') }}</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cp-address-strip" *ngIf="viewCustomerAddress">
+      <i class="fa fa-map-marker me-2"></i><span>{{ viewCustomerAddress }}</span>
+    </div>
+
+    <div class="cp-tabs">
+      <button type="button" class="cp-tab-btn" [class.active]="viewActiveTab === 'details'" (click)="setViewTab('details')">Complaint Details</button>
+      <button type="button" class="cp-tab-btn" [class.active]="viewActiveTab === 'followups'" (click)="setViewTab('followups')">
+        Followups <span *ngIf="viewFollowups.length" class="cp-tab-count cp-tab-count-green">{{ viewFollowups.length }}</span>
+      </button>
+      <button type="button" class="cp-tab-btn" [class.active]="viewActiveTab === 'attachment'" (click)="setViewTab('attachment')">
+        Attachment    <span class="cp-attachment-group-count cp-attachment-group-count-green">{{ viewAttachments.length }}</span></button>
+      <button type="button" class="cp-tab-btn" [class.active]="viewActiveTab === 'capa'" (click)="setViewTab('capa')">CAPA</button>
+    </div>
+
+    <!-- View: Details tab -->
+    <div class="cp-tab-body cp-view-tab-body" [hidden]="viewActiveTab !== 'details'">
+      <div class="cp-view">
+        <div class="row mb-2"><div class="col-sm-4 text-muted">Root cause</div><div class="col-sm-8">{{ viewRow.rootCause || '—' }}</div></div>
+        <div class="row mb-2"><div class="col-sm-4 text-muted">Solution provided</div><div class="col-sm-8">{{ viewRow.solutionProvided || '—' }}</div></div>
+        <div class="row mb-2"><div class="col-sm-4 text-muted">Complaint details</div><div class="col-sm-8">{{ viewRow.complaintDetails || '—' }}</div></div>
+        <div class="row mb-2"><div class="col-sm-4 text-muted">Priority</div>
+          <div class="col-sm-8"><span class="cp-badge" [ngClass]="priorityClass(viewRow.priority ?? '')">{{ fmtPriority(viewRow.priority ?? '') }}</span></div>
+        </div>
+        <div class="row mb-2"><div class="col-sm-4 text-muted">Date</div><div class="col-sm-8">{{ viewRow.complaintDate || '—' }}</div></div>
+        <div class="row mb-2"><div class="col-sm-4 text-muted">Service engineer</div><div class="col-sm-8">{{ viewRow.serviceEngineerName || '—' }}</div></div>
+        <div class="row mb-2" *ngIf="viewRow.complaintStatus === 'CLOSED'">
+          <div class="col-sm-4 text-muted">Closed remark</div><div class="col-sm-8">{{ viewRow.closedRemark || '—' }}</div>
+        </div>
+
+        <!-- View: Product Details -->
+        <div class="row mb-0" *ngIf="viewRow.productList && viewRow.productList.length > 0">
+          <div class="col-12">
+            <div class="cp-product-section mt-3">
+              <div class="cp-product-section-header mb-2">
+                <span class="cp-product-section-title"><i class="fa fa-cubes me-2 text-primary"></i>Product Details</span>
+              </div>
+              <table class="table cp-table cp-product-table mb-0">
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Product Code</th>
+                    <th scope="col">Product Name</th>
+                    <th scope="col">Quantity</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let p of viewRow.productList; let i = index">
+                    <td class="text-muted">{{ i + 1 }}</td>
+                    <td><span class="cp-product-code-badge">{{ p.productCode }}</span></td>
+                    <td>{{ p.productName || '—' }}</td>
+                    <td>{{ p.quantity != null ? p.quantity : '—' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="row mb-0" *ngIf="viewRow.images?.length">
+          <div class="col-sm-4 text-muted">Images</div>
+          <div class="col-sm-8"><div class="cp-thumb-row"><img *ngFor="let img of viewRow.images" [src]="img.url" [alt]="img.name || 'Image'" class="cp-thumb" /></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- View: Followups tab -->
+    <div class="cp-tab-body cp-view-tab-body" [hidden]="viewActiveTab !== 'followups'">
+      <div class="cp-followup-table-wrap">
+        <table class="table cp-table mb-0">
+          <thead><tr><th>Followup Date</th><th>Description</th><th>Status</th><th>Closed Remark</th></tr></thead>
+          <tbody>
+            <ng-container *ngIf="viewFollowups.length > 0; else noViewFollowups">
+              <tr *ngFor="let f of viewFollowups">
+                <td>{{ f.followupDate || '—' }}</td>
+                <td>{{ f.description  || '—' }}</td>
+                <td><span class="cp-badge" [ngClass]="statusClass(f.status)">{{ fmtStatus(f.status) }}</span></td>
+                <td>{{ f.status === 'CLOSED' ? (f.closedRemark || '—') : '—' }}</td>
+              </tr>
+            </ng-container>
+            <ng-template #noViewFollowups>
+              <tr><td colspan="4" class="text-center py-4 text-muted cp-empty">No followups added yet.</td></tr>
+            </ng-template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- View: Attachment tab -->
+    <div class="cp-tab-body cp-view-tab-body" [hidden]="viewActiveTab !== 'attachment'">
+      <div *ngIf="viewAttachmentsLoading" class="cp-attachment-empty"><i class="fa fa-spinner fa-spin me-2"></i>Loading attachments...</div>
+      <div class="cp-attachment-group" *ngIf="!viewAttachmentsLoading && viewAttachments.length > 0">
+        <div class="cp-attachment-group-header">
+          <span class="cp-attachment-group-title"><i class="fa fa-paperclip me-1 text-success"></i>Attachments</span>
+          <span class="cp-attachment-group-count cp-attachment-group-count-green">{{ viewAttachments.length }}</span>
+        </div>
+        <ng-container *ngTemplateOutlet="cpAttachmentList; context: { list: viewAttachments, readonly: true }"></ng-container>
+      </div>
+      <div class="cp-attachment-empty" *ngIf="!viewAttachmentsLoading && viewAttachments.length === 0">
+        <i class="fa fa-paperclip me-2"></i>No attachments found.
+      </div>
+    </div>
+
+    <!-- View: CAPA tab -->
+    <div class="cp-tab-body cp-view-tab-body" [hidden]="viewActiveTab !== 'capa'">
+      <div class="cp-view">
+        <div class="row mb-2"><div class="col-sm-4 text-muted">Corrective action</div><div class="col-sm-8">{{ viewRow.correctiveAction || '—' }}</div></div>
+        <div class="row mb-2"><div class="col-sm-4 text-muted">Preventive action</div><div class="col-sm-8">{{ viewRow.preventiveAction || '—' }}</div></div>
+      </div>
+    </div>
+  </ng-container>
+
+  <div class="modal-footer cp-view-modal-footer">
+    <button type="button" class="btn cp-btn-cancel" (click)="modal.dismiss()">Close</button>
+  </div>
+</ng-template>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- Shared: Attachment Row List Template                                      -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ng-template #cpAttachmentList let-list="list" let-readonly="readonly">
+  <div class="cp-attachment-list">
+    <div *ngFor="let a of list" class="cp-attachment-row" [class.cp-attachment-row-uploading]="a.uploading">
+      <div class="cp-attachment-thumb-wrap" [ngSwitch]="a.uploading ? 'uploading' : getAttachmentKind(a)">
+        <div *ngSwitchCase="'uploading'" class="cp-attachment-thumb cp-attachment-thumb-uploading"><i class="fa fa-spinner fa-spin"></i></div>
+        <div *ngSwitchCase="'image'" class="cp-attachment-thumb cp-attachment-thumb-clickable" (click)="openAttachmentPreview(a)">
+          <img *ngIf="isPhotoThumbnailReady(getAttachmentUrl(a))" [src]="getPhotoThumbnailSrc(getAttachmentUrl(a))" class="cp-attachment-thumb-img" [alt]="a.fileName">
+          <div *ngIf="getAttachmentUrl(a) && !isPhotoThumbnailReady(getAttachmentUrl(a))" class="cp-attachment-thumb-loading text-muted small" aria-busy="true">Loading…</div>
+        </div>
+        <div *ngSwitchCase="'video'" class="cp-attachment-thumb cp-attachment-thumb-video cp-attachment-thumb-clickable" (click)="openAttachmentPreview(a)">
+          <img *ngIf="getVideoThumbnailSrc(getAttachmentUrl(a))" [src]="getVideoThumbnailSrc(getAttachmentUrl(a))" class="cp-attachment-thumb-img" [alt]="a.fileName">
+          <video *ngIf="!getVideoThumbnailSrc(getAttachmentUrl(a)) && getVideoPlayableSrc(getAttachmentUrl(a))"
+            [src]="getVideoPlayableSrc(getAttachmentUrl(a))" class="cp-attachment-thumb-img cp-attachment-thumb-video-live"
+            muted playsinline preload="metadata" (loadedmetadata)="seekVideoPreviewFrame($event.target)"></video>
+          <span class="cp-attachment-video-play" aria-hidden="true"><i class="fa fa-play"></i></span>
+          <div *ngIf="!getVideoThumbnailSrc(getAttachmentUrl(a)) && !getVideoPlayableSrc(getAttachmentUrl(a))" class="cp-attachment-thumb-loading text-muted small" aria-busy="true">Loading…</div>
+        </div>
+        <div *ngSwitchCase="'audio'" class="cp-attachment-thumb cp-attachment-thumb-audio cp-attachment-thumb-clickable" (click)="openAttachmentPreview(a)"><i class="fa fa-file-audio-o"></i></div>
+        <div *ngSwitchCase="'pdf'" class="cp-attachment-thumb cp-attachment-thumb-pdf cp-attachment-thumb-clickable" (click)="openAttachmentPreview(a)"><i class="fa fa-file-pdf-o"></i></div>
+        <div *ngSwitchCase="'spreadsheet'" class="cp-attachment-thumb cp-attachment-thumb-spreadsheet cp-attachment-thumb-clickable" (click)="openAttachmentPreview(a)"><i class="fa {{ getFileIcon(a.fileName) }}"></i></div>
+        <div *ngSwitchCase="'text'" class="cp-attachment-thumb cp-attachment-thumb-text cp-attachment-thumb-clickable" (click)="openAttachmentPreview(a)"><i class="fa {{ getFileIcon(a.fileName) }}"></i></div>
+        <div *ngSwitchDefault class="cp-attachment-icon cp-attachment-icon-saved cp-attachment-thumb-clickable" (click)="openAttachmentPreview(a)"><i class="fa {{ getFileIcon(a.fileName) }}"></i></div>
+      </div>
+      <div class="cp-attachment-meta">
+        <span class="cp-attachment-name">{{ a.fileName || '—' }}</span>
+        <span class="cp-attachment-size text-muted">{{ a.uploading ? '—' : fmtFileSize(a.fileSize) }}</span>
+      </div>
+      <div class="cp-attachment-status">
+        <span *ngIf="a.uploading" class="cp-attachment-badge cp-attachment-badge-uploading">Uploading</span>
+        <span *ngIf="!a.uploading" class="cp-attachment-badge cp-attachment-badge-saved">Saved</span>
+      </div>
+      <div class="cp-attachment-actions">
+        <button type="button" class="btn cp-btn-attach-view" (click)="openAttachmentPreview(a)" title="View" [disabled]="a.uploading || !getAttachmentUrl(a)"><i class="fa fa-eye"></i></button>
+        <button type="button" class="btn cp-btn-attach-download" (click)="downloadAttachment(a, $event)" title="Download" [disabled]="a.uploading || !getAttachmentUrl(a)"><i class="fa fa-download"></i></button>
+        <button type="button" class="btn cp-btn-attach-delete" *ngIf="!readonly" (click)="deleteAttachment(a)" title="Delete" [disabled]="a.uploading"><i class="fa fa-trash-o"></i></button>
+      </div>
+    </div>
+  </div>
+</ng-template>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- Media Preview Overlay                                                     -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div *ngIf="previewOpen" class="cp-media-preview-overlay"
+  [class.cp-media-preview-overlay--pdf]="previewType === 'PDF'"
+  [class.cp-media-preview-overlay--text]="previewType === 'TEXT' || previewType === 'TABLE' || previewType === 'FILE'"
+  (click)="closeMediaPreview()">
+  <div class="cp-media-preview-dialog"
+    [class.cp-media-preview-dialog--pdf]="previewType === 'PDF'"
+    [class.cp-media-preview-dialog--text]="previewType === 'TEXT' || previewType === 'TABLE' || previewType === 'FILE'"
+    (click)="$event.stopPropagation()">
+    <div class="cp-media-preview-toolbar">
+      <span class="cp-media-preview-title">
+        <span *ngIf="previewType === 'PHOTO'">Image Preview</span>
+        <span *ngIf="previewType === 'VIDEO'">Video Preview</span>
+        <span *ngIf="previewType === 'AUDIO'">Audio Preview</span>
+        <span *ngIf="previewType === 'PDF'">PDF Preview</span>
+        <span *ngIf="previewType === 'TEXT'">{{ previewFileName || 'File Preview' }}</span>
+        <span *ngIf="previewType === 'TABLE'">{{ previewFileName || 'Spreadsheet Preview' }}</span>
+        <span *ngIf="previewType === 'FILE'">{{ previewFileName || 'File Preview' }}</span>
+      </span>
+      <button type="button" class="cp-media-preview-close" (click)="closeMediaPreview()" aria-label="Close preview">×</button>
+    </div>
+    <div class="cp-media-preview-body"
+      [class.cp-media-preview-body--pdf]="previewType === 'PDF'"
+      [class.cp-media-preview-body--text]="previewType === 'TEXT' || previewType === 'TABLE' || previewType === 'FILE'">
+
+      <!-- Photo -->
+      <img *ngIf="previewType === 'PHOTO'" [src]="previewUrl" class="cp-media-preview-image" alt="Image preview">
+
+      <!-- Video — with loading spinner for large files -->
+      <div *ngIf="previewType === 'VIDEO'" class="cp-media-preview-video-wrap">
+        <div *ngIf="previewLoading" class="cp-media-preview-loading">
+          <i class="fa fa-spinner fa-spin me-2"></i> Loading video…
+        </div>
+        <video *ngIf="!previewLoading && previewUrl" [src]="previewUrl" class="cp-media-preview-video" controls autoplay playsinline></video>
+      </div>
+
+      <!-- Audio — with loading spinner for large files -->
+      <div *ngIf="previewType === 'AUDIO'" class="cp-media-preview-audio-wrap">
+        <div *ngIf="previewLoading" class="cp-media-preview-loading">
+          <i class="fa fa-spinner fa-spin me-2"></i> Loading audio…
+        </div>
+        <audio *ngIf="!previewLoading && previewUrl" [src]="previewUrl" class="cp-media-preview-audio" controls autoplay></audio>
+      </div>
+
+      <!-- PDF -->
+      <div *ngIf="previewType === 'PDF'" class="cp-media-preview-pdf-wrap">
+        <div *ngIf="previewLoading" class="cp-media-preview-loading"><i class="fa fa-spinner fa-spin me-2"></i> Loading PDF…</div>
+        <iframe *ngIf="!previewLoading && previewPdfIframeUrl" [src]="previewPdfIframeUrl" class="cp-media-preview-pdf-iframe" title="PDF preview"></iframe>
+        <pdf-viewer *ngIf="!previewLoading && previewPdfSrc && !previewPdfIframeUrl"
+          [src]="previewPdfSrc" [render-text]="true" [original-size]="false"
+          [show-all]="true" [zoom-scale]="'page-width'" class="cp-media-preview-pdf-viewer"></pdf-viewer>
+      </div>
+
+      <!-- Text / Table / File -->
+      <div *ngIf="previewType === 'TEXT' || previewType === 'TABLE' || previewType === 'FILE'" class="cp-media-preview-text-wrap">
+        <div *ngIf="previewLoading" class="cp-media-preview-loading"><i class="fa fa-spinner fa-spin me-2"></i> Loading file…</div>
+        <pre *ngIf="!previewLoading && previewType === 'TEXT'" class="cp-media-preview-text-content">{{ previewTextContent }}</pre>
+        <div *ngIf="!previewLoading && previewType === 'TABLE'" class="cp-media-preview-table-scroll">
+          <table class="table table-sm table-bordered table-striped mb-0 cp-media-preview-table">
+            <thead><tr><th *ngFor="let h of previewTableHeaders" scope="col">{{ h }}</th></tr></thead>
+            <tbody><tr *ngFor="let row of previewTableRows"><td *ngFor="let cell of row">{{ cell }}</td></tr></tbody>
+          </table>
+          <p *ngIf="previewTableHeaders.length === 0 && previewTableRows.length === 0" class="text-muted small mb-0 mt-2">Spreadsheet is empty.</p>
+        </div>
+        <div *ngIf="!previewLoading && previewType === 'FILE' && previewUnsupported" class="cp-media-preview-unsupported">
+          <i class="fa fa-file-o cp-media-preview-unsupported-icon" aria-hidden="true"></i>
+          <p class="cp-media-preview-unsupported-title">Preview not available</p>
+          <p class="cp-media-preview-unsupported-hint">This file type cannot be previewed. Use the download button to save <strong>{{ previewFileName }}</strong>.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- Delete Confirmation Modal                                                 -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ng-template #deleteModal let-modal>
+  <div class="modal-header cp-modal-header">
+    <div class="cp-modal-header-left">
+      <i class="fa fa-exclamation-triangle cp-modal-icon text-warning"></i>
+      <h5 class="modal-title">Delete Complaint</h5>
+    </div>
+    <button type="button" class="btn-close btn-close-white" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body">
+    <p class="mb-0">Are you sure you want to delete complaint <strong>{{ rowToDelete?.code }}</strong> for <strong>{{ rowToDelete?.customerName }}</strong>?</p>
+  </div>
+  <div class="modal-footer cp-modal-footer">
+    <button type="button" class="btn cp-btn-primary" (click)="deleteRow()" [disabled]="deleting">
+      <i *ngIf="deleting" class="fa fa-spinner fa-spin me-1"></i> Delete
+    </button>
+    <button type="button" class="btn cp-btn-cancel" (click)="modal.dismiss()">Cancel</button>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>

@@ -1,0 +1,53 @@
+.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.formCustomUA input::placeholder {
+  color: #999;
+  opacity: 0.8;
+}
+.formCustomUA input:-ms-input-placeholder {
+  color: #999;
+}
+.formCustomUA input::-ms-input-placeholder {
+  color: #999;
+}
+
+.apk-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.apk-link-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.apk-icon-btn {
+  border: 1px solid #d6d6d6;
+  background: #fff;
+  color: #2f3a44;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.apk-icon-btn:hover {
+  color: #16a34a;
+  border-color: #16a34a;
+}
+
+.android-icon-img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}

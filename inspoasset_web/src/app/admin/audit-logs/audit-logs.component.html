@@ -1,0 +1,269 @@
+<section class="audit-logs-page">
+  <!-- Page header -->
+  <header class="audit-logs-header">
+    <div class="audit-logs-header-inner">
+      <div class="audit-logs-title-wrap">
+        <h1 class="audit-logs-title">Audit Logs</h1>
+        <p class="audit-logs-description mb-0">View and filter system audit trail</p>
+      </div>
+      <div class="audit-logs-header-actions">
+        <a [routerLink]="['/', langRoute, 'home', 'admin-overview']" class="btn btn-audit-outline">
+          Back to Category
+        </a>
+        <button type="button" class="btn btn-audit-export" (click)="exportLogs('excel')">
+          <i class="fa fa-file-excel-o me-1"></i> Export Excel
+        </button>
+        <button type="button" class="btn btn-audit-export btn-audit-export-csv" (click)="exportLogs('csv')">
+          <i class="fa fa-file-text-o me-1"></i> Export CSV
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Filters -->
+  <div class="audit-logs-filters card" *ngIf="filterForm" [formGroup]="filterForm">
+    <div class="card-body">
+      <div class="row g-3 align-items-end">
+        <div class="col-12 col-md-6 col-lg">
+          <label class="form-label small fw-500">Start date</label>
+          <input type="date" class="form-control audit-logs-input" formControlName="startDate" [max]="maxSelectableDate">
+          <div *ngIf="filterForm.get('startDate')?.invalid && (filterForm.get('startDate')?.dirty || filterForm.get('startDate')?.touched) && filterForm.get('startDate')?.errors?.['invalidDateFormat']"
+            class="text-danger small mt-1">Enter a valid date.</div>
+          <div *ngIf="filterForm.get('startDate')?.invalid && (filterForm.get('startDate')?.dirty || filterForm.get('startDate')?.touched) && filterForm.get('startDate')?.errors?.['startDateFuture']"
+            class="text-danger small mt-1">Start date cannot be after today.</div>
+        </div>
+        <div class="col-12 col-md-6 col-lg">
+          <label class="form-label small fw-500">End date</label>
+          <input type="date" class="form-control audit-logs-input" formControlName="endDate"
+            [min]="isStartDateValid() ? filterForm.get('startDate')?.value : null"
+            [max]="maxSelectableDate"
+            [disabled]="!isStartDateValid()">
+          <div *ngIf="filterForm.get('endDate')?.invalid && (filterForm.get('endDate')?.dirty || filterForm.get('endDate')?.touched) && filterForm.get('endDate')?.errors?.['invalidDateFormat']"
+            class="text-danger small mt-1">Enter a valid date.</div>
+          <div *ngIf="filterForm.get('endDate')?.invalid && (filterForm.get('endDate')?.dirty || filterForm.get('endDate')?.touched) && filterForm.get('endDate')?.errors?.['endDateFuture']"
+            class="text-danger small mt-1">End date cannot be after today.</div>
+          <div *ngIf="filterForm.get('endDate')?.invalid && (filterForm.get('endDate')?.dirty || filterForm.get('endDate')?.touched) && filterForm.get('endDate')?.errors?.['endDateBeforeStart']"
+            class="text-danger small mt-1">End date must be on or after start date.</div>
+        </div>
+        <div class="col-12 col-md-6 col-lg">
+          <label class="form-label small fw-500">Action</label>
+          <select class="form-select audit-logs-input" formControlName="action">
+            <option value="">All actions</option>
+            <option *ngFor="let action of actions" [value]="action">{{ action }}</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-6 col-lg">
+          <label class="form-label small fw-500">Entity type</label>
+          <select class="form-select audit-logs-input" formControlName="entityType">
+            <option value="">All types</option>
+            <option *ngFor="let type of entityTypes" [value]="type">{{ type }}</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-6 col-lg">
+          <label class="form-label small fw-500">Result</label>
+          <select class="form-select audit-logs-input" formControlName="result">
+            <option value="">All results</option>
+            <option *ngFor="let result of results" [value]="result">{{ result }}</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-6 col-lg">
+  <label class="form-label small fw-500">User</label>
+  <select class="form-select audit-logs-input" formControlName="userId">
+    <option value="">All users</option>
+    <option *ngFor="let u of users" [value]="u.userId">{{ u.username }}</option>
+  </select>
+</div>
+        <div class="col-12 col-md-6 col-lg">
+          <label class="form-label small fw-500">Search</label>
+          <input type="text" class="form-control audit-logs-input" placeholder="Search..." [(ngModel)]="searchText"
+            [ngModelOptions]="{standalone: true}" (ngModelChange)="onSearchTextChange($event)">
+        </div>
+        <div class="col-12 col-md-6 col-lg-auto">
+          <label class="form-label small fw-500 d-block">&nbsp;</label>
+          <div class="audit-logs-filter-actions d-flex gap-2">
+            <button type="button" class="btn btn-audit-reset btn-audit-filter-action" (click)="resetFilters()" [disabled]="loading">
+              <i class="fa fa-undo me-1" aria-hidden="true"></i>
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="audit-logs-card card position-relative" [class.audit-logs-loading]="loading">
+    <div class="audit-logs-loading-overlay" *ngIf="loading" aria-live="polite" role="status">
+      <div class="audit-logs-loading-content">
+        <i class="fa fa-spinner fa-spin fa-2x mb-2" aria-hidden="true"></i>
+        <span>Loading audit logs…</span>
+      </div>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table audit-logs-table table-hover mb-0">
+          <caption class="d-none">Audit logs</caption>
+          <thead>
+            <tr>
+              <th scope="col">Timestamp</th>
+              <th scope="col">User</th>
+              <th scope="col">Action</th>
+              <th scope="col">Entity type</th>
+              <th scope="col">Entity</th>
+              <th scope="col">Result</th>
+              <th scope="col">IP address</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngIf="filteredLogs && filteredLogs.length > 0; else noLogs">
+              <!-- <tr *ngFor="let log of filteredLogs | paginate: { itemsPerPage: itemsPerPage, currentPage: p }; trackBy: trackByLog"> -->
+               <tr *ngFor="let log of filteredLogs; trackBy: trackByLog">
+                <td>{{ log.timestamp | date:'short' }}</td>
+                <td>{{ log.userName || '—' }}</td>
+                <td>
+                  <span class="audit-logs-badge" [ngClass]="getActionClass(log.action)">{{ log.action || '—' }}</span>
+                </td>
+                <td>{{ log.entityType || '—' }}</td>
+                <td>{{ log.entityName || log.entityId || 'N/A' }}</td>
+                <td>
+                  <span class="audit-logs-badge" [ngClass]="getResultClass(log.result)">{{ log.result || '—' }}</span>
+                </td>
+                <td>{{ log.ipAddress || 'N/A' }}</td>
+                <td class="text-end">
+                  <div class="audit-logs-actions btn-group btn-group-sm">
+                    <button type="button" class="btn btn-audit-view" (click)="viewLogDetails(log, logDetailModal)" title="View">View</button>
+                  </div>
+                </td>
+              </tr>
+            </ng-container>
+            <ng-template #noLogs>
+              <tr>
+                <td colspan="8" class="text-center audit-logs-empty">No audit logs found.</td>
+              </tr>
+            </ng-template>
+          </tbody>
+        </table>
+      </div>
+      <!-- <div class="audit-logs-pagination p-3 border-top" *ngIf="filteredLogs && filteredLogs.length > 0">
+        <pagination-controls (pageChange)="p = $event"></pagination-controls>
+      </div> -->
+      <div class="audit-logs-pagination p-3 border-top d-flex justify-content-between align-items-center"
+      *ngIf="totalItems > itemsPerPage">
+      <span class="small text-muted">{{ paginationRangeText }}</span>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary"
+          [disabled]="p <= 1"
+          (click)="changePage(p - 1)">Previous</button>
+        <span>{{ p }} / {{ totalPages }}</span>
+        <button type="button" class="btn btn-sm btn-outline-secondary"
+          [disabled]="p >= totalPages"
+          (click)="changePage(p + 1)">Next</button>
+      </div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- Log detail modal (view-only, enhanced layout) -->
+<ng-template #logDetailModal let-modal>
+  <div class="audit-logs-modal-header modal-header">
+    <h5 class="modal-title">Audit log details</h5>
+    <button type="button" class="btn audit-logs-modal-close" (click)="modal.dismiss()" aria-label="Close">
+      <span aria-hidden="true">&times;</span>
+    </button>
+  </div>
+  <div class="modal-body audit-logs-modal-body" *ngIf="selectedLog">
+    <!-- Key-value grid: left column -->
+    <div class="audit-logs-detail-grid">
+      <div class="audit-logs-detail-col">
+        <div class="audit-logs-detail-row">
+          <span class="audit-logs-detail-label">Timestamp</span>
+          <span class="audit-logs-detail-value">{{ selectedLog.timestamp | date:'medium' }}</span>
+        </div>
+        <div class="audit-logs-detail-row">
+          <span class="audit-logs-detail-label">User</span>
+          <span class="audit-logs-detail-value">{{ getDisplayUser(selectedLog) }}</span>
+        </div>
+        <div class="audit-logs-detail-row">
+          <span class="audit-logs-detail-label">Action</span>
+          <span class="audit-logs-detail-value">
+            <span class="audit-logs-badge" [ngClass]="getActionClass(selectedLog.action)">{{ selectedLog.action || '—' }}</span>
+          </span>
+        </div>
+        <div class="audit-logs-detail-row">
+          <span class="audit-logs-detail-label">Entity type</span>
+          <span class="audit-logs-detail-value">{{ selectedLog.entityType || 'N/A' }}</span>
+        </div>
+        <div class="audit-logs-detail-row">
+          <span class="audit-logs-detail-label">Entity ID</span>
+          <span class="audit-logs-detail-value">{{ selectedLog.entityId || 'N/A' }}</span>
+        </div>
+        <div class="audit-logs-detail-row">
+          <span class="audit-logs-detail-label">Entity name</span>
+          <span class="audit-logs-detail-value">{{ selectedLog.entityName || 'N/A' }}</span>
+        </div>
+      </div>
+      <div class="audit-logs-detail-col">
+        <div class="audit-logs-detail-row">
+          <span class="audit-logs-detail-label">Result</span>
+          <span class="audit-logs-detail-value">
+            <span class="audit-logs-badge" [ngClass]="getResultClass(selectedLog.result)">{{ selectedLog.result || '—' }}</span>
+          </span>
+        </div>
+        <div class="audit-logs-detail-row">
+          <span class="audit-logs-detail-label">IP address</span>
+          <span class="audit-logs-detail-value">{{ selectedLog.ipAddress || 'N/A' }}</span>
+        </div>
+        <div class="audit-logs-detail-row">
+          <span class="audit-logs-detail-label">Session ID</span>
+          <span class="audit-logs-detail-value text-break">{{ selectedLog.sessionId || 'N/A' }}</span>
+        </div>
+        <div class="audit-logs-detail-row">
+          <span class="audit-logs-detail-label">User agent</span>
+          <span class="audit-logs-detail-value audit-logs-detail-user-agent">{{ selectedLog.userAgent || 'N/A' }}</span>
+        </div>
+        <div class="audit-logs-detail-row" *ngIf="selectedLog.errorMessage">
+          <span class="audit-logs-detail-label">Error message</span>
+          <span class="audit-logs-detail-value text-danger">{{ selectedLog.errorMessage }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Before value (collapsible, formatted JSON) -->
+    <div class="audit-logs-detail-section" *ngIf="selectedLog.beforeValue != null && selectedLog.beforeValue !== ''">
+      <div class="audit-logs-detail-section-header">
+        <h6 class="audit-logs-detail-section-title">Before value</h6>
+        <button type="button" class="btn btn-sm audit-logs-detail-copy" (click)="copyToClipboard(formatJsonForDisplay(selectedLog.beforeValue))" title="Copy">
+          <i class="fa fa-copy"></i> Copy
+        </button>
+      </div>
+      <pre class="audit-logs-pre audit-logs-pre-json">{{ formatJsonForDisplay(selectedLog.beforeValue) }}</pre>
+    </div>
+
+    <!-- After value (collapsible, formatted JSON) -->
+    <div class="audit-logs-detail-section" *ngIf="selectedLog.afterValue != null && selectedLog.afterValue !== ''">
+      <div class="audit-logs-detail-section-header">
+        <h6 class="audit-logs-detail-section-title">After value</h6>
+        <button type="button" class="btn btn-sm audit-logs-detail-copy" (click)="copyToClipboard(formatJsonForDisplay(selectedLog.afterValue))" title="Copy">
+          <i class="fa fa-copy"></i> Copy
+        </button>
+      </div>
+      <pre class="audit-logs-pre audit-logs-pre-json">{{ formatJsonForDisplay(selectedLog.afterValue) }}</pre>
+    </div>
+
+    <!-- Metadata (formatted JSON) -->
+    <div class="audit-logs-detail-section" *ngIf="selectedLog.metadata != null && selectedLog.metadata !== ''">
+      <div class="audit-logs-detail-section-header">
+        <h6 class="audit-logs-detail-section-title">Metadata</h6>
+        <button type="button" class="btn btn-sm audit-logs-detail-copy" (click)="copyToClipboard(formatJsonForDisplay(selectedLog.metadata))" title="Copy">
+          <i class="fa fa-copy"></i> Copy
+        </button>
+      </div>
+      <pre class="audit-logs-pre audit-logs-pre-json">{{ formatJsonForDisplay(selectedLog.metadata) }}</pre>
+    </div>
+  </div>
+  <div class="modal-footer audit-logs-modal-footer">
+    <button type="button" class="btn btn-audit-modal-close" (click)="modal.close()">Close</button>
+  </div>
+</ng-template>

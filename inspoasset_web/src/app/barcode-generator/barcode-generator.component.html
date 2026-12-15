@@ -1,0 +1,76 @@
+<section class="barcode-page">
+  <!-- Page header -->
+  <header class="barcode-header">
+    <div class="barcode-header-inner">
+      <div class="barcode-title-wrap">
+        <h1 class="barcode-title">Barcode Generator</h1>
+        <p class="barcode-description">Generate and print asset barcodes with custom prefix and digits</p>
+      </div>
+      <div class="barcode-header-actions">
+        <button type="button" class="btn btn-barcode-refresh" (click)="refresh()" title="Clear and reset">
+          <i class="fa fa-refresh" aria-hidden="true"></i> Refresh
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Form card -->
+  <div class="barcode-card card">
+    <div class="card-body">
+      <h2 class="barcode-card-title">Generate barcodes</h2>
+      <p class="barcode-card-description small text-muted mb-4">Set prefix, digit length, and how many codes to generate.</p>
+
+      <form *ngIf="barcodeForm" [formGroup]="barcodeForm" class="barcode-form">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label for="prefix" class="form-label">Prefix <span class="text-danger">*</span></label>
+            <input type="text" formControlName="prefix" class="form-control barcode-input" id="prefix" placeholder="e.g. AST">
+            <div *ngIf="barcodeForm.get('prefix')?.invalid && (barcodeForm.get('prefix')?.dirty || barcodeForm.get('prefix')?.touched)" class="invalid-feedback d-block">
+              <span *ngIf="barcodeForm.get('prefix')?.errors?.['required']">{{ 'CMO.C-104' | translate }}</span>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label for="digits" class="form-label">Digits <span class="text-danger">*</span></label>
+            <input type="number" formControlName="digits" class="form-control barcode-input" id="digits" placeholder="e.g. 6" min="1" max="12">
+            <div *ngIf="barcodeForm.get('digits')?.invalid && (barcodeForm.get('digits')?.dirty || barcodeForm.get('digits')?.touched)" class="invalid-feedback d-block">
+              <span *ngIf="barcodeForm.get('digits')?.errors?.['required']">{{ 'CMO.C-104' | translate }}</span>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label for="count" class="form-label">Number of barcodes <span class="text-danger">*</span></label>
+            <input type="number" formControlName="count" class="form-control barcode-input" id="count" placeholder="e.g. 10" min="1">
+            <div *ngIf="barcodeForm.get('count')?.invalid && (barcodeForm.get('count')?.dirty || barcodeForm.get('count')?.touched)" class="invalid-feedback d-block">
+              <span *ngIf="barcodeForm.get('count')?.errors?.['required']">{{ 'CMO.C-104' | translate }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="barcode-form-actions">
+          <button type="button" class="btn btn-barcode-generate" (click)="openBarcode()">
+            <i class="fa fa-barcode me-2" aria-hidden="true"></i> Generate barcodes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Results card -->
+  <div class="barcode-card card" *ngIf="sequence && sequence.length > 0">
+    <div class="card-body">
+      <div class="barcode-results-header">
+        <h2 class="barcode-card-title mb-0">Generated barcodes ({{ sequence.length }})</h2>
+        <button type="button" class="btn btn-barcode-print" (click)="generatePdf()">
+          <i class="fa fa-file-pdf-o me-2" aria-hidden="true"></i> Print barcodes
+        </button>
+      </div>
+      <div class="barcode-results-scroll" id="barcodeContent">
+        <div class="row g-3">
+          <div *ngFor="let seq of sequence" class="col-6 col-md-4 col-lg-3">
+            <div class="barcode-item">
+              <svg [id]="seq" class="barcode-svg"></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

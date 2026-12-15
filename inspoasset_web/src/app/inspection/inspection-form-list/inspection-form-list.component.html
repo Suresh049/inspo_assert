@@ -1,0 +1,713 @@
+<section class="if-page">
+
+  <!-- ── Header ─────────────────────────────────────────────────────────── -->
+  <header class="if-header">
+    <div class="if-header-inner">
+      <div class="if-title-wrap">
+        <h1 class="if-title">Inspection Forms</h1>
+        <p class="if-desc mb-0">Define and manage inspection types and their checklists.</p>
+      </div>
+
+      <!-- Header stats: compact strip similar to asset-list -->
+      <div class="if-header-stats">
+        <div class="if-header-stat" (click)="onStatusFilterChange('')" [class.is-active]="statusFilter === ''">
+          <div class="if-header-stat-icon"><i class="fa fa-list"></i></div>
+          <div class="if-header-stat-content">
+            <span class="if-header-stat-value">
+              <ng-container *ngIf="!summaryLoading">{{ summary.total }}</ng-container>
+              <i *ngIf="summaryLoading" class="fa fa-spinner fa-spin"></i>
+            </span>
+            <span class="if-header-stat-label">Total</span>
+          </div>
+        </div>
+        <div class="if-header-stat" (click)="onStatusFilterChange('ACTIVE')" [class.is-active]="statusFilter === 'ACTIVE'">
+          <div class="if-header-stat-icon if-header-stat-icon-active">
+            <i class="fa fa-check-circle"></i>
+          </div>
+          <div class="if-header-stat-content">
+            <span class="if-header-stat-value">
+              <ng-container *ngIf="!summaryLoading">{{ summary.active }}</ng-container>
+              <i *ngIf="summaryLoading" class="fa fa-spinner fa-spin"></i>
+            </span>
+            <span class="if-header-stat-label">Active</span>
+          </div>
+        </div>
+        <div class="if-header-stat" (click)="onStatusFilterChange('DRAFT')" [class.is-active]="statusFilter === 'DRAFT'">
+          <div class="if-header-stat-icon if-header-stat-icon-draft">
+            <i class="fa fa-pencil-square-o"></i>
+          </div>
+          <div class="if-header-stat-content">
+            <span class="if-header-stat-value">
+              <ng-container *ngIf="!summaryLoading">{{ summary.draft }}</ng-container>
+              <i *ngIf="summaryLoading" class="fa fa-spinner fa-spin"></i>
+            </span>
+            <span class="if-header-stat-label">Draft</span>
+          </div>
+        </div>
+        <div class="if-header-stat" (click)="onStatusFilterChange('INACTIVE')" [class.is-active]="statusFilter === 'INACTIVE'">
+          <div class="if-header-stat-icon if-header-stat-icon-inactive">
+            <i class="fa fa-ban"></i>
+          </div>
+          <div class="if-header-stat-content">
+            <span class="if-header-stat-value">
+              <ng-container *ngIf="!summaryLoading">{{ summary.inactive }}</ng-container>
+              <i *ngIf="summaryLoading" class="fa fa-spinner fa-spin"></i>
+            </span>
+            <span class="if-header-stat-label">Inactive</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="if-header-actions">
+        <div class="dropdown" ngbDropdown>
+          <button type="button" class="btn if-btn-outline if-btn-more"
+            id="ifActionsMenu" ngbDropdownToggle title="More actions">
+            <i class="fa fa-ellipsis-v"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end if-dropdown-menu"
+            ngbDropdownMenu aria-labelledby="ifActionsMenu">
+            <li>
+              <button type="button" class="dropdown-item" (click)="refreshPage()">
+                <i class="fa fa-refresh me-2"></i>Refresh
+              </button>
+            </li>
+            <li>
+              <a [routerLink]="['/', langRoute, 'home', 'inspections']" class="dropdown-item">
+                <i class="fa fa-arrow-left me-2"></i>Back to inspection
+              </a>
+            </li>
+          </ul>
+        </div>
+        <button type="button" class="btn if-btn-primary" 
+          *ngIf="canManageInspectionForms" (click)="goToCreateForm()" title="Create form">
+          <i class="fa fa-plus me-1"></i> Add
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Filter bar ─────────────────────────────────────────────────────────── -->
+  <div class="if-filter-card card">
+    <div class="card-body">
+      <div class="if-filter-row">
+
+        <div class="if-filter-search">
+          <div class="input-group">
+            <span class="input-group-text"><i class="fa fa-search"></i></span>
+            <input
+              type="search"
+              class="form-control if-input"
+              placeholder="Search forms..."
+              [(ngModel)]="searchText"
+              (input)="onSearchInput()"
+              (search)="onSearchInput()" />
+          </div>
+        </div>
+
+        <div class="if-filter-selects">
+          <ng-select
+            class="if-ng-select"
+            placeholder="Status"
+            [(ngModel)]="statusFilter"
+            (ngModelChange)="onStatusFilterChange($event)"
+            [appendTo]="'body'"
+            [clearable]="true"
+            [items]="statusFilterOptions"
+            bindLabel="label"
+            bindValue="value">
+          </ng-select>
+
+          <button type="button" class="btn if-btn-clear-filter" (click)="searchText=''; statusFilter=''; onStatusFilterChange('')">Clear</button>
+          <button type="button" class="btn if-btn-apply" (click)="onStatusFilterChange(statusFilter)">Apply</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Data table ─────────────────────────────────────────────────────────── -->
+  <div class="if-table-card card">
+    <div class="card-body p-0">
+      <div class="table-responsive" *ngIf="!loading">
+        <table class="table if-table table-hover mb-0">
+          <caption class="d-none">Inspection forms list</caption>
+          <thead>
+            <tr>
+              <th scope="col">#Id</th>
+              <th scope="col">Name</th>
+              <th scope="col">Asset Name</th>
+              <th scope="col">Status</th>
+              <th scope="col">Items</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="filteredRows.length === 0">
+              <td colspan="6" class="text-center if-empty">No forms found.</td>
+            </tr>
+
+            <tr *ngFor="let row of filteredRows" class="if-row">
+              <td class="if-code-cell">{{ row.formId }}</td>
+              <td class="if-name-cell">{{ row.name }}</td>
+              <td>
+                <span *ngIf="(row.assetData?.length || 0) > 0">
+                  {{ row.assetData?.[0]?.assetName || '—' }}
+                </span>
+                <span *ngIf="!(row.assetData?.length || 0)">—</span>
+              </td>
+              <td>
+                <span class="if-badge" [ngClass]="'badge-' + (row.status || '').toLowerCase()">
+                  {{ row.status }}
+                </span>
+              </td>
+              <td>{{ row.itemCount ?? '—' }}</td>
+
+              <td class="text-end if-actions-cell">
+                <div class="if-row-actions" role="group" aria-label="Row actions" (click)="$event.stopPropagation()">
+                  <button
+                    type="button"
+                    class="btn if-btn-view"
+                    (click)="openRowInspectionModal(row, 'view', inspectionModal)"
+                    title="View"
+                    aria-label="View">
+                    <i class="fa fa-eye" aria-hidden="true"></i>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn if-btn-row-edit"
+                    *ngIf="canManageInspectionForms && isDraftForm(row)"
+                    (click)="goToEditForm(row)"
+                    title="Edit"
+                    aria-label="Edit">
+                    <i class="fa fa-pencil" aria-hidden="true"></i>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn if-btn-delete-row"
+                    *ngIf="canManageInspectionForms && isDeletableForm(row)"
+                    (click)="openDelete(row, deleteModal)"
+                    title="Delete"
+                    aria-label="Delete">
+                    <i class="fa fa-trash" aria-hidden="true"></i>
+                  </button>
+
+                  <!-- Status toggle -->
+                  <div class="if-status-toggle-wrap" *ngIf="canManageInspectionForms && isToggleableForm(row)">
+                    <label class="if-status-toggle" [class.is-disabled]="isTogglingStatus(row)">
+                      <input type="checkbox" class="if-status-toggle-input" 
+                        [checked]="row.status === 'ACTIVE'"
+                        [disabled]="isTogglingStatus(row)"
+                        (click)="$event.preventDefault(); toggleFormStatus(row)" />
+                      <span class="if-status-toggle-slider"></span>
+                    </label>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Loading spinner -->
+      <div class="if-loading" *ngIf="loading">
+        <i class="fa fa-spinner fa-spin fa-2x"></i>
+        <span>Loading...</span>
+      </div>
+    </div>
+
+    <!-- ── Pagination footer ───────────────────────────────────────────────── -->
+    <div
+      class="if-card-footer card-footer d-flex justify-content-between align-items-center"
+      *ngIf="totalItems > pageSize">
+      <span class="if-pagination-text">{{ paginationRangeText }}</span>
+      <div class="if-pagination">
+        <button
+          type="button"
+          class="btn if-btn-page"
+          [disabled]="currentPage <= 1"
+          (click)="onPageChange(currentPage - 1)">
+          Previous
+        </button>
+        <span class="if-page-info">{{ currentPage }} / {{ totalPages }}</span>
+        <button
+          type="button"
+          class="btn if-btn-page"
+          [disabled]="currentPage >= totalPages"
+          (click)="onPageChange(currentPage + 1)">
+          Next
+        </button>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     CREATE / EDIT / VIEW MODAL
+══════════════════════════════════════════════════════════════════════════ -->
+<ng-template #inspectionModal let-modal>
+
+  <div class="modal-header">
+    <h5 class="modal-title" id="inspection-modal-title">
+      <i
+        class="fa me-2"
+        [class.fa-eye]="isViewMode"
+        [class.fa-pencil]="!isViewMode && inspectionModalMode === 'edit'"
+        [class.fa-plus-circle]="!isViewMode && inspectionModalMode === 'create'"
+        aria-hidden="true"></i>
+      {{ isViewMode ? 'View' : (inspectionModalMode === 'edit' ? 'Edit' : 'Create') }} inspection form
+    </h5>
+    <button type="button" class="btn-close" (click)="modal.dismiss()" aria-label="Close"></button>
+  </div>
+
+  <div class="modal-body">
+
+    <!-- Loading spinner -->
+    <div
+      *ngIf="editModalLoading"
+      class="text-center py-5 inspection-forms-modal-loading"
+      role="status"
+      aria-live="polite">
+      <i class="fa fa-spinner fa-spin fa-2x text-muted" aria-hidden="true"></i>
+      <p class="text-muted mt-3 mb-0">Loading form…</p>
+    </div>
+
+    <!-- ── VIEW MODE ─────────────────────────────────────────────────────── -->
+    <ng-container *ngIf="!editModalLoading && isViewMode && viewRow">
+
+      <div class="inspection-forms-view">
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Form ID</div>
+          <div class="col-sm-8">{{ viewRow.formId || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Name</div>
+          <div class="col-sm-8">{{ viewRow.name || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Version</div>
+          <div class="col-sm-8">{{ viewRow.version ?? '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Description</div>
+          <div class="col-sm-8">{{ viewRow.description || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Asset(s)</div>
+          <div class="col-sm-8">{{ formAssetsDisplay(viewRow) }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Status</div>
+          <div class="col-sm-8">
+            <span
+              class="inspection-forms-badge"
+              [ngClass]="'inspection-forms-badge--' + (viewRow.status || '').toLowerCase()">
+              {{ viewRow.status || '—' }}
+            </span>
+          </div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Items</div>
+          <div class="col-sm-8">{{ viewRow.itemCount ?? draftChecklistItems.length }}</div>
+        </div>
+      </div>
+
+      <!-- View: checklist table -->
+      <h6 class="mt-4 mb-2">Checklist</h6>
+      <div class="table-responsive" *ngIf="draftChecklistItems.length > 0">
+        <table class="table table-bordered table-sm mb-0 inspection-forms-view-checklist-table">
+          <thead>
+            <tr>
+              <th style="width:48px">#</th>
+              <th style="width:48px">Part Name</th>
+              <th>Label</th>
+              <th style="width:140px">{{ checklistColumnAnswerType }}</th>
+              <th style="width:88px">Required</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of draftChecklistItems; trackBy: trackChecklistByIndex">
+              <td class="align-middle">{{ item.sequence }}</td>
+              <td class="align-middle">{{ item.partName || '—' }}</td>
+              <td class="align-middle">{{ item.label || '—' }}</td>
+              <td class="align-middle">{{ checklistItemTypeLabel(item.itemType) }}</td>
+              <td class="align-middle">{{ item.required ? 'Yes' : 'No' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p *ngIf="draftChecklistItems.length === 0" class="text-muted small mb-0">
+        No checklist items.
+      </p>
+
+    </ng-container>
+    <!-- /VIEW MODE -->
+
+    <!-- ── CREATE / EDIT MODE ────────────────────────────────────────────── -->
+    <ng-container *ngIf="!editModalLoading && !isViewMode">
+
+      <!-- Form fields -->
+      <form [formGroup]="formGroup" class="inspection-forms-modal-form">
+        <div class="row g-3">
+
+          <!-- Form name -->
+          <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label mb-0" for="inspection-modal-name">
+                Form name <span class="text-danger">*</span>
+              </label>
+              <span class="text-muted fs-12">
+                {{ (formGroup.get('name')?.value?.length || 0) }}/{{ formNameMaxLength }}
+              </span>
+            </div>
+            <input
+              type="text"
+              class="form-control"
+              id="inspection-modal-name"
+              formControlName="name"
+              [attr.maxlength]="formNameMaxLength"
+              autocomplete="off"
+              placeholder="e.g. Safety inspection" />
+            <div *ngIf="getModalFieldError('name', 'Form name')" class="text-danger fs-12 mt-1">
+              {{ getModalFieldError('name', 'Form name') }}
+            </div>
+          </div>
+
+          <!-- Description -->
+          <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label mb-0" for="inspection-modal-desc">Description</label>
+              <span class="text-muted fs-12">
+                {{ (formGroup.get('description')?.value?.length || 0) }}/{{ formDescriptionMaxLength }}
+              </span>
+            </div>
+            <textarea
+              class="form-control"
+              id="inspection-modal-desc"
+              rows="2"
+              formControlName="description"
+              [attr.maxlength]="formDescriptionMaxLength"
+              placeholder="What this form is used for"></textarea>
+            <div *ngIf="getModalFieldError('description', 'Description')" class="text-danger fs-12 mt-1">
+              {{ getModalFieldError('description', 'Description') }}
+            </div>
+          </div>
+
+          <!-- Asset(s) multi-select -->
+          <div class="col-12">
+            <label class="form-label mb-1" for="inspection-modal-assetIds">
+              Asset(s) <span class="text-danger">*</span>
+            </label>
+            <ng-select
+              id="inspection-modal-assetIds"
+              class="inspection-forms-ng-select"
+              formControlName="assetIds"
+              [multiple]="true"
+              [closeOnSelect]="false"
+              [clearable]="true"
+              [appendTo]="'body'"
+              [loading]="assetsLoading"
+              loadingText="Loading assets…"
+              [notFoundText]="assetsLoading ? 'Loading assets…' : 'No assets found'"
+              placeholder="Select assets">
+              <ng-container *ngFor="let a of assetsForFormModalOptions">
+                <ng-option *ngIf="assetOptionValue(a)" [value]="assetOptionValue(a)">
+                  {{ assetOptionLabel(a) }}
+                </ng-option>
+              </ng-container>
+            </ng-select>
+            <div *ngIf="getModalFieldError('assetIds', 'Asset(s)')" class="text-danger fs-12 mt-1">
+              {{ getModalFieldError('assetIds', 'Asset(s)') }}
+            </div>
+          </div>
+
+        </div>
+      </form>
+
+      <!-- ── Checklist block ────────────────────────────────────────────── -->
+      <div class="inspection-forms-checklist-block mt-4">
+
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+          <h6 class="mb-0">
+            Checklist
+            <span class="text-muted fw-normal" *ngIf="isEditingPublishedForm">(read-only)</span>
+          </h6>
+          <button
+            type="button"
+            class="btn btn-sm inspection-forms-btn-outline"
+            *ngIf="!isEditingPublishedForm"
+            (click)="addChecklistRow()">
+            <i class="fa fa-plus me-1" aria-hidden="true"></i> Add checklist item
+          </button>
+        </div>
+
+        <!-- Read-only checklist (published form edit) -->
+        <div
+          class="table-responsive mt-2"
+          *ngIf="isEditingPublishedForm && draftChecklistItems.length > 0">
+          <table class="table table-bordered table-sm mb-0 inspection-forms-view-checklist-table">
+            <thead>
+              <tr>
+                <th style="width:48px">#</th>
+                <th>Part Name</th>
+                <th>Label</th>
+                <th style="width:140px">{{ checklistColumnAnswerType }}</th>
+                <th style="width:88px">Required</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of draftChecklistItems; trackBy: trackChecklistByIndex">
+                <td class="align-middle">{{ item.sequence }}</td>
+                <td class="align-middle">{{ item.partName || '—' }}</td>
+                <td class="align-middle">{{ item.label || '—' }}</td>
+                <td class="align-middle">{{ checklistItemTypeLabel(item.itemType) }}</td>
+                <td class="align-middle">{{ item.required ? 'Yes' : 'No' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p
+          *ngIf="isEditingPublishedForm && draftChecklistItems.length === 0"
+          class="text-muted small mb-0">
+          No checklist items.
+        </p>
+
+        <!-- Editable checklist (draft create / edit) -->
+        <div
+          class="table-responsive mt-2"
+          *ngIf="!isEditingPublishedForm && draftChecklistItems.length > 0">
+          <table class="table table-bordered table-sm inspection-forms-checklist-table mb-0">
+            <thead>
+              <tr>
+                <th style="width:48px">#</th>
+                <th>Label</th>
+                <th style="width:140px">{{ checklistColumnAnswerType }}</th>
+                <th style="width:72px">Required</th>
+                <th style="width:148px">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                *ngFor="let item of draftChecklistItems; trackBy: trackChecklistByIndex; let i = index"
+                class="inspection-forms-checklist-row"
+                [class.inspection-forms-checklist-row--drop-target]="
+                  checklistDropTargetIndex === i &&
+                  checklistDragFromIndex !== null &&
+                  checklistDragFromIndex !== i"
+                (dragover)="handleChecklistRowDragOver($event, i)"
+                (drop)="handleChecklistRowDrop($event, i)">
+
+                <!-- Sequence -->
+                <td class="align-middle">{{ item.sequence }}</td>
+
+                <!-- Label textarea -->
+                <td class="align-top inspection-forms-checklist-label-cell">
+                  <div class="d-flex justify-content-end mb-1">
+                    <span class="text-muted fs-12">
+                      {{ (item.label || '').length }}/{{ checklistQuestionMaxLength }}
+                    </span>
+                  </div>
+                  <textarea
+                    #checklistLabelTa
+                    rows="1"
+                    class="form-control form-control-sm inspection-forms-checklist-label-textarea"
+                    [(ngModel)]="item.label"
+                    [ngModelOptions]="{standalone: true}"
+                    [attr.maxlength]="checklistQuestionMaxLength"
+                    placeholder="Question text"
+                    (input)="resizeChecklistLabelTextarea(checklistLabelTa)"
+                    (ngModelChange)="resizeChecklistLabelTextarea(checklistLabelTa)"></textarea>
+                  <div *ngIf="checklistRowErrors[i]?.label" class="text-danger fs-12 mt-1">
+                    {{ checklistRowErrors[i].label }}
+                  </div>
+                </td>
+
+                <!-- Answer type -->
+                <td class="align-middle">
+                  <select
+                    class="form-select form-select-sm"
+                    [(ngModel)]="item.itemType"
+                    [ngModelOptions]="{standalone: true}">
+                    <option *ngFor="let t of createModalItemTypes" [value]="t.value">
+                      {{ t.label }}
+                    </option>
+                  </select>
+                  <div *ngIf="checklistRowErrors[i]?.itemType" class="text-danger fs-12 mt-1">
+                    {{ checklistRowErrors[i].itemType }}
+                  </div>
+                </td>
+
+                <!-- Required checkbox -->
+                <td class="align-middle text-center">
+                  <input
+                    type="checkbox"
+                    class="form-check-input"
+                    [(ngModel)]="item.required"
+                    [ngModelOptions]="{standalone: true}"
+                    [attr.aria-label]="'Required: ' + item.label" />
+                </td>
+
+                <!-- Row actions: remove + drag handle -->
+                <td class="align-middle inspection-forms-checklist-actions-cell">
+                  <div class="inspection-forms-checklist-actions-row">
+                    <div class="inspection-forms-checklist-remove-center">
+                      <button
+                        type="button"
+                        class="btn btn-outline-danger btn-sm"
+                        (click)="removeChecklistRow(i)"
+                        [attr.aria-label]="'Remove row ' + item.sequence"
+                        title="Remove">
+                        <i class="fa fa-trash" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                    <div class="inspection-forms-checklist-drag-corner">
+                      <span
+                        class="inspection-forms-drag-handle inspection-forms-drag-handle--corner"
+                        draggable="true"
+                        title="Drag to reorder"
+                        aria-label="Drag to reorder"
+                        (dragstart)="onChecklistHandleDragStart($event, i)"
+                        (dragend)="onChecklistHandleDragEnd()">
+                        <i class="fa fa-arrows-v" aria-hidden="true"></i>
+                      </span>
+                    </div>
+                  </div>
+                </td>
+
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- /editable checklist -->
+
+        <!-- No items placeholder (draft) -->
+        <div
+          *ngIf="!isEditingPublishedForm && draftChecklistItems.length === 0"
+          class="inspection-forms-checklist-empty">
+          <i class="fa fa-list-ul" aria-hidden="true"></i>
+          <span>No checklist items yet — click <strong>Add checklist item</strong> to start.</span>
+        </div>
+
+      </div>
+      <!-- /checklist block -->
+
+    </ng-container>
+    <!-- /CREATE / EDIT MODE -->
+
+  </div><!-- /modal-body -->
+
+  <!-- Modal footer -->
+  <div class="modal-footer">
+
+    <!-- Cancel -->
+    <button
+      type="button"
+      class="btn"
+      [ngClass]="isViewMode ? 'curdlayout-btn-cancel' : 'inspection-forms-btn-outline'"
+      (click)="modal.dismiss()"
+      [disabled]="inspectionModalSaving && !isViewMode">
+      {{ isViewMode ? 'Close' : 'Cancel' }}
+    </button>
+
+    <!-- CREATE: Save as Draft -->
+    <button
+      *ngIf="!isViewMode && inspectionModalMode === 'create'"
+      type="button"
+      class="btn inspection-forms-btn-outline"
+      (click)="submitInspectionModal(modal, 'DRAFT')"
+      [disabled]="inspectionModalSaving || editModalLoading">
+      <i *ngIf="inspectionModalSaving" class="fa fa-spinner fa-spin me-1" aria-hidden="true"></i>
+      Save as Draft
+    </button>
+
+    <!-- CREATE: Create new form (ACTIVE) -->
+    <button
+      *ngIf="!isViewMode && inspectionModalMode === 'create'"
+      type="button"
+      class="btn inspection-forms-btn-primary"
+      (click)="submitInspectionModal(modal, 'ACTIVE')"
+      [disabled]="inspectionModalSaving || editModalLoading">
+      <i *ngIf="inspectionModalSaving" class="fa fa-spinner fa-spin me-1" aria-hidden="true"></i>
+      <i *ngIf="!inspectionModalSaving" class="fa fa-check me-1" aria-hidden="true"></i>
+      Create new form
+    </button>
+
+    <!-- EDIT published (ACTIVE/INACTIVE): Save changes -->
+    <button
+      *ngIf="!isViewMode && inspectionModalMode === 'edit' && isEditingPublishedForm"
+      type="button"
+      class="btn inspection-forms-btn-primary"
+      (click)="submitInspectionModal(modal)"
+      [disabled]="inspectionModalSaving || editModalLoading">
+      <i *ngIf="inspectionModalSaving" class="fa fa-spinner fa-spin me-1" aria-hidden="true"></i>
+      <i *ngIf="!inspectionModalSaving" class="fa fa-floppy-o me-1" aria-hidden="true"></i>
+      Save changes
+    </button>
+
+    <!-- EDIT draft: Save as Draft -->
+    <button
+      *ngIf="!isViewMode && inspectionModalMode === 'edit' && !isEditingPublishedForm"
+      type="button"
+      class="btn inspection-forms-btn-outline"
+      (click)="submitInspectionModal(modal, 'DRAFT')"
+      [disabled]="inspectionModalSaving || editModalLoading">
+      <i *ngIf="inspectionModalSaving" class="fa fa-spinner fa-spin me-1" aria-hidden="true"></i>
+      Save as Draft
+    </button>
+
+    <!-- EDIT draft: Publish form (ACTIVE) -->
+    <button
+      *ngIf="!isViewMode && inspectionModalMode === 'edit' && !isEditingPublishedForm"
+      type="button"
+      class="btn inspection-forms-btn-primary"
+      (click)="submitInspectionModal(modal, 'ACTIVE')"
+      [disabled]="inspectionModalSaving || editModalLoading">
+      <i *ngIf="inspectionModalSaving" class="fa fa-spinner fa-spin me-1" aria-hidden="true"></i>
+      <i *ngIf="!inspectionModalSaving" class="fa fa-check me-1" aria-hidden="true"></i>
+      Publish form
+    </button>
+
+  </div>
+
+</ng-template>
+<!-- /inspectionModal -->
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     DELETE CONFIRM MODAL
+══════════════════════════════════════════════════════════════════════════ -->
+<ng-template #deleteModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title" id="modal-basic-title">Delete inspection form</h5>
+    <button
+      type="button"
+      class="curdlayout-modal-close"
+      aria-label="Close"
+      (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-1">Are you sure you want to delete this form?</p>
+    <p class="mb-0 text-muted small" *ngIf="rowToDelete">
+      <strong>{{ rowToDelete.name }}</strong> ({{ rowToDelete.formId }})
+    </p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button
+      type="button"
+      class="btn curdlayout-btn-delete-confirm"
+      (click)="deleteRow()"
+      [disabled]="deleting">
+      <i *ngIf="deleting" class="fa fa-spinner fa-spin me-1" aria-hidden="true"></i>
+      {{ 'CTO.C-127' | translate }}
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+      {{ 'CTO.C-126' | translate }}
+    </button>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>

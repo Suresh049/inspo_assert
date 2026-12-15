@@ -1,0 +1,176 @@
+<section class="unit-page">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <header class="unit-header">
+    <div class="unit-header-inner">
+
+      <div class="unit-title-wrap">
+        <h1 class="unit-title">UOMs</h1>
+        <p class="unit-description mb-0">Manage uom records</p>
+      </div>
+
+      <!-- Header stats: display only (not clickable) -->
+      <div class="unit-header-stats">
+        <div class="unit-header-stat">
+          <div class="unit-header-stat-icon"><i class="fa fa-list"></i></div>
+          <div class="unit-header-stat-content">
+            <span class="unit-header-stat-value">{{ count?.totalCount ?? 0 }}</span>
+            <span class="unit-header-stat-label">Total</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="unit-header-actions">
+
+        <div ngbDropdown class="unit-menu">
+
+          <button
+            type="button"
+            class="btn btn-unit-outline btn-unit-icon"
+            ngbDropdownToggle
+            aria-label="More options">
+            <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+          </button>
+
+          <div ngbDropdownMenu class="dropdown-menu-end">
+
+            <button ngbDropdownItem type="button" (click)="exportUnits()">
+              <i class="fa fa-file-excel-o me-2" aria-hidden="true"></i>
+              Export
+            </button>
+
+            <div class="dropdown-divider" role="separator"></div>
+
+            <button ngbDropdownItem type="button" (click)="refreshPage()">
+              <i class="fa fa-refresh me-2" aria-hidden="true"></i>
+              Refresh
+            </button>
+
+          </div>
+
+        </div>
+
+        <button type="button" class="btn btn-unit-add" (click)="callSapApi()">
+          <i class="fa fa-plus me-1"></i>
+          Sync Units
+        </button>
+
+
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ── Filter Bar ─────────────────────────────────────────── -->
+  <div class="card mb-3 unit-filter-card">
+    <div class="card-body">
+      <div class="unit-filter-grid">
+
+        <div class="unit-filter-group unit-filter-search">
+          <label class="unit-filter-label">Search</label>
+          <div class="input-group">
+            <span class="input-group-text unit-filter-icon">
+              <i class="fa fa-search"></i>
+            </span>
+            <input
+              type="search"
+              class="form-control unit-filter-input"
+              placeholder="Entry, Code"
+              [(ngModel)]="searchText"
+              name="searchText"
+              (input)="onSearch()" />
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Table ──────────────────────────────────────────────── -->
+  <div class="unit-card card">
+    <div class="card-body p-0">
+      <div class="unit-table-wrap">
+
+        <table class="table unit-table table-hover mb-0">
+          <caption class="d-none">List of units</caption>
+
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Entry Code</th>
+              <th scope="col">UOM</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <ng-container *ngIf="units && units.length > 0; else noUnits">
+
+              <tr *ngFor="let item of units">
+
+                <td class="unit-id-cell">{{ item.id }}</td>
+
+                <td class="unit-absEntry-cell">{{ item.absEntry }}</td>
+
+                <td class="unit-code-cell">{{ item.code }}</td>
+                <td class="text-end unit-actions-cell">
+                  <div
+                    class="unit-row-actions"
+                    role="group"
+                    aria-label="Row actions"
+                    (click)="$event.stopPropagation()">
+                  </div>
+                </td>
+
+              </tr>
+
+            </ng-container>
+
+            <ng-template #noUnits>
+              <tr>
+                <td colspan="6" class="text-center py-5 text-muted">
+                  No UOM records available.
+                </td>
+              </tr>
+            </ng-template>
+          </tbody>
+
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Pagination ─────────────────────────────────────────── -->
+  <div
+    class="card-footer d-flex justify-content-between align-items-center"
+    *ngIf="totalItems > pageSize">
+
+    <span>{{ paginationRangeText }}</span>
+
+    <div class="d-flex align-items-center gap-2">
+
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        [disabled]="currentPage <= 1"
+        (click)="changePage(currentPage - 1)">
+        Previous
+      </button>
+
+      <span>{{ currentPage }} / {{ totalPages }}</span>
+
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        [disabled]="currentPage >= totalPages"
+        (click)="changePage(currentPage + 1)">
+        Next
+      </button>
+
+    </div>
+
+  </div>
+
+</section>
+
+
+<notifier-container></notifier-container>

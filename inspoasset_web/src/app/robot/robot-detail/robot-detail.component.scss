@@ -1,0 +1,293 @@
+/* Robot detail – high-contrast monochrome UI (aligned with robot detail mockups) */
+$robot-ink: #111827;
+$robot-muted: #6b7280;
+$robot-border: #e5e7eb;
+$robot-header-bg: #f3f4f6;
+$robot-surface: #ffffff;
+
+.robot-detail-page {
+  padding: 0 16px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.robot-detail-header {
+  border-bottom: 1px solid $robot-border;
+  padding-bottom: 20px;
+  margin-bottom: 24px;
+}
+
+.robot-detail-header-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.robot-detail-back {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid $robot-border;
+  border-radius: 8px;
+  background: $robot-surface;
+  color: $robot-ink;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  &:hover {
+    border-color: darken($robot-border, 12%);
+    background: $robot-header-bg;
+  }
+}
+
+.robot-detail-heading-block {
+  min-width: 0;
+}
+
+.robot-detail-title {
+  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+  font-weight: 700;
+  color: $robot-ink;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin: 0 0 8px 0;
+}
+
+.robot-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.robot-detail-status {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid $robot-border;
+  background: $robot-header-bg;
+  color: $robot-ink;
+
+  &--active {
+    background: rgba(17, 24, 39, 0.06);
+    border-color: rgba(17, 24, 39, 0.12);
+  }
+  &--idle {
+    background: #f9fafb;
+    color: #4b5563;
+  }
+  &--warn {
+    background: #fffbeb;
+    border-color: #fcd34d;
+    color: #92400e;
+  }
+  &--offline {
+    background: #f3f4f6;
+    color: $robot-muted;
+  }
+  &--default {
+    background: $robot-header-bg;
+  }
+}
+
+.robot-detail-id {
+  font-size: 13px;
+  color: $robot-muted;
+}
+
+.robot-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.robot-detail-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  &--primary {
+    background: $robot-ink;
+    border-color: $robot-ink;
+    color: #fff;
+    &:hover {
+      background: #000;
+      border-color: #000;
+      color: #fff;
+    }
+    &:focus-visible {
+      outline: 2px solid rgba(17, 24, 39, 0.35);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.robot-detail-not-found {
+  border: 1px solid $robot-border;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.robot-detail-not-found-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: $robot-ink;
+}
+
+.robot-detail-not-found-hint {
+  max-width: 360px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.robot-detail-grid {
+  margin-bottom: 0;
+}
+
+.robot-detail-map-card {
+  margin-top: 1rem;
+}
+
+.robot-detail-card {
+  border: 1px solid $robot-border;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.robot-detail-card-header {
+  font-size: 15px;
+  font-weight: 700;
+  color: $robot-ink;
+  background: $robot-header-bg !important;
+  border-bottom: 1px solid $robot-border !important;
+  padding: 12px 16px;
+}
+
+.robot-detail-card-body {
+  padding: 18px 16px;
+}
+
+.robot-detail-dl {
+  margin: 0;
+}
+
+.robot-detail-dl-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 38%) 1fr;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f3f4f6;
+  &:last-of-type {
+    border-bottom: 0;
+  }
+  dt {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: $robot-muted;
+  }
+  dd {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: $robot-ink;
+    word-break: break-word;
+  }
+}
+
+.robot-detail-battery-wrap {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid $robot-border;
+}
+
+.robot-detail-battery-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: $robot-muted;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 8px;
+}
+
+.robot-detail-battery-track {
+  height: 28px;
+  border-radius: 6px;
+  background: #e5e7eb;
+  overflow: hidden;
+  border: 1px solid $robot-border;
+}
+
+.robot-detail-battery-fill {
+  height: 100%;
+  min-width: 2.5rem;
+  background: $robot-ink;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: width 0.35s ease;
+}
+
+.robot-detail-battery-pct {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  padding: 0 8px;
+}
+
+.robot-detail-placeholder-note {
+  font-size: 13px;
+  color: $robot-muted;
+  margin: 0;
+}
+
+.robot-detail-activity-list {
+  font-size: 14px;
+  color: $robot-ink;
+  line-height: 1.5;
+  li {
+    padding: 6px 0;
+    border-bottom: 1px solid #f3f4f6;
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+}
+
+.robot-detail-alert-low {
+  color: #b45309;
+  font-weight: 600;
+}
+
+.robot-detail-map-placeholder {
+  min-height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: $robot-muted;
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 32px 20px !important;
+  background: #fafafa;
+  border-top: 0;
+}
+
+@media (max-width: 575.98px) {
+  .robot-detail-dl-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}

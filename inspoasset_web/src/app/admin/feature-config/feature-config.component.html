@@ -1,0 +1,67 @@
+<section class="content">
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Feature Configuration</h3>
+        </div>
+        <div class="card-body">
+          <!-- Industry Preset Selection -->
+          <div class="row mb-4">
+            <div class="col-md-6">
+              <div class="form-group">
+                <label>Apply Industry Preset</label>
+                <select class="form-control" [(ngModel)]="selectedIndustry">
+                  <option value="">Select Industry Preset</option>
+                  <option *ngFor="let preset of industryPresets" [value]="preset.value">{{preset.label}}</option>
+                </select>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group">
+                <label>&nbsp;</label>
+                <button class="btn btn-primary btn-block" (click)="applyIndustryPreset()">Apply Preset</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Feature List -->
+          <div class="table-responsive">
+            <table class="table table-bordered">
+              <thead>
+                <tr>
+                  <th>Feature</th>
+                  <th>Description</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let config of featureConfigs">
+                  <td>{{getFeatureLabel(config.featureCode)}}</td>
+                  <td>{{getFeatureDescription(config.featureCode)}}</td>
+                  <td>
+                    <span [class]="config.isEnabled ? 'badge badge-success' : 'badge badge-secondary'">
+                      {{config.isEnabled ? 'Enabled' : 'Disabled'}}
+                    </span>
+                  </td>
+                  <td>
+                    <button class="btn btn-sm" 
+                            [class.btn-success]="!config.isEnabled"
+                            [class.btn-danger]="config.isEnabled"
+                            (click)="toggleFeature(config.featureCode, config.isEnabled)">
+                      {{config.isEnabled ? 'Disable' : 'Enable'}}
+                    </button>
+                  </td>
+                </tr>
+                <tr *ngIf="featureConfigs.length === 0">
+                  <td colspan="4" class="text-center">No feature configurations found</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

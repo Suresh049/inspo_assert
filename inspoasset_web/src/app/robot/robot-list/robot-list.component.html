@@ -1,0 +1,154 @@
+<section class="asset-list-page robot-list-page">
+  <header class="asset-list-header">
+    <div class="asset-list-header-inner">
+      <div class="asset-list-title-wrap">
+        <h1 class="asset-list-title">Robots</h1>
+        <p class="asset-list-description mb-0">Monitor and manage robot assets. View status, location, and battery.</p>
+      </div>
+      <div class="asset-list-header-stats">
+        <div class="asset-list-header-stat">
+          <div class="asset-list-header-stat-icon"><i class="fa fa-android"></i></div>
+          <div class="asset-list-header-stat-content">
+            <span class="asset-list-header-stat-value">{{ totalCount }}</span>
+            <span class="asset-list-header-stat-label">Total robots</span>
+          </div>
+        </div>
+        <div class="asset-list-header-stat">
+          <div class="asset-list-header-stat-icon asset-list-header-stat-icon-success"><i class="fa fa-check-circle"></i></div>
+          <div class="asset-list-header-stat-content">
+            <span class="asset-list-header-stat-value">{{ activeCount }}</span>
+            <span class="asset-list-header-stat-label">Active</span>
+          </div>
+        </div>
+        <div class="asset-list-header-stat">
+          <div class="asset-list-header-stat-icon asset-list-header-stat-icon-info"><i class="fa fa-wrench"></i></div>
+          <div class="asset-list-header-stat-content">
+            <span class="asset-list-header-stat-value">{{ maintenanceCount }}</span>
+            <span class="asset-list-header-stat-label">In maintenance</span>
+          </div>
+        </div>
+      </div>
+      <div class="asset-list-header-actions">
+        <div ngbDropdown class="robot-header-menu">
+          <button type="button" class="btn btn-robot-outline btn-robot-icon" ngbDropdownToggle aria-label="More options">
+            <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+          </button>
+          <div ngbDropdownMenu class="dropdown-menu-end">
+            <button ngbDropdownItem type="button" (click)="exportRobots()">
+              <i class="fa fa-file-excel-o me-2" aria-hidden="true"></i> Export
+            </button>
+            <div class="dropdown-divider" role="separator"></div>
+            <button ngbDropdownItem type="button" (click)="refreshPage()">
+              <i class="fa fa-refresh me-2" aria-hidden="true"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-asset-list-primary" (click)="goToAddRobot()" title="Add Robot">
+          <i class="fa fa-plus"></i> Add Robot
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="asset-list-filter-card card">
+    <div class="card-body">
+      <div class="asset-list-filter-row">
+        <div class="asset-list-filter-search">
+          <div class="input-group">
+            <span class="input-group-text"><i class="fa fa-search"></i></span>
+            <input type="search" class="form-control asset-list-input" placeholder="Search by name, serial, ID..."
+              [(ngModel)]="searchText" (keyup.enter)="onSearch()" />
+          </div>
+        </div>
+        <div class="asset-list-filter-selects">
+          <ng-select class="asset-list-ng-select" placeholder="Status" [(ngModel)]="filterStatus"
+            (ngModelChange)="onSearch()" [clearable]="true">
+            <ng-option *ngFor="let o of statusOptions" [value]="o.value">{{ o.label }}</ng-option>
+          </ng-select>
+          <button type="button" class="btn btn-asset-list-apply" (click)="onSearch()">Apply</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="asset-list-card card">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table asset-list-table table-hover mb-0">
+          <caption class="d-none">Robots</caption>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Name</th>
+              <th scope="col">Serial</th>
+              <th scope="col">Status</th>
+              <th scope="col">Location</th>
+              <th scope="col">Last seen</th>
+              <th scope="col">Battery</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="paginatedRows.length === 0">
+              <td colspan="8" class="text-center asset-list-empty">No robots found.</td>
+            </tr>
+            <tr *ngFor="let row of paginatedRows; trackBy: trackByRobot" (dblclick)="goToDetail(row.assetId)"
+              class="asset-list-row">
+              <td><a href="javascript:void(0)" (click)="goToDetail(row.assetId)" class="asset-list-id-link">{{ row.assetId }}</a></td>
+              <td>{{ row.assetName }}</td>
+              <td>{{ row.serialNumber }}</td>
+              <td><span class="asset-list-badge" [ngClass]="getStatusClass(row)">{{ row.status || row.assetState || '—' }}</span></td>
+              <td>{{ row.currentLocation }}</td>
+              <td>{{ row.lastSeen | date:'short' }}</td>
+              <td>
+                <span *ngIf="row.batteryLevel != null">{{ row.batteryLevel }}%</span>
+                <span *ngIf="row.batteryLevel == null">—</span>
+              </td>
+              <td class="text-end asset-list-actions-cell">
+                <div class="asset-list-row-actions" role="group" aria-label="Row actions" (click)="$event.stopPropagation()">
+                  <button type="button" class="btn asset-list-btn-view" (click)="goToDetail(row.assetId)" title="View">View</button>
+                  <button type="button" class="btn asset-list-btn-edit" (click)="goToEdit(row.assetId)" title="Edit">Edit</button>
+                  <button type="button" class="btn asset-list-btn-delete" (click)="openDelete(row, deleteModal)" title="Delete">Delete</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="asset-list-card-footer card-footer d-flex justify-content-between align-items-center"
+        *ngIf="totalItems > pageSize">
+        <span class="asset-list-pagination-text">{{ paginationRangeText }}</span>
+        <div class="asset-list-pagination">
+          <button type="button" class="btn btn-asset-list-page" [disabled]="currentPage <= 1"
+            (click)="currentPage = currentPage - 1">Previous</button>
+          <span class="asset-list-page-info">{{ currentPage }} / {{ totalPages }}</span>
+          <button type="button" class="btn btn-asset-list-page" [disabled]="currentPage >= totalPages"
+            (click)="currentPage = currentPage + 1">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<ng-template #deleteModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title" id="modal-basic-title">Robots</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">Are you sure?</p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="deleteRow()" [disabled]="deleting">
+      <span *ngIf="deleting"><i class="fa fa-spinner fa-spin me-1"></i></span>
+      {{ 'CTO.C-127' | translate }}
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+      {{ 'CTO.C-126' | translate }}
+    </button>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>

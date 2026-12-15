@@ -1,0 +1,302 @@
+<section class="coi-page">
+  <header class="coi-header">
+    <div class="coi-header-inner">
+      <div class="coi-title-wrap">
+        <h1 class="coi-title">Conflict of Interest Declarations</h1>
+        <p class="coi-description mb-0">
+          Declare and manage conflicts of interest. Admins can review pending declarations.
+        </p>
+      </div>
+      <div class="coi-header-actions">
+        <div ngbDropdown class="coi-menu">
+          <button type="button" class="btn coi-btn-outline coi-btn-icon" ngbDropdownToggle aria-label="More options">
+            <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+          </button>
+          <div ngbDropdownMenu class="dropdown-menu-end">
+            <button ngbDropdownItem type="button" (click)="downloadExcel()">
+              <i class="fa fa-file-excel-o me-2" aria-hidden="true"></i> Export
+            </button>
+            <div class="dropdown-divider" role="separator"></div>
+            <button ngbDropdownItem type="button" (click)="refreshPage()">
+              <i class="fa fa-refresh me-2" aria-hidden="true"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <a [routerLink]="['/', langRoute, 'home', 'admin-overview']" class="btn coi-btn-outline">Back to Category</a>
+        <button type="button" class="btn coi-btn-primary" (click)="openNewDeclarationModal(newDeclarationModal)" *ngIf="!isAdminView || showDeclarationForm === false">
+          <i class="fa fa-plus me-1" aria-hidden="true"></i> New declaration
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="coi-filters-bar card">
+    <div class="card-body py-3">
+      <form [formGroup]="filterForm">
+        <div class="row g-3 align-items-center">
+          <div class="col-12 col-md-3">
+            <div class="coi-search-wrap">
+              <input type="text" class="form-control coi-input coi-search" placeholder="Search..." [(ngModel)]="searchText" [ngModelOptions]="{standalone: true}" (blur)="onSearchBlur()" />
+              <button
+                *ngIf="searchText"
+                type="button"
+                class="coi-search-clear"
+                aria-label="Clear search"
+                (click)="clearSearch()">
+                <i class="fa fa-times" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+          <div class="col-6 col-md-2">
+            <select class="form-select coi-input" formControlName="status">
+              <option value="">All status</option>
+              <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <select class="form-select coi-input" formControlName="declarationType">
+              <option value="">All types</option>
+              <option *ngFor="let type of declarationTypes" [value]="type">{{ type }}</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <select class="form-select coi-input" formControlName="entityType">
+              <option value="">All entities</option>
+              <option *ngFor="let type of entityTypes" [value]="type">{{ type }}</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-3 d-flex justify-content-md-end gap-2 coi-filter-actions">
+            <button type="button" class="btn coi-btn-outline coi-btn-apply" (click)="resetFilters()">
+              <i class="fa fa-undo me-1" aria-hidden="true"></i>
+              Reset
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="coi-card card">
+    <div class="coi-card-body">
+      <div class="table-responsive">
+        <table class="table coi-table">
+          <thead>
+            <tr>
+              <th>Declaration type</th>
+              <th>Entity type</th>
+              <th>Entity name</th>
+              <th>Relationship</th>
+              <th>Status</th>
+              <th>Declared date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let declaration of filteredDeclarations | paginate: { itemsPerPage: itemsPerPage, currentPage: p }" class="coi-table-row">
+              <td>{{ declaration.declarationType }}</td>
+              <td>{{ declaration.entityType }}</td>
+              <td>{{ declaration.entityName || declaration.entityId }}</td>
+              <td>{{ declaration.relationship }}</td>
+              <td>
+                <span class="coi-badge" [ngClass]="getStatusClass(declaration.status)">{{ declaration.status }}</span>
+              </td>
+              <td>{{ declaration.declaredDate | date:'short' }}</td>
+              <td>
+                <button type="button" class="btn coi-btn-view" (click)="openDeclarationDetail(declaration, declarationDetailModal)">View</button>
+                <button type="button" class="btn coi-btn-review" *ngIf="!isAdminView && declaration.status === 'PENDING'" (click)="openEditDeclarationModal(declaration, newDeclarationModal)">Edit</button>
+                <button type="button" class="btn coi-btn-outline" *ngIf="!isAdminView && declaration.status === 'PENDING'" (click)="openDeleteDeclarationModal(declaration, deleteDeclarationModal)">Delete</button>
+                <button type="button" class="btn coi-btn-review" *ngIf="isAdminView && declaration.status === 'PENDING'" (click)="openReviewForm(declaration, reviewModal)">Review</button>
+              </td>
+            </tr>
+            <tr *ngIf="filteredDeclarations.length === 0">
+              <td colspan="7" class="coi-empty">No declarations found</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="coi-pagination" *ngIf="filteredDeclarations.length > itemsPerPage">
+        <pagination-controls (pageChange)="p = $event"></pagination-controls>
+      </div>
+    </div>
+  </div>
+</section>
+
+<ng-template #newDeclarationModal let-modal>
+  <div class="coi-modal-content">
+    <div class="coi-modal-header">
+      <h5 class="coi-modal-title">{{ isEditMode ? 'Edit conflict of interest' : 'Declare conflict of interest' }}</h5>
+      <button type="button" class="coi-modal-close" (click)="cancelDeclaration(modal)" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+    </div>
+    <form [formGroup]="coiForm" (ngSubmit)="submitDeclaration()">
+      <div class="coi-modal-body">
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label for="modalDeclarationType" class="form-label">Declaration type <span class="text-danger">*</span></label>
+            <select
+              id="modalDeclarationType"
+              class="form-select coi-input"
+              formControlName="declarationType"
+              [class.coi-select-placeholder]="!coiForm.get('declarationType')?.value"
+            >
+              <option value="" disabled>Select declaration type</option>
+              <option *ngFor="let type of declarationTypes" [value]="type">{{ type }}</option>
+            </select>
+            <div *ngIf="getError('declarationType', 'Declaration type')" class="invalid-feedback d-block">{{ getError('declarationType', 'Declaration type') }}</div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="modalEntityType" class="form-label">Entity type <span class="text-danger">*</span></label>
+            <select
+              id="modalEntityType"
+              class="form-select coi-input"
+              formControlName="entityType"
+              [class.coi-select-placeholder]="!coiForm.get('entityType')?.value"
+            >
+              <option value="">Select entity type</option>
+              <option *ngFor="let type of entityTypes" [value]="type">{{ type }}</option>
+            </select>
+            <div *ngIf="getError('entityType', 'Entity type')" class="invalid-feedback d-block">{{ getError('entityType', 'Entity type') }}</div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="modalEntityId" class="form-label">Entity <span class="text-danger">*</span></label>
+            <select
+              id="modalEntityId"
+              class="form-select coi-input"
+              formControlName="entityId"
+              [disabled]="!coiForm.get('entityType')?.value"
+              [class.coi-select-placeholder]="!coiForm.get('entityId')?.value"
+            >
+              <option value="">Select entity</option>
+              <option *ngFor="let entity of availableEntities" [value]="entity.id || entity[getIdField()]">
+                {{ entity.name || entity.entityName || entity.assetName }}
+              </option>
+            </select>
+            <div *ngIf="getError('entityId', 'Entity')" class="invalid-feedback d-block">{{ getError('entityId', 'Entity') }}</div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="modalRelationship" class="form-label">Relationship <span class="text-danger">*</span></label>
+            <select
+              id="modalRelationship"
+              class="form-select coi-input"
+              formControlName="relationship"
+              [class.coi-select-placeholder]="!coiForm.get('relationship')?.value"
+            >
+              <option value="">Select relationship</option>
+              <option *ngFor="let rel of relationships" [value]="rel">{{ rel }}</option>
+            </select>
+            <div *ngIf="getError('relationship', 'Relationship')" class="invalid-feedback d-block">{{ getError('relationship', 'Relationship') }}</div>
+          </div>
+          <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label for="modalDescription" class="form-label mb-0">Description</label>
+              <span class="text-muted small">{{ (coiForm.get('description')?.value?.length || 0) }}/{{ descriptionMaxLength }}</span>
+            </div>
+            <textarea id="modalDescription" class="form-control coi-input" formControlName="description" rows="4"
+              placeholder="Optional description"
+              [attr.maxlength]="descriptionMaxLength"></textarea>
+            <div *ngIf="getError('description', 'Description')" class="invalid-feedback d-block">{{ getError('description', 'Description') }}</div>
+          </div>
+          <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label for="modalNotes" class="form-label mb-0">Additional notes</label>
+              <span class="text-muted small">{{ (coiForm.get('notes')?.value?.length || 0) }}/{{ notesMaxLength }}</span>
+            </div>
+            <textarea id="modalNotes" class="form-control coi-input" formControlName="notes" rows="2"
+              placeholder="Optional notes" [attr.maxlength]="notesMaxLength"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="coi-modal-footer">
+        <button type="button" class="btn coi-btn-outline" (click)="cancelDeclaration(modal)">Cancel</button>
+        <button type="submit" class="btn coi-btn-primary">{{ isEditMode ? 'Update declaration' : 'Submit declaration' }}</button>
+      </div>
+    </form>
+  </div>
+</ng-template>
+
+<ng-template #deleteDeclarationModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+      <h5 class="modal-title" id="coi-delete-modal-title">Conflict of Interest</h5>
+      <button type="button" class="curdlayout-modal-close" (click)="modal.dismiss()" aria-label="Close">
+        <span aria-hidden="true">&times;</span>
+      </button>
+    </div>
+    <div class="modal-body curdlayout-modal-body">
+      <p class="mb-0">Are you sure?</p>
+    </div>
+    <div class="modal-footer curdlayout-modal-footer">
+      <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="deleteDeclaration()" [disabled]="deleting">
+        {{ deleting ? '...' : 'Yes' }}
+      </button>
+      <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()" [disabled]="deleting">
+        No
+      </button>
+    </div>
+</ng-template>
+
+<ng-template #reviewModal let-modal>
+  <div class="coi-modal-content">
+  <div class="coi-modal-header">
+    <h5 class="coi-modal-title">Review conflict of interest</h5>
+    <button type="button" class="coi-modal-close" (click)="modal.dismiss()" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+  </div>
+  <div class="coi-modal-body">
+    <form [formGroup]="reviewForm" (ngSubmit)="reviewDeclaration(); modal.close()">
+      <div class="mb-3">
+        <label class="form-label">Status <span class="text-danger">*</span></label>
+        <select class="form-select coi-input" formControlName="status">
+          <option value="">Select status</option>
+          <option value="APPROVED">Approve</option>
+          <option value="REJECTED">Reject</option>
+          <option value="RESOLVED">Resolve</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Review comments <span class="text-danger">*</span></label>
+        <textarea class="form-control coi-input" formControlName="reviewComments" rows="4"></textarea>
+      </div>
+      <div class="coi-modal-footer">
+        <button type="button" class="btn coi-btn-outline" (click)="modal.dismiss()">Cancel</button>
+        <button type="submit" class="btn coi-btn-primary" [disabled]="reviewForm.invalid">Submit review</button>
+      </div>
+    </form>
+  </div>
+  </div>
+</ng-template>
+
+<ng-template #declarationDetailModal let-modal>
+  <div class="coi-modal-content">
+  <div class="coi-modal-header">
+    <h5 class="coi-modal-title">Declaration details</h5>
+    <button type="button" class="coi-modal-close" (click)="modal.dismiss()" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+  </div>
+  <div class="coi-modal-body coi-detail-modal-body" *ngIf="selectedDeclaration">
+    <dl class="row mb-0">
+      <dt class="col-sm-3">Declaration type</dt>
+      <dd class="col-sm-9">{{ selectedDeclaration.declarationType }}</dd>
+      <dt class="col-sm-3">Entity type</dt>
+      <dd class="col-sm-9">{{ selectedDeclaration.entityType }}</dd>
+      <dt class="col-sm-3">Entity name</dt>
+      <dd class="col-sm-9">{{ selectedDeclaration.entityName || selectedDeclaration.entityId }}</dd>
+      <dt class="col-sm-3">Relationship</dt>
+      <dd class="col-sm-9">{{ selectedDeclaration.relationship }}</dd>
+      <dt class="col-sm-3">Status</dt>
+      <dd class="col-sm-9"><span class="coi-badge" [ngClass]="getStatusClass(selectedDeclaration.status)">{{ selectedDeclaration.status }}</span></dd>
+      <dt class="col-sm-3">Description</dt>
+      <dd class="col-sm-9 view-description-value">{{ selectedDeclaration.description || '—' }}</dd>
+      <dt class="col-sm-3">Notes</dt>
+      <dd class="col-sm-9">{{ selectedDeclaration.notes || '-' }}</dd>
+      <dt class="col-sm-3">Declared date</dt>
+      <dd class="col-sm-9">{{ selectedDeclaration.declaredDate | date:'short' }}</dd>
+      <dt class="col-sm-3" *ngIf="selectedDeclaration.reviewedBy">Reviewed by</dt>
+      <dd class="col-sm-9" *ngIf="selectedDeclaration.reviewedBy">{{ selectedDeclaration.reviewedBy }}</dd>
+      <dt class="col-sm-3" *ngIf="selectedDeclaration.reviewComments">Review comments</dt>
+      <dd class="col-sm-9 view-description-value" *ngIf="selectedDeclaration.reviewComments">{{ selectedDeclaration.reviewComments }}</dd>
+    </dl>
+  </div>
+  <div class="coi-modal-footer">
+    <button type="button" class="btn coi-btn-outline" (click)="modal.close()">Close</button>
+  </div>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>

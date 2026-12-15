@@ -1,0 +1,106 @@
+<app-curdlayout [masterScreen]="masterScreen" [rowData]="rowData" [form]="disposalRecordForm" [new]="new.bind(this)"
+  [save]="save.bind(this)" [update]="update.bind(this)" [query]="query.bind(this)"
+  [setData]="setData.bind(this)" [view]="view.bind(this)">
+  <form name="disposalRecordForm" class="form-validation" [formGroup]="disposalRecordForm">
+    <div class="row">
+      <div class="col-sm-6">
+        <div class="form-group">
+          <label for="assetId">Asset ID <span class="text-danger">*</span></label>
+          <input autofocus type="text" placeholder="Enter Asset ID" class="form-control" id="assetId"
+            formControlName="assetId" maxlength="100">
+          <div *ngIf="disposalRecordForm.controls['assetId'].invalid && (disposalRecordForm.controls['assetId'].dirty || disposalRecordForm.controls['assetId'].touched)"
+            class="text-danger fs-12">
+            <div *ngIf="disposalRecordForm.controls['assetId']?.errors?.['required']">
+              Asset ID is required
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6">
+        <div class="form-group">
+          <label for="disposalMethodId">Disposal Method <span class="text-danger">*</span></label>
+          <select class="form-select" id="disposalMethodId" formControlName="disposalMethodId">
+            <option value="" [disabled]="true">Select Disposal Method</option>
+            <option *ngFor="let method of disposalMethods" [value]="method.disposalMethodId">{{method.methodName}}</option>
+          </select>
+          <div *ngIf="disposalRecordForm.controls['disposalMethodId'].invalid && (disposalRecordForm.controls['disposalMethodId'].dirty || disposalRecordForm.controls['disposalMethodId'].touched)"
+            class="text-danger fs-12">
+            <div *ngIf="disposalRecordForm.controls['disposalMethodId']?.errors?.['required']">
+              Disposal method is required
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-6">
+        <div class="form-group">
+          <label for="disposalDate">Disposal Date <span class="text-danger">*</span></label>
+          <input type="text" onkeydown="return /[0-9, Backspace, -]/i.test(event.key)"
+            placeholder="DD-MM-YYYY" class="form-control" id="disposalDate"
+            formControlName="disposalDate" #dp="bsDatepicker" bsDatepicker
+            [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }">
+          <div *ngIf="disposalRecordForm.controls['disposalDate'].invalid && (disposalRecordForm.controls['disposalDate'].dirty || disposalRecordForm.controls['disposalDate'].touched)"
+            class="text-danger fs-12">
+            <div *ngIf="disposalRecordForm.controls['disposalDate']?.errors?.['required']">
+              Disposal date is required
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6">
+        <div class="form-group">
+          <label for="disposalStatus">Status <span class="text-danger">*</span></label>
+          <select class="form-select" id="disposalStatus" formControlName="disposalStatus">
+            <option value="null" [disabled]="true">Select Status</option>
+            <option *ngFor="let status of disposalStatuses" [value]="status.value">{{status.label}}</option>
+          </select>
+          <div *ngIf="disposalRecordForm.controls['disposalStatus'].invalid && (disposalRecordForm.controls['disposalStatus'].dirty || disposalRecordForm.controls['disposalStatus'].touched)"
+            class="text-danger fs-12">
+            <div *ngIf="disposalRecordForm.controls['disposalStatus']?.errors?.['required']">
+              Status is required
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-6">
+        <div class="form-group">
+          <label for="estimatedValue">Estimated Value</label>
+          <input type="number" step="0.01" placeholder="Enter Estimated Value" class="form-control" id="estimatedValue"
+            formControlName="estimatedValue">
+        </div>
+      </div>
+      <div class="col-sm-6">
+        <div class="form-group">
+          <label for="recoveredValue">Recovered Value</label>
+          <input type="number" step="0.01" placeholder="Enter Recovered Value" class="form-control" id="recoveredValue"
+            formControlName="recoveredValue">
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="disposedTo">Disposed To</label>
+          <input type="text" placeholder="Enter Disposed To" class="form-control" id="disposedTo"
+            formControlName="disposedTo" maxlength="500">
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="notes">Notes</label>
+          <textarea class="form-control" id="notes" formControlName="notes" rows="3"
+            placeholder="Enter notes" maxlength="2000"></textarea>
+        </div>
+      </div>
+    </div>
+  </form>
+</app-curdlayout>

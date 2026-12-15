@@ -1,0 +1,85 @@
+<section class="content">
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Workflow Configuration</h3>
+        </div>
+        <div class="card-body">
+          <!-- Transition Rules -->
+          <h5>State Transition Rules</h5>
+          <form [formGroup]="transitionRuleForm" (ngSubmit)="saveTransitionRule()">
+            <div class="row">
+              <div class="col-md-3">
+                <div class="form-group">
+                  <label>From State</label>
+                  <select class="form-control" formControlName="fromStateId">
+                    <option value="">Any State</option>
+                    <option *ngFor="let state of assetStates" [value]="state.assetStateId">{{state.assetState}}</option>
+                  </select>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="form-group">
+                  <label>To State <span class="text-danger">*</span></label>
+                  <select class="form-control" formControlName="toStateId">
+                    <option value="">Select State</option>
+                    <option *ngFor="let state of assetStates" [value]="state.assetStateId">{{state.assetState}}</option>
+                  </select>
+                </div>
+              </div>
+              <div class="col-md-2">
+                <div class="form-group">
+                  <label>Requires Approval</label>
+                  <input type="checkbox" formControlName="requiresApproval" class="form-control">
+                </div>
+              </div>
+              <div class="col-md-2">
+                <div class="form-group">
+                  <label>Priority</label>
+                  <input type="number" formControlName="priority" class="form-control" value="1">
+                </div>
+              </div>
+              <div class="col-md-2">
+                <div class="form-group">
+                  <label>&nbsp;</label>
+                  <button type="submit" class="btn btn-primary btn-block">Add Rule</button>
+                </div>
+              </div>
+            </div>
+          </form>
+
+          <div class="table-responsive mt-3">
+            <table class="table table-bordered">
+              <thead>
+                <tr>
+                  <th>From State</th>
+                  <th>To State</th>
+                  <th>Requires Approval</th>
+                  <th>Priority</th>
+                  <th>Active</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let rule of transitionRules">
+                  <td>{{rule.fromStateId ? getStateName(rule.fromStateId) : 'Any'}}</td>
+                  <td>{{getStateName(rule.toStateId)}}</td>
+                  <td>{{rule.requiresApproval ? 'Yes' : 'No'}}</td>
+                  <td>{{rule.priority}}</td>
+                  <td>{{rule.isActive ? 'Yes' : 'No'}}</td>
+                  <td>
+                    <button class="btn btn-sm btn-danger" (click)="deleteTransitionRule(rule.transitionId)">Delete</button>
+                  </td>
+                </tr>
+                <tr *ngIf="transitionRules.length === 0">
+                  <td colspan="6" class="text-center">No transition rules configured</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,62 @@
+<app-curdlayout [masterScreen]="masterScreen" [rowData]="rowData" [form]="Manufacturerform" [new]="new.bind(this)"
+  [save]="save.bind(this)" [view]="view.bind(this)" [query]="queryHandler" [delete]="delete.bind(this)"
+  [update]="update.bind(this)" [setData]="setData.bind(this)" [uploadFile]="uploadFile.bind(this)" [useDropdownActions]="useDropdownActions" [showBackToCategory]="true"
+  [serverSide]="true"
+  [totalItems]="totalRecords"
+  (pageChanged)="onPageChange($event)"
+  (searchChanged)="onSearch($event)">
+  <form name="Manufacturerform" class="form-validation" [formGroup]="Manufacturerform">
+
+
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center">
+            <label for="makeName" class="mb-0">{{'MANUFACTURER.M-100'|translate}} <span class="text-danger">*</span></label>
+            <span class="text-muted fs-12">{{ (Manufacturerform.get('makeName')?.value?.length ?? 0) }}/{{ makeNameMaxLength }}</span>
+          </div>
+          <input type="text" [attr.maxlength]="makeNameMaxLength" class="form-control" id="makeName"
+            placeholder="{{'MANUFACTURER.M-101'|translate}}" formControlName="makeName">
+          <div *ngIf="getError('makeName', 'Manufacturer name')" class="text-danger fs-12">
+            {{ getError('makeName', 'Manufacturer name') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="country">{{'Country'}} <span class="text-danger">*</span></label>
+          <select class="form-select" id="country" formControlName="country">
+            <option value="null" [disabled]="true">{{'CMO.C-137'|translate}}</option>
+            <option *ngFor="let country of Countries" value={{country.countryCode}}>{{country.countryName}}</option>
+          </select>
+          <div *ngIf="getError('country', 'Country')" class="text-danger fs-12">
+            {{ getError('country', 'Country') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="status">{{'Status'}} <span class="text-danger">*</span></label>
+          <select class="form-select" id="status" formControlName="status">
+            <option value="null" [disabled]="true">{{'CMO.C-137'|translate}}</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+          <div *ngIf="getError('status', 'Status')" class="text-danger fs-12">
+            {{ getError('status', 'Status') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+
+  </form>
+</app-curdlayout>

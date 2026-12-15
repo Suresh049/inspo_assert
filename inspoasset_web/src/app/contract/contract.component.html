@@ -1,0 +1,234 @@
+<section class="contract-page">
+  <header class="contract-header">
+    <div class="contract-header-inner">
+      <div class="contract-title-wrap">
+        <h1 class="contract-title">Contracts</h1>
+        <p class="contract-description mb-0">Manage contracts and licenses</p>
+      </div>
+      <div class="contract-header-actions">
+        <div ngbDropdown class="contract-menu">
+          <button type="button" class="btn btn-contract-outline btn-contract-icon" ngbDropdownToggle aria-label="More options">
+            <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+          </button>
+          <div ngbDropdownMenu class="dropdown-menu-end">
+            <button ngbDropdownItem type="button" (click)="exportContracts()">
+              <i class="fa fa-file-excel-o me-2" aria-hidden="true"></i> Export
+            </button>
+            <div class="dropdown-divider" role="separator"></div>
+            <button ngbDropdownItem type="button" (click)="refreshPage()">
+              <i class="fa fa-refresh me-2" aria-hidden="true"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-contract-primary" (click)="openNew()">New contract</button>
+      </div>
+    </div>
+  </header>
+<div class="card mb-3">
+  <div class="card-body">
+
+    <div class="input-group">
+      <span class="input-group-text"><i class="fa fa-search"></i></span>
+      <input type="search" class="form-control"
+        placeholder="Search by company, policy no, type, status..."
+        [(ngModel)]="searchText"
+        (input)="onSearch()" />
+
+</div>
+
+<notifier-container></notifier-container>
+  </div>
+</div>
+  <div class="contract-card card">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table contract-table table-hover mb-0">
+          <caption class="d-none">Contracts</caption>
+          <thead>
+            <tr>
+              <th scope="col">Id</th>
+              <th scope="col">Contract</th>
+              <th scope="col">Type</th>
+              <th scope="col">Vendor</th>
+
+              <th scope="col">Effective date</th>
+              <th scope="col">Expiry date</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of rowData; trackBy: trackByContract">
+              <td>{{ row.id }}</td>
+              <td>{{ row.name }}</td>
+              <td>{{ getTypeLabel(row.type) }}</td>
+              <td>{{ getVendorName(row.vendor) }}</td>
+              <td>{{ row.fromDate | date:'shortDate' }}</td>
+              <td>{{ row.toDate | date:'shortDate' }}</td>
+              <td><span class="contract-badge" [ngClass]="getStatusClass(row.status)">{{ row.status }}</span></td>
+
+
+              <td class="text-end">
+                <div class="contract-actions btn-group btn-group-sm">
+                  <button type="button" class="btn btn-contract-view" (click)="view(row)" title="View">View</button>
+                  <button type="button" class="btn btn-contract-edit" (click)="openEdit(row)" title="Edit">Edit</button>
+                  <button type="button" class="btn btn-contract-delete" (click)="openDelete(row, deleteModal)" title="Delete">Delete</button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="rowData.length === 0">
+              <td colspan="9" class="text-center contract-empty">No contracts found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="card-footer d-flex justify-content-between align-items-center"
+    *ngIf="totalItems > pageSize">
+    <span>{{ paginationRangeText }}</span>
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="btn btn-sm btn-outline-secondary"
+        [disabled]="currentPage <= 1"
+        (click)="changePage(currentPage - 1)">Previous</button>
+      <span>{{ currentPage }} / {{ totalPages }}</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary"
+        [disabled]="currentPage >= totalPages"
+        (click)="changePage(currentPage + 1)">Next</button>
+    </div>
+  </div>
+</section>
+
+<!-- Modal: Add / Edit contract -->
+<div id="contractModal" class="modal contract-modal fade" [class.show]="showModal" [class.hide]="!showModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
+    <div class="modal-content contract-modal-content">
+      <div class="modal-header contract-modal-header">
+        <h4 class="modal-title">{{ editMode ? 'Edit contract' : 'New contract' }}</h4>
+        <button type="button" class="btn contract-modal-close" aria-label="Close" (click)="closeModal()">&times;</button>
+      </div>
+      <form [formGroup]="contractForm" (ngSubmit)="submitForm()">
+        <div class="modal-body model-scroll">
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label for="name" class="form-label">Contract name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control contract-input" id="name" placeholder="Contract name" formControlName="name">
+              <div *ngIf="formValidAndTouched('name')" class="invalid-feedback d-block">Required</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="type" class="form-label">Contract type <span class="text-danger">*</span></label>
+              <ng-select id="type" placeholder="Select Contract Type" formControlName="type" class="contract-ng-select">
+                <ng-option *ngFor="let ct of contracttype" [value]="ct.contractTypeId">{{ ct.contractTypeName }}</ng-option>
+              </ng-select>
+              <div *ngIf="formValidAndTouched('type')" class="invalid-feedback d-block">Required</div>
+            </div>
+            <div class="col-12">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="description" class="form-label mb-0">Description <span class="text-danger">*</span></label>
+                <span class="text-muted fs-12">{{ (contractForm.get('description')?.value?.length ?? 0) }}/{{ descriptionMaxLength }}</span>
+              </div>
+              <textarea class="form-control contract-input" id="description" placeholder="Description"
+                formControlName="description" rows="3" [attr.maxlength]="descriptionMaxLength"></textarea>
+              <div *ngIf="getFieldError('description', 'Description')" class="invalid-feedback d-block">{{ getFieldError('description', 'Description') }}</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="cost" class="form-label">Cost <span class="text-danger">*</span></label>
+              <input type="number" step="0.01" min="0" class="form-control contract-input" id="cost" placeholder="0.00" formControlName="cost">
+              <div *ngIf="formValidAndTouched('cost')" class="invalid-feedback d-block">Required / valid number</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="currency" class="form-label">Currency</label>
+              <select class="form-select contract-input" id="currency" formControlName="currency">
+                <option *ngFor="let c of currencyOptions" [value]="c">{{ c }}</option>
+              </select>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
+              <select class="form-select contract-input" id="status" formControlName="status">
+                <option *ngFor="let s of contractStatuses" [value]="s">{{ s }}</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label for="vendor" class="form-label">Vendor <span class="text-danger">*</span></label>
+              <ng-select id="vendor" placeholder="Select Vendor" formControlName="vendor" class="contract-ng-select">
+                <ng-option *ngFor="let vendor of vendors" [value]="vendor.vendorId">{{ vendor.name }}</ng-option>
+              </ng-select>
+              <div *ngIf="formValidAndTouched('vendor')" class="invalid-feedback d-block">Required</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="fromDate" class="form-label">Effective date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control contract-input" id="fromDate" formControlName="fromDate">
+              <div *ngIf="formValidAndTouched('fromDate')" class="invalid-feedback d-block">Required</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="toDate" class="form-label">Expiry date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control contract-input" id="toDate" formControlName="toDate"
+                [attr.min]="minExpiryDate || null">
+              <div *ngIf="formValidAndTouched('toDate')" class="invalid-feedback d-block">Required</div>
+              <div *ngIf="getFormError('expiryNotAfterEffective')" class="invalid-feedback d-block">
+                {{ getFormError('expiryNotAfterEffective') }}
+              </div>
+            </div>
+            <div class="col-12 col-md-4 d-flex align-items-end">
+              <div class="col-12">
+                <label for="renewalReminderDays" class="form-label">Renewal Reminder (Days)</label>
+                <input
+                  type="number"
+                  min="1"
+                  [attr.max]="maxRenewalReminderDays ?? 365"
+                  class="form-control"
+                  [class.is-invalid]="getFieldError('renewalReminderDays', 'Renewal reminder')"
+                  id="renewalReminderDays"
+                  [placeholder]="maxRenewalReminderDays != null ? ('' + maxRenewalReminderDays) : '30'"
+                  formControlName="renewalReminderDays"
+                />
+                <div *ngIf="maxRenewalReminderDays != null" class="form-text">
+                  Allowed: 1–{{ maxRenewalReminderDays }} (days between effective and expiry)
+                </div>
+                <div *ngIf="getFieldError('renewalReminderDays', 'Renewal reminder')" class="invalid-feedback d-block">
+                  {{ getFieldError('renewalReminderDays', 'Renewal reminder') }}
+                </div>
+              </div>
+            </div>
+            <!-- <div class="col-12">
+              <label for="assets" class="form-label">Associated assets <span class="text-danger">*</span></label>
+              <ng-select id="assets" [multiple]="true" placeholder="Select assets" formControlName="assets" class="contract-ng-select">
+                <ng-option *ngFor="let asset of assets" [value]="asset.assetId">{{ asset.assetName }}</ng-option>
+              </ng-select>
+              <div *ngIf="formValidAndTouched('assets')" class="invalid-feedback d-block">At least one asset required</div>
+            </div> -->
+            <div class="col-12">
+              <label for="notes" class="form-label">Notes</label>
+              <textarea class="form-control contract-input" id="notes" rows="2" placeholder="Optional notes" formControlName="notes"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer contract-modal-footer">
+          <button type="button" class="btn btn-contract-cancel" (click)="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-contract-submit">{{ editMode ? 'Update' : 'Create' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirmation (same pattern as attribute-definitions / spare) -->
+<ng-template #deleteModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title" id="modal-basic-title">Contracts</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">Are you sure?</p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="deleteRow()">
+      {{ 'CTO.C-127' | translate }}
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+      {{ 'CTO.C-126' | translate }}
+    </button>
+  </div>
+</ng-template>

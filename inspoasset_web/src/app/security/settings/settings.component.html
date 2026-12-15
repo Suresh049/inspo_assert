@@ -1,0 +1,109 @@
+<!-- <p>settings works!</p> -->
+<section class="content">
+  <div class="row">
+    <div class="col-12 col-lg-12 col-xl-12">
+      <div class="nav-tabs-custom">
+        <!-- Navigation Tabs -->
+        <ul class="nav nav-tabs" role="tablist">
+          <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'general'" (click)="setActiveTab('general')" href="javascript:void(0)">
+              <em class="ti-settings me-2"></em>General Settings
+            </a>
+          </li>
+    
+          <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'emailtemplate'" (click)="setActiveTab('emailtemplate')" href="javascript:void(0)">
+              <em class="ti-email me-2"></em>Email Template
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'changepassword'" (click)="setActiveTab('changepassword')" href="javascript:void(0)">
+              <em class="ti-lock me-2"></em>Change Password
+            </a>
+          </li>
+        </ul>
+
+        <!-- Tab Content -->
+        <div class="tab-content">
+          <!-- General Settings Tab -->
+          <div class="tab-pane" [class.active]="activeTab === 'general'" *ngIf="activeTab === 'general'">
+            <div class="row mt-3">
+              <div class="col-sm-7">
+                <form action="" [formGroup]="userPreferenceForm" (ngSubmit)="onSubmit()">
+                  <div class="col-sm-6">
+                    <div class="form-group">
+                      <label for="model"> Language </label>
+                      <ng-select placeholder="Language" id="langugae" formControlName="language">
+                        <ng-option value="null" disabled="true"> Select </ng-option>
+                        <ng-option value="en">English</ng-option>
+                        <ng-option value="th">Thai</ng-option>
+                        <ng-option value="hi">Hindi</ng-option>
+                        <ng-option value="ar">Arabic</ng-option>
+                      </ng-select>
+                    </div>
+                  </div>
+                  <div class="col-sm-6">
+                    <div class="form-group">
+                      <label for="manufacturer" > TimeZone </label>
+                      <ng-select placeholder="Select" id="timeZone"  placeholder="timeZone" formControlName="timeZone">
+                        <ng-option value="null" disabled="true"> Select </ng-option>
+                        <ng-option  *ngFor="let zone of timeZones" value="{{zone.timeZoneCode}}"> {{zone.timeZoneCode}} </ng-option>
+                      </ng-select>
+                    </div>
+                  </div>
+                  <div class="col-sm-6">
+                    <div class="form-group">
+                      <label for="vendor" > Date Format </label>
+                      <ng-select placeholder="Date Formate" id="dateFormat" formControlName="dateFormat">
+                        <ng-option value="null" disabled="true">Select </ng-option>
+                        <ng-option value="dd/MM/YYYY HH:mm a"> 02/12/2023 21:47 PM </ng-option>
+                        <ng-option value="MM/dd/YYYY HH:mm a"> 12/02/2023 21:47 PM </ng-option>
+                        <ng-option value="d MMM , YYYY HH:mm a"> 12 Dec , 2023 21:47 PM </ng-option>
+                        <ng-option value="MMM dd , YYYY HH:mm a"> Dec 12 , 2023 21:47 PM </ng-option>
+                      </ng-select>
+                    </div>
+                  </div>
+                  <div class="col-sm-12">
+                    <button class="btn btn-primary px-4 validate" type="submit">Update Settings</button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="col-sm-5">
+                <div class="row">
+                  <div class="col-sm-6">
+                    {{userOptions?.date}}
+                  </div>
+                  <div class="col-sm-6">
+                    {{userOptions?.format}}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Notifications Tab -->
+          <div class="tab-pane" [class.active]="activeTab === 'notifications'" *ngIf="activeTab === 'notifications'">
+            <div class="mt-3">
+              <app-notification></app-notification>
+            </div>
+          </div>
+
+          <!-- Email Template Tab -->
+          <div class="tab-pane" [class.active]="activeTab === 'emailtemplate'" *ngIf="activeTab === 'emailtemplate'">
+            <div class="mt-3">
+              <app-email-template></app-email-template>
+            </div>
+          </div>
+
+          <!-- Change Password Tab -->
+          <div class="tab-pane" [class.active]="activeTab === 'changepassword'" *ngIf="activeTab === 'changepassword'">
+            <div class="mt-3">
+              <app-changepwd></app-changepwd>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

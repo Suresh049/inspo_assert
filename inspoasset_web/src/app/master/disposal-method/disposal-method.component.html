@@ -1,0 +1,136 @@
+<app-curdlayout [masterScreen]="masterScreen" [rowData]="rowData" [form]="disposalMethodForm" [new]="new.bind(this)"
+  [save]="save.bind(this)" [update]="update.bind(this)" [delete]="delete.bind(this)" [query]="queryHandler"
+  [setData]="setData.bind(this)" [view]="view.bind(this)" [useDropdownActions]="useDropdownActions" [uploadFile]="uploadFile.bind(this)" [showBackToCategory]="true"
+   [serverSide]="true"
+  [totalItems]="totalRecords"
+  (pageChanged)="onPageChange($event)"
+  (searchChanged)="onSearch($event)">
+  <!-- View mode: label on left, value on right (no inputs) -->
+  <div *ngIf="isViewMode() && viewRow" class="disposal-method-view">
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Method ID</div>
+      <div class="col-sm-8">{{ viewRow.methodCode }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Method Name</div>
+      <div class="col-sm-8">{{ viewRow.methodName }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Description</div>
+      <div class="col-sm-8 view-description-value">{{ viewRow.description || '—' }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Active</div>
+      <div class="col-sm-8">{{ boolLabel(viewRow.isActive) }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Requires Approval</div>
+      <div class="col-sm-8">{{ boolLabel(viewRow.requiresApproval) }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Requires Certification</div>
+      <div class="col-sm-8">{{ boolLabel(viewRow.requiresCertification) }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Allowed Legal Statuses</div>
+      <div class="col-sm-8">{{ getLegalStatusLabels() }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Status</div>
+      <div class="col-sm-8">{{ viewRow.status === 'ACTIVE' ? 'Active' : (viewRow.status === 'INACTIVE' ? 'Inactive' : viewRow.status) }}</div>
+    </div>
+  </div>
+  <form *ngIf="!isViewMode()" name="disposalMethodForm" class="form-validation" [formGroup]="disposalMethodForm">
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center">
+            <label for="methodName" class="mb-0">Method Name <span class="text-danger">*</span></label>
+            <span class="text-muted fs-12">{{ (disposalMethodForm.get('methodName')?.value?.length ?? 0) }}/{{ methodNameMaxLength }}</span>
+          </div>
+          <input autofocus type="text" [attr.maxlength]="methodNameMaxLength" class="form-control" id="methodName"
+            placeholder="Enter Method Name" formControlName="methodName">
+          <div *ngIf="getError('methodName', 'Method name')" class="text-danger fs-12">
+            {{ getError('methodName', 'Method name') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center">
+            <label for="description" class="mb-0">Description</label>
+            <span class="text-muted fs-12">{{ (disposalMethodForm.get('description')?.value?.length ?? 0) }}/{{ descriptionMaxLength }}</span>
+          </div>
+          <textarea [attr.maxlength]="descriptionMaxLength" rows="2" class="form-control description-textarea"
+            id="description" formControlName="description" placeholder="Enter description"></textarea>
+          <div *ngIf="getError('description', 'Description')" class="text-danger fs-12">
+            {{ getError('description', 'Description') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-4">
+        <div class="form-group">
+          <label>
+            <input type="checkbox" formControlName="isActive" id="isActive">
+            Active
+          </label>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <div class="form-group">
+          <label>
+            <input type="checkbox" formControlName="requiresApproval" id="requiresApproval">
+            Approval
+          </label>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <div class="form-group">
+          <label>
+            <input type="checkbox" formControlName="requiresCertification" id="requiresCertification">
+            Certification
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label>Allowed Legal Statuses</label>
+          <div class="form-control" style="min-height: 100px; padding: 10px;">
+            <div *ngFor="let status of legalStatusOptions" class="form-check">
+              <input class="form-check-input" type="checkbox" [checked]="isLegalStatusSelected(status.value)"
+                (change)="toggleLegalStatus(status.value)" [id]="'status-' + status.value">
+              <label class="form-check-label" [for]="'status-' + status.value">
+                {{status.label}}
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="status">Status <span class="text-danger">*</span></label>
+          <select class="form-select" id="status" formControlName="status">
+            <option value="null" [disabled]="true">Select Status</option>
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+          </select>
+          <div *ngIf="getError('status', 'Status')" class="text-danger fs-12">
+            {{ getError('status', 'Status') }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</app-curdlayout>

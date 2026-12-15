@@ -1,0 +1,237 @@
+<section class="qcc-page">
+
+  <!-- ── Header ─────────────────────────────────────────────── -->
+  <header class="qcc-header">
+    <div class="qcc-header-inner">
+
+      <div class="qcc-title-wrap">
+        <h1 class="qcc-title">QC Config</h1>
+        <p class="qcc-description mb-0">
+          Warehouse mapping for cleared, scrapped, quarantine and quality stock
+        </p>
+      </div>
+
+      <div class="qcc-header-actions">
+
+        <!-- Load Warehouse from SAP -->
+        <button
+          type="button"
+          class="btn btn-qcc-add"
+          (click)="fetchWarehousesFromSap()"
+          [disabled]="warehouseLoading"
+          title="Fetch warehouses from SAP">
+          <span *ngIf="warehouseLoading">
+            <i class="fa fa-spinner fa-spin me-1"></i> Loading...
+          </span>
+          <span *ngIf="!warehouseLoading">
+            <i class="fa fa-refresh me-1"></i> Load Warehouse
+          </span>
+        </button>
+
+        <!-- Add button — hidden when a config already exists -->
+        <button
+          *ngIf="!hasExistingConfig"
+          type="button"
+          class="btn btn-qcc-add"
+          (click)="openAddModal()">
+          <i class="fa fa-plus me-1"></i> Add
+        </button>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Table ──────────────────────────────────────────────── -->
+  <div class="qcc-card card">
+    <div class="card-body p-0">
+      <div class="qcc-table-wrap">
+        <table class="table qcc-table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Cleared Warehouse</th>
+              <th>Scrapped Warehouse</th>
+              <th>Quarantine Warehouse</th>
+              <th>Quality Warehouse</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+
+            <tr *ngFor="let row of configs; let i = index">
+
+              <td>{{ i + 1 }}</td>
+
+              <td>
+                <span class="qcc-badge qcc-badge-cleared">
+                  {{ row.clearedWarehouse }}
+                </span>
+                <small class="d-block text-muted">
+                  {{ warehouseLabel(row.clearedWarehouse) }}
+                </small>
+              </td>
+
+              <td>
+                <span class="qcc-badge qcc-badge-scrapped">
+                  {{ row.scrappedWarehouse }}
+                </span>
+                <small class="d-block text-muted">
+                  {{ warehouseLabel(row.scrappedWarehouse) }}
+                </small>
+              </td>
+
+              <td>
+                <span class="qcc-badge qcc-badge-quarantine">
+                  {{ row.quarantineWarehouse }}
+                </span>
+                <small class="d-block text-muted">
+                  {{ warehouseLabel(row.quarantineWarehouse) }}
+                </small>
+              </td>
+
+              <td>
+                <span class="qcc-badge qcc-badge-quality">
+                  {{ row.qualityWarehouse }}
+                </span>
+                <small class="d-block text-muted">
+                  {{ warehouseLabel(row.qualityWarehouse) }}
+                </small>
+              </td>
+
+              <td class="text-end">
+                <div class="d-flex justify-content-end gap-2">
+                  <button
+                    type="button"
+                    class="btn btn-qcc-add"
+                    (click)="openEditModal(row)"
+                    title="Edit">
+                    <i class="fa fa-pencil"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn qcc-btn-delete"
+                    (click)="deleteConfig(row)"
+                    title="Delete">
+                    <i class="fa fa-trash-o"></i>
+                  </button>
+                </div>
+              </td>
+
+            </tr>
+
+            <tr *ngIf="configs.length === 0">
+              <td colspan="6" class="text-center text-muted py-4">
+                <i class="fa fa-info-circle me-1"></i>
+                No QC configuration available. Click <strong>Add</strong> to create one.
+              </td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- Modal: Add / Edit QC Config                                -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div id="qcConfigModal" class="modal qcc-modal fade hide" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content qcc-modal-content">
+
+      <!-- Header -->
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fa fa-cog me-2 text-muted"></i>
+          {{ editMode ? 'Edit QC Configuration' : 'Add QC Configuration' }}
+        </h5>
+        <button type="button" class="btn-close" (click)="closeModal()"></button>
+      </div>
+
+      <!-- Body -->
+      <form class="modal-body" (ngSubmit)="submitForm()" novalidate>
+        <div class="row g-3">
+
+          <!-- Cleared Warehouse -->
+          <div class="col-12">
+            <label class="form-label small fw-500">
+              Cleared Warehouse <span class="text-danger">*</span>
+            </label>
+            <select class="form-select"
+              [(ngModel)]="clearedWarehouse"
+              name="clearedWarehouse">
+              <option value="">Select Cleared Warehouse</option>
+              <option *ngFor="let w of warehouseOptions" [value]="w.warehouseCode">
+                {{ w.warehouseCode }} - {{ w.warehouseName }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Scrapped Warehouse -->
+          <div class="col-12">
+            <label class="form-label small fw-500">
+              Scrapped Warehouse <span class="text-danger">*</span>
+            </label>
+            <select class="form-select"
+              [(ngModel)]="scrappedWarehouse"
+              name="scrappedWarehouse">
+              <option value="">Select Scrapped Warehouse</option>
+              <option *ngFor="let w of warehouseOptions" [value]="w.warehouseCode">
+                {{ w.warehouseCode }} - {{ w.warehouseName }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Quarantine Warehouse -->
+          <div class="col-12">
+            <label class="form-label small fw-500">
+              Quarantine Warehouse <span class="text-danger">*</span>
+            </label>
+            <select class="form-select"
+              [(ngModel)]="quarantineWarehouse"
+              name="quarantineWarehouse">
+              <option value="">Select Quarantine Warehouse</option>
+              <option *ngFor="let w of warehouseOptions" [value]="w.warehouseCode">
+                {{ w.warehouseCode }} - {{ w.warehouseName }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Quality Warehouse -->
+          <div class="col-12">
+            <label class="form-label small fw-500">
+              Quality Warehouse <span class="text-danger">*</span>
+            </label>
+            <select class="form-select"
+              [(ngModel)]="qualityWarehouse"
+              name="qualityWarehouse">
+              <option value="">Select Quality Warehouse</option>
+              <option *ngFor="let w of warehouseOptions" [value]="w.warehouseCode">
+                {{ w.warehouseCode }} - {{ w.warehouseName }}
+              </option>
+            </select>
+          </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="modal-footer px-0 pb-0 mt-3">
+          <button type="button" class="btn btn-secondary" (click)="closeModal()">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="!canSave">
+            <i class="fa fa-save me-1"></i>
+            {{ editMode ? 'Update' : 'Save' }}
+          </button>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+</div>
+
+<notifier-container></notifier-container>

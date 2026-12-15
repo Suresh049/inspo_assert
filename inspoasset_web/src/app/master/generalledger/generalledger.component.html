@@ -1,0 +1,48 @@
+<app-curdlayout [masterScreen]="masterScreen" [rowData]="rowData" [form]="generalledgerform" [new]="new.bind(this)" [save]="saveHandler" [view]="view.bind(this)"
+  [query]="queryHandler" [delete]="delete.bind(this)" [update]="updateHandler" [setData]="setData.bind(this)" [uploadFile]="uploadFile" [class]="this" [useDropdownActions]="useDropdownActions" [showBackToCategory]="true"
+  [serverSide]="true"
+  [totalItems]="totalRecords"
+  (pageChanged)="onPageChange($event)"
+  (searchChanged)="onSearch($event)">
+  <!-- View mode: label on left, value on right (no inputs) -->
+  <div *ngIf="isViewMode() && viewRow" class="generalledger-view">
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">GL Account Name</div>
+      <div class="col-sm-8">{{ viewRow.glName }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Description</div>
+      <div class="col-sm-8 view-description-value">{{ viewRow.description || '—' }}</div>
+    </div>
+  </div>
+  <form *ngIf="!isViewMode()" name="generalledgerform" class="form-validation" [formGroup]="generalledgerform">
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label for="glName" class="mb-0">GL Account Name <span class="text-danger">*</span></label>
+            <span class="text-muted fs-12">{{ (generalledgerform.get('glName')?.value?.length || 0) }}/{{ glNameMaxLength }}</span>
+          </div>
+          <input type="text" class="form-control" id="glName" placeholder="Enter general ledger account name"
+            formControlName="glName" [attr.maxlength]="glNameMaxLength">
+          <div *ngIf="getError('glName', 'GL Account Name')" class="text-danger fs-12 mt-1">{{ getError('glName', 'GL Account Name') }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label for="description" class="mb-0">Description</label>
+            <span class="text-muted fs-12">{{ (generalledgerform.get('description')?.value?.length || 0) }}/{{ descriptionMaxLength }}</span>
+          </div>
+          <textarea class="form-control description-textarea" id="description" rows="2"
+            placeholder="Enter description" formControlName="description"
+            [attr.maxlength]="descriptionMaxLength"></textarea>
+          <div *ngIf="getError('description', 'Description')" class="text-danger fs-12 mt-1">{{ getError('description', 'Description') }}</div>
+        </div>
+      </div>
+    </div>
+  </form>
+</app-curdlayout>

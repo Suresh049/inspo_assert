@@ -1,0 +1,113 @@
+<app-curdlayout [masterScreen]="masterScreen" [rowData]="rowData" [form]="vendorform" [new]="new.bind(this)" [save]="save.bind(this)" [view]="view.bind(this)"
+  [query]="queryHandler" [delete]="delete.bind(this)" [update]="update.bind(this)" [setData]="setData.bind(this)" [uploadFile]="uploadFile.bind(this)" [useDropdownActions]="useDropdownActions" [showBackToCategory]="true"
+   [serverSide]="true"
+  [totalItems]="totalRecords"
+  (pageChanged)="onPageChange($event)"
+  (searchChanged)="onSearch($event)">
+  <!-- View mode: label on left, value on right (no inputs) -->
+  <div *ngIf="isViewMode() && viewRow" class="vendor-view">
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Name</div>
+      <div class="col-sm-8">{{ viewRow.name }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Contact person</div>
+      <div class="col-sm-8">{{ viewRow.contactPerson }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Email</div>
+      <div class="col-sm-8">{{ viewRow.emailId }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Contact number</div>
+      <div class="col-sm-8">{{ viewRow.contactNo }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Currency</div>
+      <div class="col-sm-8">{{ viewRow.currency }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Description</div>
+      <div class="col-sm-8 view-description-value">{{ viewRow.description || '—' }}</div>
+    </div>
+  </div>
+  <form *ngIf="!isViewMode()" name="modelform" class="form-validation" [formGroup]="vendorform">
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center">
+            <label for="name" class="mb-0">Name <span class="text-danger">*</span></label>
+            <span class="text-muted fs-12">{{ (vendorform.get('name')?.value?.length ?? 0) }}/{{ nameMaxLength }}</span>
+          </div>
+          <input type="text" [attr.maxlength]="nameMaxLength" class="form-control" id="name" placeholder="Enter Name"
+            formControlName="name">
+          <div *ngIf="getError('name', 'Name')" class="text-danger fs-12">{{ getError('name', 'Name') }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center">
+            <label for="contactPerson" class="mb-0">Contact person <span class="text-danger">*</span></label>
+            <span class="text-muted fs-12">{{ (vendorform.get('contactPerson')?.value?.length ?? 0) }}/{{ nameMaxLength }}</span>
+          </div>
+          <input type="text" [attr.maxlength]="nameMaxLength" class="form-control" id="contactPerson"
+            placeholder="Enter contact Person" formControlName="contactPerson">
+          <div *ngIf="getError('contactPerson', 'Contact person')" class="text-danger fs-12">{{ getError('contactPerson', 'Contact person') }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="emailId">Email <span class="text-danger">*</span></label>
+          <input type="email" class="form-control" id="emailId" placeholder="Enter email" formControlName="emailId">
+          <div *ngIf="getError('emailId', 'Email')" class="text-danger fs-12">{{ getError('emailId', 'Email') }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center">
+            <label for="contactNo" class="mb-0">Contact number <span class="text-danger">*</span></label>
+            <span class="text-muted fs-12">{{ (vendorform.get('contactNo')?.value?.length ?? 0) }}/{{ contactNoMaxLength }}</span>
+          </div>
+          <input type="text" [attr.maxlength]="contactNoMaxLength" class="form-control" id="contactNo" placeholder="Enter contact no" formControlName="contactNo">
+          <div *ngIf="getError('contactNo', 'Contact number')" class="text-danger fs-12">{{ getError('contactNo', 'Contact number') }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="currency">Currency <span class="text-danger">*</span></label>
+          <ng-select  id="currency" formControlName="currency" placeholder="Select currency">
+            <ng-option [ngValue]="''" disabled selected hidden>Select currency</ng-option>
+            <ng-option *ngFor="let currency of currencyOptions" [value]="currency">{{ currency }}</ng-option>
+          </ng-select>
+          <div *ngIf="getError('currency', 'Currency')" class="text-danger fs-12">{{ getError('currency', 'Currency') }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center">
+            <label for="description" class="mb-0">Description</label>
+            <span class="text-muted fs-12">{{ (vendorform.get('description')?.value?.length ?? 0) }}/{{ descriptionMaxLength }}</span>
+          </div>
+          <textarea [attr.maxlength]="descriptionMaxLength" rows="2" class="form-control description-textarea" id="description"
+            formControlName="description" placeholder="Enter description"></textarea>
+          <div *ngIf="getError('description', 'Description')" class="text-danger fs-12">{{ getError('description', 'Description') }}</div>
+        </div>
+      </div>
+    </div>
+  </form>
+</app-curdlayout>

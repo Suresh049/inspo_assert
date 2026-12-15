@@ -1,0 +1,142 @@
+<!--
+  KEY FIXES vs the original:
+  ─────────────────────────────────────────────────────────────────────────────
+  1. [query]="queryHandler"    – was [query]="query" which loses `this` context
+  2. [delete]="deleteHandler"  – was [delete]="delete" which loses `this` context
+  3. [new]="newHandler"        – was [new]="new.bind(this)" (bind works but arrow fn is cleaner)
+  4. [view]="viewHandler"      – was [view]="view.bind(this)"
+  5. [setData]="setDataHandler" – was [setData]="setData.bind(this)"
+  6. [serverSide], [totalItems], (pageChanged), (searchChanged) – kept from original
+  ─────────────────────────────────────────────────────────────────────────────
+-->
+<app-curdlayout
+  [masterScreen]="masterScreen"
+  [rowData]="rowData"
+  [form]="StateFrom"
+  [new]="newHandler"
+  [save]="saveHandler"
+  [view]="viewHandler"
+  [query]="queryHandler"
+  [uploadFile]="uploadFile"
+  [delete]="deleteHandler"
+  [update]="updateHandler"
+  [setData]="setDataHandler"
+  [class]="this"
+  [useDropdownActions]="useDropdownActions"
+  [showBackToCategory]="true"
+  [serverSide]="true"
+  [totalItems]="totalRecords"
+  (pageChanged)="onPageChange($event)"
+  (searchChanged)="onSearch($event)">
+
+  <!-- ── View mode: label-value display (no inputs) ───────────────────────── -->
+  <div *ngIf="isViewMode() && viewRow" class="state-view">
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">{{ 'STATE.S-100' | translate }}</div>
+      <div class="col-sm-8">{{ viewRow.stateCode }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">{{ 'CITY.C-108' | translate }}</div>
+      <div class="col-sm-8">{{ viewRow.stateName || '—' }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Country Name</div>
+      <div class="col-sm-8">{{ viewRow.countryCode || '—' }}</div>
+    </div>
+  </div>
+
+  <!-- ── Create / Edit form ────────────────────────────────────────────────── -->
+  <form *ngIf="!isViewMode()" name="StateFrom" class="form-validation" [formGroup]="StateFrom">
+
+    <!-- State Code -->
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label for="stateCode" class="mb-0">
+              {{ 'STATE.S-100' | translate }} <span class="text-danger">*</span>
+            </label>
+            <span class="text-muted fs-12">
+              {{ (StateFrom.get('stateCode')?.value?.length || 0) }}/{{ stateCodeMaxLength }}
+            </span>
+          </div>
+          <input
+            type="text"
+            class="form-control uppercase"
+            id="stateCode"
+            placeholder="{{ 'STATE.S-104' | translate }}"
+            [attr.maxlength]="stateCodeMaxLength"
+            formControlName="stateCode"
+            (input)="onStateCodeInput()" />
+          <div
+            *ngIf="StateFrom.controls['stateCode'].invalid &&
+                   (StateFrom.controls['stateCode'].dirty || StateFrom.controls['stateCode'].touched)"
+            class="text-danger fs-12">
+            <div *ngIf="StateFrom.controls['stateCode'].errors?.['required']">
+              {{ 'CMO.C-104' | translate }}
+            </div>
+            <div *ngIf="StateFrom.controls['stateCode'].errors?.['minlength']">
+              State code must be at least 2 characters.
+            </div>
+            <div *ngIf="StateFrom.controls['stateCode'].errors?.['maxlength']">
+              State code cannot exceed {{ stateCodeMaxLength }} characters.
+            </div>
+            <div *ngIf="StateFrom.controls['stateCode'].errors?.['pattern']">
+              State code may only contain letters, digits, and hyphens.
+            </div>
+            <div *ngIf="StateFrom.controls['stateCode'].errors?.['cannotContainSpace']">
+              {{ 'STATE.S-102' | translate }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- State Name -->
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label for="stateName" class="mb-0">
+              {{ 'CITY.C-108' | translate }} <span class="text-danger">*</span>
+            </label>
+            <span class="text-muted fs-12">
+              {{ (StateFrom.get('stateName')?.value?.length || 0) }}/{{ stateNameMaxLength }}
+            </span>
+          </div>
+          <input
+            type="text"
+            class="form-control"
+            id="stateName"
+            placeholder="{{ 'STATE.S-104' | translate }}"
+            formControlName="stateName"
+            [attr.maxlength]="stateNameMaxLength" />
+          <div *ngIf="getError('stateName', 'State name')" class="text-danger fs-12 mt-1">
+            {{ getError('stateName', 'State name') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Country Name -->
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="countryCode">
+            Country Name <span class="text-danger">*</span>
+          </label>
+          <select class="form-control uppercase" id="countryCode" formControlName="countryCode">
+            <option [ngValue]="null" [disabled]="true">{{ 'CMO.C-137' | translate }}</option>
+            <option *ngFor="let country of Countries" [value]="country.countryCode">
+              {{ country.countryName }}
+            </option>
+          </select>
+          <div *ngIf="getError('countryCode', 'Country')" class="text-danger fs-12 mt-1">
+            {{ getError('countryCode', 'Country') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </form>
+</app-curdlayout>

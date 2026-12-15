@@ -1,0 +1,31 @@
+.editor-card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.form-actions {
+  margin-top: 0.5rem;
+}
+
+.checklist-table-wrap {
+  overflow-x: auto;
+
+  table {
+    margin-bottom: 0.5rem;
+  }
+
+  .table th {
+    background: #f8f9fa;
+    font-weight: 600;
+  }
+}
+
+.page-title {
+  font-size: 1.25rem;
+}
+
+.fs-12 {
+  font-size: 12px;
+}

@@ -1,0 +1,150 @@
+// X-Small devices (portrait phones, less than 576px)
+
+// Small devices (landscape phones, 576px and up)
+@media (max-width: 576px) {
+    .logo-mobile
+    {
+        display:block !important;
+        width: 60px;
+        margin-right: 15px;
+    }
+    .navbar
+    {
+        justify-content: flex-start;
+    }
+    .main-sidebar {
+        margin-top: 81px;
+    }
+    .app-menu {
+        margin-right: 15px;
+    }
+    .main-header .navbar-custom-menu
+    {
+        width: 100%;
+    justify-content: flex-end;
+    display: flex;
+    }
+    .main-header .logo {
+        width: 100%;
+        float: none;
+        text-align: center;
+        display: flex;
+        align-items: center;
+    }
+    .main-header .logo .logo-mini {
+        display: inline-block;
+        width: 60px !important;
+        margin-right: 10px;
+    }
+    .main-header div.logo-box {
+        display: none !important;
+    }
+    .main-header .navbar {
+        border-bottom: 1px solid #EEE;
+        box-shadow: 1px 1px 13px #d7d2d2;
+        flex-wrap: nowrap;
+    }
+    .userAccountWrap
+    {
+        flex-direction: column;
+        height: auto !important;
+        .image-part-left
+            {
+                display: none;
+            }
+        .content-part-right {
+            width: 100% !important;
+            height: 65vh !important;
+        }
+    }
+    .footer-distributed
+    {
+        height: 35vh;
+        flex-direction: column;
+        padding: 20px 20px !important;
+        justify-content: center;
+        .footer-left {
+            width: 100% !important;
+            display: flex !important;
+            flex-direction: column;
+            align-items: center;
+        }
+        .footer-right {
+            width: 100% !important;
+            float: none !important;
+            display: flex !important;
+            flex-direction: column!important;
+            align-items: center;
+            margin-top: 20px;
+        }
+    }
+
+    //Doctor Dashboard
+    .ds-Counts {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        .dscDatas
+        {
+            width: 50% !important;
+            margin-bottom: 10px;
+            .dsc_count
+            {
+                p{
+                    font-size: 24px;
+                }
+            }
+        }
+    }
+    //Emergency Request
+    .countBox{
+        display: flex;
+        flex-wrap: wrap;
+        .box{
+            .box-body{
+                padding: 1rem;
+            }
+        }
+        .totalCount {
+            width: 50% !important;
+        }
+        .reqCount {
+            width: 50% !important;
+        }
+        .onHoldCount {
+            width: 50% !important;
+        }
+        .cancelledCount {
+            width: 50% !important;
+        }
+        .completedCount {
+            width: 50% !important;
+        }
+    }
+
+    //Tables
+    .dataTables_paginate.pagination_Custom {
+        position: absolute;
+        right: 0;
+    }
+    .box.pagPadBotMobile
+    {
+        padding-bottom: 24px;
+    }
+    table{
+        overflow-x: auto;
+    }
+
+ }
+
+// Medium devices (tablets, 768px and up)
+@media (max-width: 768px) {  }
+
+// Large devices (desktops, 992px and up)
+@media (max-width: 992px) { }
+
+// X-Large devices (large desktops, 1200px and up)
+@media (max-width: 1200px) { }
+
+// XX-Large devices (larger desktops, 1400px and up)
+@media (max-width: 1400px) {  }

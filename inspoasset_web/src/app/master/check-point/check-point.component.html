@@ -1,0 +1,415 @@
+<section class="cp-page">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <header class="cp-header">
+    <div class="cp-header-inner">
+      <div class="cp-title-wrap">
+        <h1 class="cp-title">Check Point</h1>
+        <p class="cp-description mb-0">Manage check point records</p>
+      </div>
+
+      <div class="cp-header-stats">
+        <div
+          class="cp-header-stat"
+          (click)="onStatusCardClick('')"
+          [class.is-active]="statusFilter === ''"
+          title="Show all check points">
+          <div class="cp-header-stat-icon"><i class="fa fa-list"></i></div>
+          <div class="cp-header-stat-content">
+            <span class="cp-header-stat-value">{{ count?.totalCount ?? 0 }}</span>
+            <span class="cp-header-stat-label">Total</span>
+          </div>
+        </div>
+        <div
+          class="cp-header-stat"
+          (click)="onStatusCardClick('ACTIVE')"
+          [class.is-active]="statusFilter === 'ACTIVE'"
+          title="Filter by active">
+          <div class="cp-header-stat-icon cp-header-stat-icon-active">
+            <i class="fa fa-check-circle"></i>
+          </div>
+          <div class="cp-header-stat-content">
+            <span class="cp-header-stat-value">{{ count?.activeCount ?? 0 }}</span>
+            <span class="cp-header-stat-label">Active</span>
+          </div>
+        </div>
+        <div
+          class="cp-header-stat"
+          (click)="onStatusCardClick('INACTIVE')"
+          [class.is-active]="statusFilter === 'INACTIVE'"
+          title="Filter by inactive">
+          <div class="cp-header-stat-icon cp-header-stat-icon-inactive">
+            <i class="fa fa-times-circle"></i>
+          </div>
+          <div class="cp-header-stat-content">
+            <span class="cp-header-stat-value">{{ count?.inactiveCount ?? 0 }}</span>
+            <span class="cp-header-stat-label">Inactive</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cp-header-actions">
+        <div ngbDropdown class="cp-menu">
+          <button type="button"
+            class="btn btn-cp-outline btn-cp-icon"
+            ngbDropdownToggle aria-label="More options">
+            <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+          </button>
+          <div ngbDropdownMenu class="dropdown-menu-end">
+            <button ngbDropdownItem type="button" (click)="exportCheckPoints()">
+              <i class="fa fa-file-excel-o me-2" aria-hidden="true"></i> Export
+            </button>
+            <div class="dropdown-divider" role="separator"></div>
+            <button ngbDropdownItem type="button" (click)="refreshPage()">
+              <i class="fa fa-refresh me-2" aria-hidden="true"></i> Refresh
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-cp-add" (click)="openNew()">
+          <i class="fa fa-plus me-1"></i> New Check Point
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Filter Bar ─────────────────────────────────────────── -->
+  <div class="card mb-3 cp-filter-card">
+    <div class="card-body">
+      <div class="cp-filter-grid">
+
+        <div class="cp-filter-group cp-filter-search">
+          <label class="cp-filter-label">Search</label>
+          <div class="input-group">
+            <span class="input-group-text cp-filter-icon">
+              <i class="fa fa-search"></i>
+            </span>
+            <input
+              type="search"
+              class="form-control cp-filter-input"
+              placeholder="Code, name, unit ,inspection type..."
+              [(ngModel)]="searchText"
+              name="searchText"
+              (input)="onSearch()" />
+          </div>
+        </div>
+
+        <!-- <div class="cp-filter-group">
+          <label class="cp-filter-label" for="cp-from">From</label>
+          <input id="cp-from" type="date"
+            class="form-control cp-filter-input"
+            [(ngModel)]="startDate"
+            name="startDate"
+            (change)="onDateChange()" />
+        </div>
+
+        <div class="cp-filter-group">
+          <label class="cp-filter-label" for="cp-to">To</label>
+          <input id="cp-to" type="date"
+            class="form-control cp-filter-input"
+            [(ngModel)]="endDate"
+            name="endDate"
+            [min]="startDate"
+            (change)="onDateChange()" />
+        </div> -->
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Table ──────────────────────────────────────────────── -->
+  <div class="cp-card card">
+    <div class="card-body p-0">
+      <div class="cp-table-wrap">
+        <table class="table cp-table table-hover mb-0">
+          <caption class="d-none">List of check points</caption>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Code</th>
+              <th scope="col">Name</th>
+              <th scope="col">Unit</th>
+              <th scope="col">Inspection Type</th>
+              <th scope="col">Remarks</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngIf="checkPoints && checkPoints.length > 0; else noCheckPoints">
+              <tr *ngFor="let item of checkPoints">
+                <td class="cp-id-cell">{{ item.id }}</td>
+                <td class="cp-code-cell">{{ item.code }}</td>
+                <td class="cp-name-cell">{{ item.name }}</td>
+                <td>{{ item.unit || '—' }}</td>
+                <td>
+                   <span class="badge bg-info text-dark">
+                      {{ item.inspectionType || '—' }}
+                   </span>
+                </td>
+                <td class="cp-desc-cell">
+                  <span *ngIf="item.remarks" [title]="item.remarks">
+                    {{ item.remarks | slice:0:80 }}{{ (item.remarks?.length ?? 0) > 80 ? '…' : '' }}
+                  </span>
+                  <span *ngIf="!item.remarks" class="text-muted">—</span>
+                </td>
+                <td class="cp-name-cell">{{ item.status }}</td>
+                <td class="text-end cp-actions-cell">
+                  <div class="cp-row-actions" role="group"
+                    aria-label="Row actions"
+                    (click)="$event.stopPropagation()">
+                    <button type="button" class="btn cp-btn-edit"
+                      (click)="openEdit(item)"
+                      title="Edit" aria-label="Edit">
+                      <i class="fa fa-edit" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="btn cp-btn-delete"
+                      (click)="openDelete(item, deleteModal)"
+                      title="Delete" aria-label="Delete">
+                      <i class="fa fa-trash" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </ng-container>
+            <ng-template #noCheckPoints>
+              <tr>
+                <td colspan="5" class="text-center py-5 text-muted">
+                  No check points found.
+                </td>
+              </tr>
+            </ng-template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Pagination ─────────────────────────────────────────── -->
+  <div class="card-footer d-flex justify-content-between align-items-center"
+    *ngIf="totalItems > pageSize">
+    <span>{{ paginationRangeText }}</span>
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="btn btn-sm btn-outline-secondary"
+        [disabled]="currentPage <= 1"
+        (click)="changePage(currentPage - 1)">Previous</button>
+      <span>{{ currentPage }} / {{ totalPages }}</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary"
+        [disabled]="currentPage >= totalPages"
+        (click)="changePage(currentPage + 1)">Next</button>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- Modal: Add / Edit Check Point                              -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div id="checkPointModal" class="modal cp-modal fade hide"
+  tabindex="-1" role="dialog"
+  aria-labelledby="cp-modal-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content cp-modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title" id="cp-modal-title">
+          {{ editMode ? 'Edit Check Point' : 'New Check Point' }}
+        </h5>
+        <button type="button" class="btn-close" aria-label="Close"
+          (click)="closeModal()"></button>
+      </div>
+
+      <form class="modal-body" [formGroup]="checkPointForm"
+        (ngSubmit)="saveForm()" novalidate>
+        <div class="row g-3">
+
+          <!-- Code -->
+          <div class="col-12 col-md-6">
+            <label for="cp-code" class="form-label small fw-500">
+              Code <span class="text-danger" aria-hidden="true">*</span>
+            </label>
+            <input id="cp-code" type="text"
+              class="form-control cp-list-input"
+              formControlName="code"
+              placeholder="e.g. CP-001"
+              [attr.maxlength]="codeMaxLength"
+              [class.is-invalid]="formValidAndTouched('code')" />
+            <div *ngIf="getFieldError('code', 'Code')"
+              class="text-danger fs-12 mt-1">
+              {{ getFieldError('code', 'Code') }}
+            </div>
+          </div>
+
+          <!-- Name -->
+          <div class="col-12 col-md-6">
+            <label for="cp-name" class="form-label small fw-500">
+              Name <span class="text-danger" aria-hidden="true">*</span>
+            </label>
+            <input id="cp-name" type="text"
+              class="form-control cp-list-input"
+              formControlName="name"
+              placeholder="Enter check point name"
+              [attr.maxlength]="nameMaxLength"
+              [class.is-invalid]="formValidAndTouched('name')" />
+            <div *ngIf="getFieldError('name', 'Name')"
+              class="text-danger fs-12 mt-1">
+              {{ getFieldError('name', 'Name') }}
+            </div>
+          </div>
+
+
+
+          <!-- Inspection Type -->
+          <div class="col-12 col-md-12">
+            <label for="cp-inspectionType"
+              class="form-label small fw-500">
+              Inspection Type
+              <span class="text-danger">*</span>
+            </label>
+  <select
+    id="cp-inspectionType"
+    class="form-select cp-list-input"
+    formControlName="inspectionType"
+    [class.is-invalid]="formValidAndTouched('inspectionType')">
+
+    <option value="">Select Type</option>
+    <option value="NUMERIC">NUMERIC</option>
+    <option value="VISUAL">VISUAL</option>
+
+  </select>
+
+  <div *ngIf="getFieldError('inspectionType', 'Inspection Type')"
+    class="text-danger fs-12 mt-1">
+    {{ getFieldError('inspectionType', 'Inspection Type') }}
+  </div>
+  </div>
+
+<div class="col-12 col-md-6"  *ngIf="checkPointForm.get('inspectionType')?.value !== 'VISUAL'">
+  <label for="cp-unit" class="form-label small fw-500">
+    Unit
+  </label>
+
+  <select
+    id="cp-unit"
+    class="form-select cp-list-input"
+    formControlName="unit"
+    [class.is-invalid]="formValidAndTouched('unit')">
+
+    <option value="">Select Unit</option>
+
+    <option *ngFor="let unit of unitOptions"
+            [value]="unit">
+      {{ unit }}
+    </option>
+
+  </select>
+
+  <div *ngIf="getFieldError('unit', 'Unit')"
+       class="text-danger fs-12 mt-1">
+    {{ getFieldError('unit', 'Unit') }}
+  </div>
+</div>
+
+
+
+
+<!-- Remarks -->
+<div class="col-12">
+  <div class="d-flex justify-content-between align-items-center mb-1">
+    <label for="cp-remarks"
+      class="form-label small fw-500 mb-0">
+      Remarks
+    </label>
+
+    <small class="text-muted">
+      {{ (checkPointForm.get('remarks')?.value?.length ?? 0) }}/{{ remarksMaxLength }}
+    </small>
+  </div>
+
+  <textarea
+    id="cp-remarks"
+    class="form-control cp-list-input"
+    formControlName="remarks"
+    placeholder="Enter remarks"
+    rows="4"
+    [attr.maxlength]="remarksMaxLength"
+    [class.is-invalid]="formValidAndTouched('remarks')">
+  </textarea>
+
+  <div *ngIf="getFieldError('remarks', 'Remarks')"
+    class="text-danger fs-12 mt-1">
+    {{ getFieldError('remarks', 'Remarks') }}
+  </div>
+</div>
+<!-- Status -->
+<div class="col-12 col-md-6">
+  <label for="cp-status" class="form-label small fw-500">
+    Status <span class="text-danger" aria-hidden="true">*</span>
+  </label>
+
+  <select
+    id="cp-status"
+    class="form-select cp-list-input"
+    formControlName="status"
+    [class.is-invalid]="formValidAndTouched('status')">
+
+    <option value="ACTIVE">ACTIVE</option>
+    <option value="INACTIVE">INACTIVE</option>
+
+  </select>
+
+  <div *ngIf="getFieldError('status', 'Status')"
+    class="text-danger fs-12 mt-1">
+    {{ getFieldError('status', 'Status') }}
+  </div>
+</div>
+        </div>
+      </form>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-cp-reset"
+          (click)="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-cp-primary"
+          (click)="saveForm()">
+          {{ editMode ? 'Update' : 'Submit' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- Delete Confirmation Modal                                  -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<ng-template #deleteModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title" id="modal-basic-title">Check Point</h5>
+    <button type="button" class="curdlayout-modal-close"
+      aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">
+      Are you sure you want to delete
+      <strong>{{ rowToDelete?.name }}</strong>
+      ({{ rowToDelete?.code }})?
+    </p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm"
+      (click)="deleteRow()" [disabled]="deleting">
+      <span *ngIf="deleting">
+        <i class="fa fa-spinner fa-spin me-1"></i>
+      </span>
+      Delete
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel"
+      (click)="modal.dismiss()">Cancel</button>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>

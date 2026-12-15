@@ -1,0 +1,236 @@
+<div class="content-header">
+  <div class="d-flex align-items-center">
+    <div class="me-auto">
+      <h4 class="page-title">Organization Details</h4>
+    </div>
+  </div>
+</div>
+
+<div class="container-fluid">
+  <form class="form" [formGroup]="orgDetailsUpdateForm">
+    <div class="row">
+      <div class="col-md-3">
+        <div class="col-md-12">
+
+
+          <div class="profile-sidebar p-3">
+            <!-- SIDEBAR USERPIC -->
+            <div class="col-md-12 border-right">
+              <div class="d-flex flex-column align-items-center text-center">
+                <img src={{ImageURL}} class="profileImagePic mb-15" alt="">
+              </div>
+            </div>
+            <!-- END SIDEBAR USER TITLE -->
+            <!-- SIDEBAR BUTTONS -->
+            <div class="profile-userbuttons">
+              <div class="custom-file-upload wid100 text-white text-center">
+                <label for="file-upload">
+                  <em class="fa fa-cloud-upload"></em> {{'PROFILE.P-114'|translate}}
+                </label>
+                <input id="file-upload" type="file" accept=".png, .jpg, .jpeg"
+                  (change)="onFileSelect($event, '', 'logo')" />
+              </div>
+            </div>
+            <!-- END SIDEBAR BUTTONS -->
+
+          </div>
+
+        </div>
+      </div>
+
+
+      <div class="col-md-9">
+        <div class="row">
+          <div class="col-md-6">
+
+            <div class="col-md-12">
+              <div class="form-group">
+                <label>Organization Name</label>
+                <input type="text" class="form-control" placeholder="Enter organization name"
+                  formControlName="orgName" />
+              </div>
+            </div>
+
+            <div class="col-md-12">
+              <div class="form-group">
+                <label>Website Url</label>
+                <input type="text" class="form-control" placeholder="Enter website url" formControlName="website" />
+              </div>
+            </div>
+
+            <div class="col-md-12">
+              <div class="form-group">
+                <label>Industry</label>
+                <!-- <input type="text" class="form-control" placeholder="Enter industry " formControlName="industry" /> -->
+
+                <ng-select placeholder="Select industry" id="industry" formControlName="industry">
+                  <ng-option value="null" disabled="true">Select</ng-option>
+                  <ng-option value="Restoration Equipment">Restoration Equipment</ng-option>
+                  <ng-option value="Education">Education</ng-option>
+                  <ng-option value="Churches">Churches</ng-option>
+                  <ng-option value=">Hospital/Health Care">Hospital/Health Care</ng-option>
+                  <ng-option value="Agriculture">Agriculture</ng-option>
+                  <ng-option value="Automotive">Automotive</ng-option>
+                  <ng-option value="Aviation/Aerospace">Aviation/Aerospace</ng-option>
+                  <ng-option value="Construction">Construction</ng-option>
+                  <ng-option value="Fire/EMS">Fire/EMS</ng-option>
+                  <ng-option value="Government Administration">Government Administration</ng-option>
+                  <ng-option value="Information Technology/IT">Information Technology/IT</ng-option>
+                  <ng-option value="Law Enforcement">Law Enforcement</ng-option>
+                  <ng-option value="Legal/Accounting">Legal/Accounting</ng-option>
+                  <ng-option value="Manufacturing">Manufacturing</ng-option>
+                  <ng-option value="Media Production">Media Production</ng-option>
+                  <ng-option value="Other Industry">Other Industry</ng-option>
+                  <ng-option value="Plastics">Plastics</ng-option>
+                  <ng-option value="Religious Institutions">Religious Institutions</ng-option>
+                  <ng-option value="Rental Industry">Rental Industry</ng-option>
+                  <ng-option value="Transportation">Transportation</ng-option>
+                  <ng-option value="Utilities">Utilities</ng-option>
+                  <ng-option value="Warehousing">Warehousing</ng-option>
+                  <ng-option value="Wholesale">Wholesale</ng-option>
+                </ng-select>
+              </div>
+            </div>
+
+            <div class="col-md-12">
+              <div class="form-group">
+                <label>Employees</label>
+                <!-- <input type="text" class="form-control" placeholder="Enter employees " formControlName="employes" /> -->
+
+                <ng-select placeholder="Select employee" id="employes" formControlName="employes">
+                  <ng-option value="null" disabled="true">Select</ng-option>
+                  <ng-option value="10-50">10-50</ng-option>
+                  <ng-option value="50-100">50-100</ng-option>
+                  <ng-option value="100-150">100-150</ng-option>
+                  <ng-option value="150-200">150-200</ng-option>
+                </ng-select>
+
+              </div>
+            </div>
+
+            <div class="col-md-12">
+              <div class="form-group">
+                <label>Plan</label>
+                <!-- <input id="plan" type="text" class="form-control" placeholder="Enter plan" formControlName="plan" /> -->
+                <ng-select placeholder="Select plan" id="plan" formControlName="plan">
+                  <ng-option value="null" disabled="true">Select</ng-option>
+                  <ng-option value="Trial">Trial</ng-option>
+                  <ng-option value="Paid">Paid</ng-option>
+                </ng-select>
+              </div>
+            </div>
+
+
+
+          </div>
+
+          <div class="col-md-6">
+            <div class="row" formGroupName="address">
+              <div class="col-md-12">
+                <div class="form-group">
+                  <label class="form-label" for="address1">{{'CMO.C-145'|translate}} </label>
+                  <textarea type="text" class="form-control" id="address1" rows="5" maxlength="50"
+                    placeholder="{{'CPO.C-101'|translate}}" formControlName="address1"></textarea>
+                </div>
+              </div>
+
+
+
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label class="form-label" for="country">{{'CMO.C-147'|translate}}
+                  </label>
+                  <ng-select type="text" id="country" formControlName="country" [searchable]="true" [clearable]="false"
+                    placeholder="Select country" (change)="getStates($event)">
+                    <ng-option *ngFor="let country of Countries" [value]="country.countryCode"
+                      placeholder="Select country" [disabled]="country.countryName=='Select country'">
+                      {{country.countryName}}</ng-option>
+                  </ng-select>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label class="form-label" for="state">{{'CMO.C-148'|translate}} </label>
+                  <ng-select type="text" id="state" formControlName="state" [searchable]="true" [clearable]="false"
+                    placeholder="Select state" (change)="getCity($event)">
+
+                    <ng-option *ngFor="let state of states" placeholder="Select state"
+                      [disabled]="state.stateName=='Select State'" [value]="state.stateCode">
+                      {{state.stateName}}
+                    </ng-option>
+                  </ng-select>
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label class="form-label" for="cp_city">{{'CMO.C-149'|translate}} </label>
+                  <ng-select type="text" id="city" formControlName="city" [searchable]="true" [clearable]="false"
+                    placeholder="Select city" (change)="getTerritory($event)">
+
+                    <ng-option *ngFor="let city of cities" placeholder="Select city"
+                      [disabled]="city.cityName=='Select city'" [value]="city.cityCode">
+                      {{city.cityName}}</ng-option>
+                  </ng-select>
+                </div>
+              </div>
+
+
+
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label class="form-label" for="pinCode">{{'CMO.C-150'|translate}}</label>
+                  <input type="text" (keypress)="keyPressNumbers($event)" class="form-control"
+                    placeholder="Enter pincode" maxlength="6" formControlName="pinCode" />
+                </div>
+              </div>
+
+
+              <div class="col-md-12">
+                <div class="form-group">
+                  <label class="form-label" for="timezone">Time Zone </label>
+                  <ng-select type="text" id="timezone" formControlName="timezone" [searchable]="true"
+                    [clearable]="false" placeholder="Select timezone">
+                    <ng-option> Asia/Kolkata</ng-option>
+                  </ng-select>
+                </div>
+              </div>
+
+
+              <div class="col-md-12">
+                <div class="form-group">
+                  <label class="form-label" for="currency">Currency </label>
+                  <ng-select type="text" id="currency" formControlName="currency" [searchable]="true"
+                    [clearable]="false" placeholder="Select Currency">
+                    <ng-option> INR</ng-option>
+                    <ng-option> USD</ng-option>
+                  </ng-select>
+                </div>
+              </div>
+
+
+              <div class="col-md-12">
+                <div class="form-group">
+                  <label class="form-label" for="dateFormat">DateFormat </label>
+                  <ng-select type="text" id="dateFormat" formControlName="dateFormat" [searchable]="true"
+                    [clearable]="false" placeholder="Select dateFormat">
+                    <ng-option>DD/MM/YYYY</ng-option>
+                    <ng-option>MM/DD/YYYY</ng-option>
+                  </ng-select>
+                </div>
+              </div>
+              
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="text-center mt-4">
+      <button class="btn btn-primary" (click)="updateProfile()" type="submit"> Submit</button>
+    </div>
+
+  </form>
+
+</div>

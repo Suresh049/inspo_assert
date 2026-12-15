@@ -1,0 +1,40 @@
+<app-curdlayout [masterScreen]="masterScreen" [rowData]="rowData" [form]="Classificationform" [new]="new.bind(this)" [save]="save.bind(this)"
+  [query]="queryHandler" [delete]="delete.bind(this)" [update]="update.bind(this)" [setData]="setData.bind(this)" [uploadFile]="uploadFile.bind(this)" [useDropdownActions]="useDropdownActions" [showBackToCategory]="true"
+  [serverSide]="true"
+  [totalItems]="totalRecords"
+  (pageChanged)="onPageChange($event)"
+  (searchChanged)="onSearch($event)">
+  <form name="Classificationform" class="form-validation" [formGroup]="Classificationform">
+    <div class="row">
+       <div class="col-sm-12">
+        <div class="form-group">
+          <label for="assetTypeId" class="mb-0">
+            Asset Type <span class="text-danger">*</span>
+          </label>
+          <ng-select id="assetTypeId" formControlName="assetTypeId" placeholder="Select asset type">
+            <!-- <ng-option [ngValue]="null" disabled>-- Select Asset Type --</ng-option> -->
+            <ng-option *ngFor="let type of assetTypeList" [value]="type.id">
+              {{ type.assetType }}
+            </ng-option>
+          </ng-select>
+          <div *ngIf="getError('assetTypeId', 'Asset Type')" class="text-danger fs-12">
+            {{ getError('assetTypeId', 'Asset Type') }}
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center">
+            <label for="description" class="mb-0">{{'CLASSIFICATION.C-100'|translate}} <span class="text-danger">*</span></label>
+            <span class="text-muted fs-12">{{ (Classificationform.get('description')?.value?.length ?? 0) }}/{{ descriptionMaxLength }}</span>
+          </div>
+          <input type="text" [attr.maxlength]="descriptionMaxLength" class="form-control" id="description"
+            placeholder="Enter classification" formControlName="description">
+          <div *ngIf="getError('description', 'Category')" class="text-danger fs-12">
+            {{ getError('description', 'Category') }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</app-curdlayout>

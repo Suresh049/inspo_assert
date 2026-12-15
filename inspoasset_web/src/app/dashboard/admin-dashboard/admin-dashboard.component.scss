@@ -1,0 +1,792 @@
+/* Dashboard – aligned with application theme (style_variables: $theme-Color #72c052, $theme-primeColor #000) */
+@import '../../../style_variables';
+
+.dashboard-page {
+  position: relative;
+  padding: 0 15px 20px;
+  max-width: 100%;
+  box-sizing: border-box;
+  background-color: $white-color;
+  min-height: 100%;
+}
+
+/* ----- Header (matches contract-header / content-header) ----- */
+.dashboard-header {
+  border-bottom: 1px solid #eee;
+  margin-bottom: 20px;
+}
+
+.dashboard-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 0 16px;
+}
+
+.dashboard-title-wrap {
+  min-width: 0;
+}
+
+.dashboard-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: $theme-textColor;
+  margin: 0 0 2px 0;
+  line-height: 1.3;
+}
+
+.dashboard-description {
+  font-size: 13px;
+  color: #666;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.btn-dashboard-filter,
+.btn-dashboard-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: $theme-textColor;
+  background: $white-color;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  transition: border-color 0.2s, color 0.2s;
+
+  &:hover:not(:disabled) {
+    border-color: $theme-Color;
+    color: $theme-Color;
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+}
+
+.btn-dashboard-refresh {
+  .fa-spin {
+    display: inline-block;
+  }
+}
+
+.btn-dashboard-clear {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: $theme-Color;
+  background: transparent;
+  border: 1px solid $theme-Color;
+  border-radius: 6px;
+  transition: background 0.2s, color 0.2s;
+
+  &:hover {
+    background: $theme-Color;
+    color: $white-color;
+  }
+}
+
+.dashboard-filter-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  background: rgba(114, 192, 82, 0.08);
+  border-radius: 6px;
+  border: 1px solid rgba(114, 192, 82, 0.25);
+}
+
+.dashboard-filter-badge {
+  font-size: 12px;
+  color: #333;
+  font-weight: 500;
+}
+
+.dashboard-widget-dropdown {
+  max-height: 320px;
+  overflow-y: auto;
+  min-width: 260px;
+
+  input[type="checkbox"] {
+    width: auto;
+    flex-shrink: 0;
+  }
+}
+
+.dashboard-widget-search-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff;
+}
+
+.dashboard-widget-search-icon {
+  padding: 0.25rem 0.5rem;
+  font-size: 12px;
+}
+
+.dashboard-widget-search-input {
+  font-size: 13px;
+  padding: 0.25rem 0.5rem;
+
+  &::placeholder {
+    color: #999;
+  }
+}
+
+.dashboard-screen-widget-count {
+  white-space: nowrap;
+}
+
+.dashboard-screen-widget-path {
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.dashboard-widget-checkbox-label {
+  cursor: pointer;
+}
+
+.dashboard-widgets-empty {
+  grid-column: 1 / -1;
+}
+
+/* Chart container – fixed height so Highcharts renders correctly */
+.dashboard-chart-fixed {
+  height: 300px;
+  width: 100%;
+  display: block;
+
+  highcharts-chart {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* ----- Loading overlay ----- */
+.dashboard-loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 8px;
+  min-height: 200px;
+}
+
+.dashboard-loading-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 14px;
+  color: #666;
+}
+
+.dashboard-loading .dashboard-widgets,
+.dashboard-loading .dashboard-charts {
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+/* ----- Filters bar (aligned with app form controls) ----- */
+.dashboard-filters {
+  margin-bottom: 20px;
+}
+
+.dashboard-filters-inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.dashboard-filter-item .dropdown {
+  display: inline-block;
+}
+
+.btn-filter-dropdown {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #333;
+  background: $white-color;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  transition: border-color 0.2s, color 0.2s;
+
+  &:hover {
+    border-color: $theme-Color;
+    color: $theme-Color;
+  }
+
+  &::after {
+    margin-left: 6px;
+  }
+}
+
+.dashboard-filter-item .dropdown-menu {
+  max-height: 260px;
+  overflow-y: auto;
+  min-width: 180px;
+  padding: 8px 0;
+  border-radius: 8px;
+  border: 1px solid #eee;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.dropdown-item-wrap {
+  list-style: none;
+  margin: 0;
+}
+
+.dropdown-item-wrap label {
+  cursor: pointer;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 4px;
+
+  &:hover {
+    background: rgba(114, 192, 82, 0.08);
+  }
+}
+
+/* ----- Summary section (computed widgets) – matches content-header / cardTitleCom ----- */
+.dashboard-summary-widgets {
+  margin-bottom: 24px;
+}
+
+.dashboard-summary-row {
+  align-items: stretch;
+}
+
+.dashboard-summary-col {
+  display: flex;
+}
+
+.dashboard-section-title {
+  font-size: 17px;
+  font-weight: 500;
+  color: $theme-textColor;
+  margin: 0 0 12px 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #eee;
+}
+
+/* ----- KPI widgets (aligned with contract-card / custom-box-card) ----- */
+.dashboard-widgets {
+  margin-bottom: 24px;
+
+  .row {
+    align-items: stretch;
+  }
+}
+
+.dashboard-widget {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 112px;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  overflow: hidden;
+  background: $white-color;
+  transition: box-shadow 0.2s, border-color 0.2s;
+
+  &:hover {
+    border-color: rgba(114, 192, 82, 0.4);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  }
+}
+
+.dashboard-widget-body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 112px;
+  padding: 1rem 1.1rem !important;
+}
+
+.dashboard-widget-icon {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: linear-gradient(135deg, $theme-Color, $theme-primeColor);
+
+  app-svg-templates,
+  ::ng-deep svg {
+    width: 24px;
+    height: 24px;
+    color: $white-color;
+    fill: $white-color;
+  }
+}
+
+.dashboard-widget-content {
+  min-width: 0;
+  flex: 1;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 64px;
+}
+
+.dashboard-widget-label {
+  font-size: 12px;
+  color: #666;
+  margin: 0 0 4px 0;
+  line-height: 1.3;
+  white-space: normal;
+  overflow: visible;
+  word-break: break-word;
+}
+
+.dashboard-widget-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: $theme-textColor;
+  margin: 0 0 2px 0;
+  line-height: 1.2;
+  word-break: break-word;
+  min-height: 1.2em;
+}
+
+.dashboard-widget-footer {
+  font-size: 12px;
+  color: #888;
+  margin: 0;
+  font-weight: 500;
+  min-height: 1.2em;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: default;
+}
+
+/* ----- Chart cards (same as contract-card) ----- */
+.dashboard-charts {
+  margin-bottom: 24px;
+}
+
+.dashboard-card {
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  overflow: hidden;
+  height: 100%;
+  background: $white-color;
+}
+
+.dashboard-card .card-body {
+  padding: 20px;
+}
+
+.dashboard-chart-wrap {
+  width: 100%;
+  min-height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dashboard-table-wrap {
+  overflow-x: auto;
+}
+
+.dashboard-table-empty {
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dashboard-chart-empty {
+  min-height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Keep filter dropdown option look when using .dropdown-item for accessibility */
+.dashboard-filter-option {
+  cursor: pointer;
+  border-radius: 4px;
+
+  &:hover {
+    background: rgba(114, 192, 82, 0.08);
+  }
+}
+
+/* Chart cards empty state – match app typography */
+.dashboard-chart-empty,
+.dashboard-table-empty,
+.dashboard-widgets-empty {
+  font-size: 13px;
+  color: #666;
+}
+
+.dashboard-table {
+  margin: 0;
+  font-size: 14px;
+
+  thead th {
+    font-weight: 600;
+    color: #333;
+    background: #fafafa;
+    border-bottom: 1px solid #eee;
+    padding: 12px 16px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+
+  tbody td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #f0f0f0;
+    color: #333;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  tbody tr:hover {
+    background: rgba(114, 192, 82, 0.04);
+  }
+}
+
+/* Scrollbar for dropdowns (theme accent) */
+.ps--scrolling-y::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.ps--scrolling-y::-webkit-scrollbar-track {
+  background: #f0f0f0;
+  border-radius: 3px;
+}
+
+.ps--scrolling-y::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 3px;
+}
+
+.ps--scrolling-y::-webkit-scrollbar-thumb:hover {
+  background: $theme-Color;
+}
+
+/* ----- Incident & Inspection reports (static demo) ----- */
+.dashboard-operations-reports,
+.dashboard-module-reports {
+  margin-bottom: 24px;
+}
+
+.dashboard-operations-reports-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.dashboard-operations-reports-note {
+  font-size: 12px;
+  color: #666;
+  max-width: 720px;
+
+  code {
+    font-size: 11px;
+    color: #444;
+    background: #f4f4f4;
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+}
+
+.dashboard-operations-demo-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #856404;
+  background: #fff3cd;
+  border: 1px solid #ffeeba;
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.dashboard-report-card {
+  border: 1px solid #e8e8e8;
+  overflow: hidden;
+}
+
+.dashboard-report-card-header {
+  background: #fafafa;
+  border-bottom: 1px solid #eee;
+  padding: 14px 16px;
+}
+
+.dashboard-report-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: $theme-textColor;
+}
+
+.dashboard-report-subtitle {
+  font-size: 12px;
+  color: #666;
+  margin-top: 2px;
+}
+
+.dashboard-report-meta {
+  font-size: 12px;
+  color: #888;
+  white-space: nowrap;
+}
+
+.dashboard-report-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: #f8f9f8;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  min-height: 100%;
+}
+
+.dashboard-report-stat-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: $theme-textColor;
+  line-height: 1.2;
+}
+
+.dashboard-report-stat-label {
+  font-size: 11px;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.dashboard-type-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  border-radius: 10px;
+  border: 1px solid #e5e7e5;
+  min-height: 100%;
+}
+
+.dashboard-type-summary-card--scheduled {
+  background: linear-gradient(135deg, #f0faf4 0%, #e8f5ec 100%);
+  border-color: #b7e4c7;
+}
+
+.dashboard-type-summary-card--non-scheduled {
+  background: linear-gradient(135deg, #fff8f0 0%, #fef3e8 100%);
+  border-color: #f4d4a8;
+}
+
+.dashboard-type-summary-card-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: $theme-textColor;
+  line-height: 1.1;
+}
+
+.dashboard-type-summary-card-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #555;
+}
+
+.dashboard-chart-report {
+  height: 220px;
+  min-height: 220px;
+  max-height: 220px;
+
+  highcharts-chart {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.dashboard-chart-compliance-pie {
+  height: 220px;
+  width: 100%;
+  max-width: 100%;
+  display: block;
+  overflow: hidden;
+
+  highcharts-chart {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
+}
+
+.dashboard-compliance-chart-card {
+  height: 100%;
+
+  .card-body {
+    padding: 10px 12px 8px;
+    min-height: 0;
+  }
+}
+
+.dashboard-compliance-charts-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+}
+
+.dashboard-compliance-chart-col {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 100%;
+
+  @media (max-width: 767.98px) {
+    flex: 1 1 100%;
+  }
+}
+
+.dashboard-report-table-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: $theme-textColor;
+}
+
+.dashboard-report-table {
+  font-size: 12px;
+
+  thead th {
+    font-weight: 600;
+    color: #555;
+    white-space: nowrap;
+    border-bottom-width: 1px;
+  }
+
+  tbody td {
+    vertical-align: middle;
+  }
+}
+
+.dashboard-report-issue-cell {
+  max-width: 180px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dashboard-report-row-clickable {
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(114, 192, 82, 0.06);
+  }
+
+  &:focus {
+    outline: 2px solid rgba(114, 192, 82, 0.45);
+    outline-offset: -2px;
+  }
+}
+
+.dashboard-report-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.dashboard-report-badge--success {
+  color: #1b4332;
+  background: #d8f3dc;
+}
+
+.dashboard-report-badge--primary {
+  color: #1d3557;
+  background: #dbeafe;
+}
+
+.dashboard-report-badge--info {
+  color: #2d6a4f;
+  background: #e8f5e9;
+}
+
+.dashboard-report-badge--warning {
+  color: #7c4a03;
+  background: #fff3cd;
+}
+
+.dashboard-report-badge--danger {
+  color: #7f1d1d;
+  background: #fee2e2;
+}
+
+.dashboard-report-badge--muted {
+  color: #555;
+  background: #ececec;
+}
+
+/* Screen-reader only (caption) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .dashboard-header-inner {
+    padding: 12px 0 14px;
+  }
+
+  .dashboard-title {
+    font-size: 18px;
+  }
+
+  .dashboard-widget-value {
+    font-size: 17px;
+  }
+
+  .dashboard-filters-inner {
+    gap: 8px;
+  }
+
+  .btn-filter-dropdown {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+}

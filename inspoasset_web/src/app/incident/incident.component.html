@@ -1,0 +1,824 @@
+<section class="incidents-page">
+  <!-- Page header -->
+  <header class="incidents-header">
+    <div class="incidents-header-inner">
+      <div class="incidents-title-wrap">
+        <h1 class="incidents-title">Incident</h1>
+        <p class="incidents-description mb-0">Manage and track incident records.</p>
+      </div>
+
+      <!-- Header stats: compact strip similar to asset-list -->
+      <div class="incidents-header-stats">
+        <div
+          class="incidents-header-stat"
+          (click)="onStatusCardClick('')"
+          [class.is-active]="statusFilter === ''"
+          title="Show all incidents">
+          <div class="incidents-header-stat-icon"><i class="fa fa-list"></i></div>
+          <div class="incidents-header-stat-content">
+            <span class="incidents-header-stat-value">{{ count?.totalCount ?? 0 }}</span>
+            <span class="incidents-header-stat-label">Total</span>
+          </div>
+        </div>
+        <div
+          class="incidents-header-stat"
+          (click)="onStatusCardClick('NEW')"
+          [class.is-active]="statusFilter === 'NEW'"
+          title="Filter by new">
+          <div class="incidents-header-stat-icon incidents-header-stat-icon-new">
+            <i class="fa fa-plus-circle"></i>
+          </div>
+          <div class="incidents-header-stat-content">
+            <span class="incidents-header-stat-value">{{ count?.newCount ?? 0 }}</span>
+            <span class="incidents-header-stat-label">New</span>
+          </div>
+        </div>
+        <div
+          class="incidents-header-stat"
+          (click)="onStatusCardClick('IN_PROGRESS')"
+          [class.is-active]="statusFilter === 'IN_PROGRESS'"
+          title="Filter by in progress">
+          <div class="incidents-header-stat-icon incidents-header-stat-icon-inprogress">
+            <i class="fa fa-spinner"></i>
+          </div>
+          <div class="incidents-header-stat-content">
+            <span class="incidents-header-stat-value">{{ count?.inprogres ?? 0 }}</span>
+            <span class="incidents-header-stat-label">In progress</span>
+          </div>
+        </div>
+        <div
+          class="incidents-header-stat"
+          (click)="onStatusCardClick('Onhold')"
+          [class.is-active]="statusFilter === 'Onhold'"
+          title="Filter by on hold">
+          <div class="incidents-header-stat-icon incidents-header-stat-icon-hold">
+            <i class="fa fa-pause-circle"></i>
+          </div>
+          <div class="incidents-header-stat-content">
+            <span class="incidents-header-stat-value">{{ count?.holdCount ?? 0 }}</span>
+            <span class="incidents-header-stat-label">On hold</span>
+          </div>
+        </div>
+        <div
+          class="incidents-header-stat"
+          (click)="onStatusCardClick('Closed')"
+          [class.is-active]="statusFilter === 'Closed'"
+          title="Filter by closed">
+          <div class="incidents-header-stat-icon incidents-header-stat-icon-closed">
+            <i class="fa fa-check-circle"></i>
+          </div>
+          <div class="incidents-header-stat-content">
+            <span class="incidents-header-stat-value">{{ count?.closedCount ?? 0 }}</span>
+            <span class="incidents-header-stat-label">Closed</span>
+          </div>
+        </div>
+        <div
+          class="incidents-header-stat"
+          (click)="onStatusCardClick('Cancelled')"
+          [class.is-active]="statusFilter === 'Cancelled'"
+          title="Filter by cancelled">
+          <div class="incidents-header-stat-icon incidents-header-stat-icon-cancelled">
+            <i class="fa fa-times-circle"></i>
+          </div>
+          <div class="incidents-header-stat-content">
+            <span class="incidents-header-stat-value">{{ count?.cancelledCount ?? 0 }}</span>
+            <span class="incidents-header-stat-label">Cancelled</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="incidents-header-actions">
+        <div ngbDropdown class="incidents-menu">
+          <button type="button" class="btn btn-incident-outline btn-incident-icon" ngbDropdownToggle aria-label="More options">
+            <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+          </button>
+          <div ngbDropdownMenu class="dropdown-menu-end">
+            <button ngbDropdownItem type="button" (click)="exportIncidents()">
+              <i class="fa fa-file-excel-o me-2" aria-hidden="true"></i> Export
+            </button>
+            <div class="dropdown-divider" role="separator"></div>
+            <button ngbDropdownItem type="button" (click)="refreshPage()">
+              <i class="fa fa-refresh me-2" aria-hidden="true"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <button
+          *ngIf="!isTechnician"
+          type="button"
+          class="btn btn-incident-add"
+          (click)="openReqApt()"
+        >
+          <i class="fa fa-plus me-1"></i> New incident
+        </button>
+      </div>
+    </div>
+  </header>
+
+<!-- <div class="card mb-3">
+  <div class="card-body">
+    <div class="input-group">
+      <span class="input-group-text"><i class="fa fa-search"></i></span>
+      <input type="search" class="form-control"
+        placeholder="Search by issue, asset, status..."
+        [(ngModel)]="searchText"
+        name="searchText"
+        (input)="onSearch()" />
+    </div>
+  </div>
+</div> -->
+<div class="card mb-3 incidents-filter-card">
+  <div class="card-body">
+    <div class="incidents-filter-grid">
+
+      <!-- Search -->
+      <div class="incidents-filter-group incidents-filter-search">
+        <label class="incidents-filter-label">Search</label>
+        <div class="input-group">
+          <span class="input-group-text incidents-filter-icon">
+            <i class="fa fa-search"></i>
+          </span>
+          <input
+            type="search"
+            class="form-control incidents-filter-input"
+            placeholder="Issue, asset, assignee..."
+            [(ngModel)]="searchText"
+            name="searchText"
+            (input)="onSearch()" />
+        </div>
+      </div>
+
+      <!-- Date From -->
+      <div class="incidents-filter-group">
+        <label class="incidents-filter-label" for="filter-date-from">From</label>
+        <input
+          id="filter-date-from"
+          type="date"
+          class="form-control incidents-filter-input"
+          [(ngModel)]="startDate"
+          name="startDate"
+          (change)="onDateOrStatusChange()" />
+      </div>
+
+      <!-- Date To -->
+      <div class="incidents-filter-group">
+        <label class="incidents-filter-label" for="filter-date-to">To</label>
+        <input
+          id="filter-date-to"
+          type="date"
+          class="form-control incidents-filter-input"
+          [(ngModel)]="endDate"
+          name="endDate"
+          [min]="startDate"
+          (change)="onDateOrStatusChange()" />
+      </div>
+
+      <!-- Status -->
+      <div class="incidents-filter-group">
+        <label class="incidents-filter-label" for="filter-status">Status</label>
+        <select
+          id="filter-status"
+          class="form-select incidents-filter-input"
+          [(ngModel)]="statusFilter"
+          name="statusFilter"
+          (change)="onDateOrStatusChange()">
+          <option value="">All statuses</option>
+          <option value="NEW">NEW</option>
+          <option value="IN_PROGRESS">IN_PROGRESS</option>
+          <option value="Onhold">On hold</option>
+          <option value="Closed">Closed</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+      </div>
+
+      <!-- Clear button -->
+      <!-- <div class="incidents-filter-group incidents-filter-clear-wrap">
+        <label class="incidents-filter-label">&nbsp;</label>
+        <button
+          type="button"
+          class="btn incidents-filter-clear-btn w-100"
+          [class.active]="hasActiveFilters"
+          (click)="clearFilters()"
+          [disabled]="!hasActiveFilters"
+          title="Clear all filters">
+          <i class="fa fa-times-circle me-1"></i> Clear
+        </button>
+      </div> -->
+
+    </div>
+  </div>
+</div>
+  <!-- List card -->
+  <div class="incidents-card card">
+    <div class="card-body p-0">
+      <div class="incidents-table-wrap">
+        <table class="table incidents-table table-hover mb-0">
+          <caption class="d-none">List of incidents</caption>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <!-- <th scope="col">Opened by</th> -->
+                <th scope="col">Asset</th>
+              <th scope="col">Subject</th>
+
+              <th scope="col">Priority</th>
+              <th scope="col">Incident Type</th>
+              <th scope="col">Status</th>
+              <th scope="col">Assigned to</th>
+              <th scope="col">Date</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngIf="Incident && Incident.length > 0; else noIncidents">
+              <tr *ngFor="let item of Incident">
+                <td>{{ item.incidentId }}</td>
+                <!-- <td>{{ item.openedBy }}</td> -->
+                 <td>{{ item.assetName }}</td>
+                <td>{{ item.issue }}</td>
+
+                <td><span class="incidents-badge incidents-badge-priority">{{ formatPriorityLabel(item.priority) }}</span></td>
+                <td>
+  <span
+    class="incidents-badge"
+    [ngClass]="{
+      'incidents-badge-inspection': isScheduledIncidentType(item.incidentType),
+      'incidents-badge-manual': isNonScheduledIncidentType(item.incidentType)
+    }">
+    {{ formatIncidentTypeLabel(item.incidentType) }}
+  </span>
+</td>
+                <td><span class="incidents-badge incidents-badge-status">{{ item.status }}</span></td>
+                <td>{{ item.assignedName }}</td>
+                <td>{{ displayIncidentDate(item) }}</td>
+                <!-- <td class="text-end incidents-actions-cell">
+                  <div class="incidents-row-actions" role="group" aria-label="Row actions" (click)="$event.stopPropagation()">
+                    <button type="button" class="btn incidents-btn-view" (click)="incidentDetailPage(item.incidentId, item.assetId, item.inspectionId)" title="View">View</button>
+                    <!-- <button type="button" class="btn incidents-btn-edit" (click)="openEdit(item)" title="Edit">Edit</button> -->
+                     <!-- <button
+  type="button"
+  class="btn incidents-btn-edit"
+  (click)="openEdit(item)"
+  title="{{ ['closed','cancelled'].includes(item.status?.toLowerCase()) ? 'Cannot edit closed or cancelled incidents' : 'Edit' }}"
+  [disabled]="['closed','cancelled'].includes(item.status?.toLowerCase())">
+  Edit
+</button> -->
+                    <!-- <button type="button" class="btn incidents-btn-delete" (click)="openDelete(item, deleteModal)" title="Delete">Delete</button> -->
+                  <!-- </div> -->
+                <!-- </td> -->
+                 <td class="text-end incidents-actions-cell">
+  <div
+    class="incidents-row-actions"
+    role="group"
+    aria-label="Row actions"
+    (click)="$event.stopPropagation()"
+  >
+
+    <div class="incidents-view-slot">
+      <button
+        type="button"
+        class="btn incidents-btn-view"
+        (click)="incidentDetailPage(item.incidentId, item.assetId, item.inspectionId)"
+        title="View"
+        aria-label="View">
+        <i class="fa fa-eye" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="incidents-other-slot">
+      <!-- Create inspection (hidden) — restore with commented logic in incident.component.ts
+      <button
+        *ngIf="canShowCreateInspectionButton(item)"
+        type="button"
+        class="btn incidents-btn-create"
+        (click)="createInspection(item)"
+        [disabled]="isCreatingInspectionForRow(item)"
+        [title]="isCreatingInspectionForRow(item) ? 'Creating inspection...' : 'Create inspection'"
+        aria-label="Create inspection">
+        <i class="fa" [ngClass]="isCreatingInspectionForRow(item) ? 'fa-spinner fa-spin' : 'fa-clipboard'" aria-hidden="true"></i>
+      </button>
+      -->
+      <button
+      type="button"
+      class="btn incidents-btn-edit"
+      (click)="openEdit(item)"
+      [disabled]="['closed','cancelled'].includes(item.status?.toLowerCase())"
+      [title]="['closed','cancelled'].includes(item.status?.toLowerCase())
+        ? 'Cannot edit closed or cancelled incidents'
+        : (isTechnician ? 'Update status' : 'Edit')"
+      aria-label="Edit">
+      <i class="fa fa-edit" aria-hidden="true"></i>
+    </button>
+    <button
+      *ngIf="!isTechnician"
+      type="button"
+      class="btn incidents-btn-delete"
+      (click)="openDelete(item, deleteModal)"
+      title="Delete"
+      aria-label="Delete">
+      <i class="fa fa-trash" aria-hidden="true"></i>
+    </button>
+    </div>
+  </div>
+</td>
+              </tr>
+            </ng-container>
+            <ng-template #noIncidents>
+              <tr>
+                <td colspan="8" class="text-center py-5 text-muted">No incidents found.</td>
+              </tr>
+            </ng-template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="card-footer d-flex justify-content-between align-items-center"
+  *ngIf="totalItems > pageSize">
+  <span>{{ paginationRangeText }}</span>
+  <div class="d-flex align-items-center gap-2">
+    <button type="button" class="btn btn-sm btn-outline-secondary"
+      [disabled]="currentPage <= 1"
+     (click)="changePage(currentPage - 1)">Previous</button>
+    <span>{{ currentPage }} / {{ totalPages }}</span>
+    <button type="button" class="btn btn-sm btn-outline-secondary"
+      [disabled]="currentPage >= totalPages"
+      (click)="changePage(currentPage + 1)">Next</button>
+  </div>
+</div>
+</section>
+
+<!-- Modal: Add / Edit incident -->
+<div id="incidentform" class="modal incident-modal fade hide" tabindex="-1" role="dialog" aria-labelledby="incident-modal-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content incident-modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="incident-modal-title">{{ editMode ? 'Edit incident' : 'New incident' }}</h5>
+        <button type="button" class="btn-close" aria-label="Close" (click)="closeModal()"></button>
+      </div>
+      <form class="modal-body" [formGroup]="incidentform" (ngSubmit)="saveForm()">
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label for="incident-type" class="form-label small fw-500">Incident type <span class="text-danger" aria-hidden="true">*</span></label>
+            <select id="incident-type" class="form-select inspection-list-input" formControlName="incidentType"
+              [class.is-invalid]="formValidAndTouched('incidentType')">
+              <option [ngValue]="null" disabled>Select incident type</option>
+              <option *ngFor="let opt of incidentTypeOptions" [ngValue]="opt.value">{{ opt.label }}</option>
+            </select>
+            <div *ngIf="getFieldError('incidentType', 'Incident type')" class="text-danger fs-12 mt-1">
+              {{ getFieldError('incidentType', 'Incident type') }}
+            </div>
+          </div>
+          <!-- Frequency hidden — scheduling uses cron expression only
+          <div class="col-12 col-md-6" *ngIf="showPreventiveFields">
+              <label for="incident-frequency" class="form-label small fw-500">Frequency <span class="text-danger" aria-hidden="true">*</span></label>
+              <select id="incident-frequency" class="form-select inspection-list-input" formControlName="frequency"
+                [class.is-invalid]="formValidAndTouched('frequency')">
+                <option [ngValue]="null" disabled>Select frequency</option>
+                <option *ngFor="let f of frequencyOptions" [ngValue]="f.value">{{ f.label }}</option>
+              </select>
+              <div *ngIf="getFieldError('frequency', 'Frequency')" class="text-danger fs-12 mt-1">
+                {{ getFieldError('frequency', 'Frequency') }}
+              </div>
+            </div>
+          -->
+          <!-- <div class="col-12 col-md-6" *ngIf="showPreventiveFields">
+              <label for="incident-start-date" class="form-label small fw-500">Start date <span class="text-danger" aria-hidden="true">*</span></label>
+              <input
+                type="date"
+                id="incident-start-date"
+                class="form-control inspection-list-input"
+                formControlName="startDate"
+                [attr.min]="editMode ? null : todayMinDateForIncidentInput"
+                [class.is-invalid]="formValidAndTouched('startDate')" />
+              <div *ngIf="getFieldError('startDate', 'Start date')" class="text-danger fs-12 mt-1">
+                {{ getFieldError('startDate', 'Start date') }}
+              </div>
+            </div> -->
+<!-- ── Cron Expression Panel (Scheduled only) ──────────────────────── -->
+<div class="col-12" *ngIf="showCronPanel">
+  <div class="incident-cron-panel">
+
+    <div class="incident-cron-panel-title">
+      <i class="fa fa-clock-o me-2" aria-hidden="true"></i>
+      Schedule (Cron Expression) <span class="text-danger">*</span>
+    </div>
+
+    <!-- Preset buttons -->
+    <div class="incident-cron-presets">
+      <button
+        *ngFor="let p of cronPresets"
+        type="button"
+        class="incident-cron-preset-btn"
+        [class.active]="selectedCronPreset === p.label"
+        (click)="selectCronPreset(p)">
+        <span class="preset-label">{{ p.label }}</span>
+        <code *ngIf="p.expr" class="preset-expr">{{ p.expr }}</code>
+      </button>
+    </div>
+
+    <!-- Part inputs -->
+   <div class="incident-cron-parts">
+  <div class="cron-part-field">
+    <label>Second</label>
+    <input type="text" [(ngModel)]="cronParts.second"
+      [ngModelOptions]="{standalone:true}"
+      (ngModelChange)="onCronPartChange()" maxlength="10" />
+  </div>
+  <div class="cron-part-field">
+    <label>Minute</label>
+    <input type="text" [(ngModel)]="cronParts.minute"
+      [ngModelOptions]="{standalone:true}"
+      (ngModelChange)="onCronPartChange()" maxlength="10" />
+  </div>
+  <div class="cron-part-field">
+    <label>Hour</label>
+    <input type="text" [(ngModel)]="cronParts.hour"
+      [ngModelOptions]="{standalone:true}"
+      (ngModelChange)="onCronPartChange()" maxlength="10" />
+  </div>
+  <div class="cron-part-field">
+    <label>Day (month)</label>
+    <input type="text" [(ngModel)]="cronParts.dayMonth"
+      [ngModelOptions]="{standalone:true}"
+      (ngModelChange)="onCronPartChange()" maxlength="10" />
+  </div>
+  <div class="cron-part-field">
+    <label>Month</label>
+    <input type="text" [(ngModel)]="cronParts.month"
+      [ngModelOptions]="{standalone:true}"
+      (ngModelChange)="onCronPartChange()" maxlength="10" />
+  </div>
+  <div class="cron-part-field">
+    <label>Day (week)</label>
+    <input type="text" [(ngModel)]="cronParts.dayWeek"
+      [ngModelOptions]="{standalone:true}"
+      (ngModelChange)="onCronPartChange()" maxlength="10" />
+  </div>
+</div>
+
+    <!-- Full expression read/edit -->
+    <div class="incident-cron-expr-row">
+      <span class="cron-expr-label">Expression:</span>
+      <input
+        type="text"
+        class="form-control incident-cron-expr-input inspection-list-input"
+        formControlName="cronExpression"
+        placeholder="0 * * * *"
+        (input)="onCronExpressionInput($any($event.target).value)"
+        [class.is-invalid]="formValidAndTouched('cronExpression')" />
+    </div>
+
+    <!-- Human-readable description -->
+    <div class="incident-cron-desc success" *ngIf="cronDescription && !cronError">
+      <i class="fa fa-check-circle me-2" aria-hidden="true"></i>{{ cronDescription }}
+    </div>
+    <div class="incident-cron-desc error" *ngIf="cronError">
+      <i class="fa fa-exclamation-circle me-2" aria-hidden="true"></i>{{ cronError }}
+    </div>
+
+    <div *ngIf="formValidAndTouched('cronExpression')" class="text-danger fs-12 mt-1">
+      Cron expression is required.
+    </div>
+  </div>
+</div>
+
+<!-- Start Date (keep this for Scheduled) -->
+<div class="col-12 col-md-6" *ngIf="showCronPanel">
+  <label for="incident-start-date" class="form-label small fw-500">
+    Start date <span class="text-danger">*</span>
+  </label>
+  <input
+    type="date"
+    id="incident-start-date"
+    class="form-control inspection-list-input"
+    formControlName="startDate"
+    [attr.min]="editMode ? null : todayMinDateForIncidentInput"
+    [class.is-invalid]="formValidAndTouched('startDate')" />
+  <div *ngIf="getFieldError('startDate','Start date')" class="text-danger fs-12 mt-1">
+    {{ getFieldError('startDate','Start date') }}
+  </div>
+</div>
+          <div class="col-12 col-md-6" *ngIf="!showPreventiveFields">
+            <label for="incident-asset" class="form-label small fw-500">Asset <span class="text-danger" aria-hidden="true">*</span></label>
+            <ng-select id="incident-asset" placeholder="Select Asset" formControlName="assetId"
+              class="inspection-list-input"
+              [class.is-invalid]="formValidAndTouched('assetId')">
+              <ng-option *ngFor="let s of assets" [value]="s?.assetId">{{ s?.assetName }}</ng-option>
+            </ng-select>
+            <div *ngIf="formValidAndTouched('assetId')" class="text-danger fs-12 mt-1">Asset is required.</div>
+          </div>
+          <div class="col-12 col-md-6" *ngIf="showPreventiveFields">
+            <label for="incident-asset" class="form-label small fw-500">Asset <span class="text-danger" aria-hidden="true">*</span></label>
+            <ng-select id="incident-asset" placeholder="Select Asset" formControlName="assetId"
+              class="inspection-list-input"
+              [class.is-invalid]="formValidAndTouched('assetId')">
+              <ng-option *ngFor="let s of assets" [value]="s?.assetId">{{ s?.assetName }}</ng-option>
+            </ng-select>
+            <div *ngIf="formValidAndTouched('assetId')" class="text-danger fs-12 mt-1">Asset is required.</div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="incident-form-ids" class="form-label small fw-500">
+              Inspection form(s)
+              <span *ngIf="showPreventiveFields" class="text-danger" aria-hidden="true">*</span>
+            </label>
+            <ng-select
+              id="incident-form-ids"
+              class="inspection-list-input"
+              formControlName="formIds"
+              [multiple]="true"
+              [closeOnSelect]="false"
+              [clearable]="true"
+              [appendTo]="'body'"
+              [loading]="incidentFormsLoading"
+              loadingText="Loading forms..."
+              [notFoundText]="incidentFormsLoading ? 'Loading forms...' : (hasSelectedIncidentAsset ? 'No forms linked to this asset' : 'Select an asset first')"
+              [placeholder]="canSelectIncidentForms ? 'Select inspection form(s)' : 'Select an asset first'"
+              [class.is-invalid]="formValidAndTouched('formIds')">
+              <ng-option *ngFor="let f of incidentFormsByAsset" [value]="f.formId">{{ f.name }}</ng-option>
+            </ng-select>
+            <div *ngIf="getFieldError('formIds', 'Inspection form(s)')" class="text-danger fs-12 mt-1">
+              {{ getFieldError('formIds', 'Inspection form(s)') }}
+            </div>
+          </div>
+
+          <!-- <div class="col-12 col-md-6">
+            <label for="incident-assign" class="form-label small fw-500">Assign to <span class="text-danger" aria-hidden="true">*</span></label>
+            <ng-select id="incident-assign" placeholder="Assign to" formControlName="assignTo"
+              class="inspection-list-input"
+              [class.is-invalid]="formValidAndTouched('assignTo')">
+              <ng-option *ngFor="let u of incidentMasterData" [value]="u?.userId">
+                {{ u.userName }}
+              </ng-option>
+            </ng-select>
+            <div *ngIf="formValidAndTouched('assignTo')" class="text-danger fs-12 mt-1">Assign to is required.</div>
+          </div> -->
+<div class="col-12 col-md-6">
+
+  <label for="incident-assign" class="form-label small fw-500">
+    Assign to
+    <span class="text-danger" aria-hidden="true">*</span>
+  </label>
+
+  <ng-select
+    id="incident-assign"
+    placeholder="Select Technician"
+    formControlName="assignTo"
+    class="inspection-list-input"
+    [items]="technicians"
+    bindLabel="username"
+    bindValue="userId"
+    [searchable]="true"
+    [clearable]="true"
+    [class.is-invalid]="formValidAndTouched('assignTo')">
+
+  </ng-select>
+
+  <div *ngIf="formValidAndTouched('assignTo')"
+       class="text-danger fs-12 mt-1">
+
+    Assign to is required.
+
+  </div>
+
+</div>
+          <div class="col-12 col-md-6">
+            <label for="incident-priority" class="form-label small fw-500">Priority <span class="text-danger" aria-hidden="true">*</span></label>
+            <ng-select id="incident-priority" placeholder="Priority" formControlName="priority"
+              class="inspection-list-input"
+              [class.is-invalid]="formValidAndTouched('priority')">
+              <ng-option value="low">Low</ng-option>
+              <ng-option value="medium">Medium</ng-option>
+              <ng-option value="high">High</ng-option>
+              <ng-option value="critical">Critical</ng-option>
+            </ng-select>
+            <div *ngIf="formValidAndTouched('priority')" class="text-danger fs-12 mt-1">Priority is required.</div>
+          </div>
+          <div class="col-12 col-md-6" *ngIf="editMode">
+            <label for="incident-status" class="form-label small fw-500">Status <span class="text-danger" aria-hidden="true">*</span></label>
+            <ng-select id="incident-status" placeholder="Status" formControlName="status"
+              class="inspection-list-input"
+              [class.is-invalid]="formValidAndTouched('status')"
+              (open)="onIncidentStatusDropdownOpen()"
+              (change)="onIncidentStatusChange($event)">
+              <ng-option value="NEW">NEW</ng-option>
+              <ng-option value="IN_PROGRESS">IN_PROGRESS</ng-option>
+              <ng-option value="Onhold">Onhold</ng-option>
+              <ng-option value="Closed" [disabled]="isIncidentClosedStatusDisabled">Closed</ng-option>
+              <ng-option value="Cancelled">Cancelled</ng-option>
+            </ng-select>
+            <div *ngIf="formValidAndTouched('status')" class="text-danger fs-12 mt-1">Status is required.</div>
+          </div>
+
+          <div class="col-12 border-top pt-3 mt-1" *ngIf="showIncidentServiceAndPartsSection">
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label small fw-500">Service</label>
+                <div class="inspection-ticket-service-type-multiselect">
+                  <div
+                    class="form-select inspection-list-input inspection-ticket-service-type-trigger"
+                    (click)="toggleIncidentServiceTypeDropdown()"
+                    [attr.aria-expanded]="incidentServiceTypeDropdownOpen"
+                    [class.disabled]="areIncidentPartsAndServicesDisabled">
+                    <div *ngIf="incidentServiceTypeIds.length === 0" class="inspection-ticket-service-type-placeholder">
+                      Select Service
+                    </div>
+                    <div *ngIf="incidentServiceTypeIds.length > 0" class="inspection-ticket-service-type-chips">
+                      <span *ngFor="let selectedId of incidentServiceTypeIds" class="inspection-ticket-service-type-chip">
+                        <span>{{ getIncidentServiceTypeLabelById(selectedId) }}</span>
+                        <button
+                          type="button"
+                          class="inspection-ticket-service-type-chip-remove"
+                          (click)="removeIncidentServiceType(selectedId, $event)"
+                          [disabled]="areIncidentPartsAndServicesDisabled"
+                          aria-label="Remove service type">
+                          ×
+                        </button>
+                      </span>
+                    </div>
+                  </div>
+                  <div *ngIf="incidentServiceTypeDropdownOpen && !areIncidentPartsAndServicesDisabled" class="inspection-ticket-service-type-menu">
+                    <label *ngFor="let serviceType of incidentServiceTypes" class="inspection-ticket-service-type-option">
+                      <input
+                        type="checkbox"
+                        [checked]="isIncidentServiceTypeIdSelected(getIncidentServiceTypeOptionValue(serviceType))"
+                        (change)="onIncidentServiceTypeOptionChange(getIncidentServiceTypeOptionValue(serviceType), $any($event.target).checked)" />
+                      <span>{{ getIncidentServiceTypeLabel(serviceType) }}</span>
+                    </label>
+                    <div *ngIf="incidentServiceTypes.length === 0" class="inspection-ticket-service-type-empty">
+                      No service available
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-3">
+              <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                <label class="form-label small fw-500 mb-0">Parts</label>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  (click)="addIncidentPartRow()"
+                  [disabled]="areIncidentPartsAndServicesDisabled">
+                  Add part
+                </button>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0 inspection-list-ticket-parts-table">
+                  <thead class="table-light">
+                    <tr>
+                      <th scope="col">Part</th>
+                      <th scope="col" class="inspection-list-ticket-parts-available-col">Available parts</th>
+                      <th scope="col" class="inspection-list-ticket-parts-qty-col">Qty</th>
+                      <th scope="col" class="inspection-list-ticket-parts-action-col">
+                        <span class="visually-hidden">Remove row</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let row of incidentPartRows; trackBy: trackByIncidentPartRow">
+                      <td>
+                        <ng-select
+                          class="inspection-list-input"
+                          [ngModel]="row.spareId || null"
+                          [ngModelOptions]="{ standalone: true }"
+                          (ngModelChange)="setIncidentRowSpare(row.rowId, $event)"
+                          placeholder="Select Part"
+                          notFoundText="No part available"
+                          appendTo="body"
+                          dropdownPosition="auto"
+                          [disabled]="areIncidentPartsAndServicesDisabled">
+                          <ng-option *ngFor="let spare of getIncidentSpareOptions()" [value]="getIncidentSpareOptionValue(spare)">
+                            {{ getIncidentSpareLabel(spare) }}
+                          </ng-option>
+                        </ng-select>
+                      </td>
+                      <td class="inspection-list-ticket-parts-available-cell">
+                        {{ getIncidentPartAvailableQtyById(row.spareId) ?? '—' }}
+                      </td>
+                      <td class="inspection-list-ticket-parts-qty-cell">
+                        <input
+                          type="number"
+                          class="form-control form-control-sm inspection-list-input"
+                          min="1"
+                          step="1"
+                          [ngModel]="row.qty"
+                          [ngModelOptions]="{ standalone: true }"
+                          (ngModelChange)="setIncidentRowQty(row.rowId, $event)"
+                          [disabled]="areIncidentPartsAndServicesDisabled" />
+                      </td>
+                      <td class="inspection-list-ticket-parts-action-cell text-center">
+                        <button
+                          type="button"
+                          class="btn btn-link btn-sm text-danger text-decoration-none p-1"
+                          *ngIf="incidentPartRows.length > 1"
+                          (click)="removeIncidentPartRow(row.rowId)"
+                          [disabled]="areIncidentPartsAndServicesDisabled"
+                          aria-label="Remove row"
+                          title="Remove row">
+                          <i class="fa fa-times" aria-hidden="true"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label for="incident-issue" class="form-label small fw-500 mb-0">Issue Description <span class="text-danger" aria-hidden="true">*</span></label>
+              <small class="text-muted">{{ (incidentform.get('issue')?.value?.length ?? 0) }}/{{ issueMaxLength }}</small>
+            </div>
+            <textarea class="form-control inspection-list-input" id="incident-issue" placeholder="Enter issue description" formControlName="issue" rows="3"
+              [attr.maxlength]="issueMaxLength"
+              [class.is-invalid]="formValidAndTouched('issue')"></textarea>
+            <div *ngIf="getFieldError('issue', 'Issue Description')" class="text-danger fs-12 mt-1">{{ getFieldError('issue', 'Issue Description') }}</div>
+          </div>
+          <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label for="incident-note" class="form-label small fw-500 mb-0">Note</label>
+              <small class="text-muted">{{ (incidentform.get('note')?.value?.length ?? 0) }}/{{ noteMaxLength }}</small>
+            </div>
+            <textarea class="form-control inspection-list-input" id="incident-note" placeholder="Enter note" formControlName="note" rows="2"
+              [attr.maxlength]="noteMaxLength"
+              [class.is-invalid]="formValidAndTouched('note')"></textarea>
+            <div *ngIf="getFieldError('note', 'Note')" class="text-danger fs-12 mt-1">{{ getFieldError('note', 'Note') }}</div>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-500">Attachments</label>
+            <ng-container *ngIf="!isTechnicianStatusOnlyEdit">
+              <input id="incident-file-upload" type="file" class="d-none"
+                [attr.accept]="attachmentAccept" multiple
+                [disabled]="hasAttachmentUploadingInProgress"
+                (change)="onFileSelected($event)">
+              <div class="incident-attachment-upload-row">
+                <label for="incident-file-upload" class="btn btn-sm btn-outline-secondary mb-0"
+                  [class.disabled]="hasAttachmentUploadingInProgress">
+                  <i class="fa fa-cloud-upload me-1"></i> Browse Files
+                </label>
+                <small class="text-muted ms-2">{{ attachmentHint }}</small>
+              </div>
+            </ng-container>
+            <div class="d-flex flex-column gap-2 mt-2" *ngIf="attachments.length > 0">
+              <div class="d-flex justify-content-between align-items-center py-2 px-3 bg-light rounded incident-attachment-row"
+                [class.incident-attachment-row--uploading]="att.uploading"
+                *ngFor="let att of attachments; let i = index">
+                <span class="small text-truncate me-2">
+                  <i *ngIf="att.uploading" class="fa fa-spinner fa-spin me-1 text-muted"></i>
+                  {{ att.fileName || '—' }}
+                  <span *ngIf="att.uploading" class="text-muted"> (uploading…)</span>
+                </span>
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                  <button type="button" class="btn btn-sm btn-link p-0" title="View"
+                    [disabled]="att.uploading || !getAttachmentUrl(att)"
+                    (click)="viewAttachment(att, $event)" aria-label="View">
+                    <i class="fa fa-eye"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-link p-0" title="Download"
+                    [disabled]="att.uploading || !getAttachmentUrl(att)"
+                    (click)="downloadAttachment(att, $event)" aria-label="Download">
+                    <i class="fa fa-download"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-link text-danger p-0"
+                    *ngIf="!isTechnicianStatusOnlyEdit"
+                    [disabled]="att.uploading"
+                    (click)="removeAttachment(i)" aria-label="Remove">×</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-inspection-reset" (click)="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-inspection-primary" (click)="saveForm()"
+          [disabled]="hasAttachmentUploadingInProgress"
+          [title]="hasAttachmentUploadingInProgress ? 'Please wait for file uploads to finish' : ''">{{ editMode ? 'Update' : 'Submit' }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirmation (same pattern as attribute-definitions / spare / contract) -->
+<ng-template #deleteModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title" id="modal-basic-title">Incident</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">Are you sure?</p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="deleteRow()" [disabled]="deleting">
+      <span *ngIf="deleting"><i class="fa fa-spinner fa-spin me-1"></i></span>
+      {{ 'CTO.C-127' | translate }}
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+      {{ 'CTO.C-126' | translate }}
+    </button>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>

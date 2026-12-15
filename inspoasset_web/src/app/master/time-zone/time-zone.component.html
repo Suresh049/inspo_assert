@@ -1,0 +1,43 @@
+<app-curdlayout [masterScreen]="masterScreen" [rowData]="rowData" [form]="timeZoneForm" [new]="new" [save]="save"
+  [view]="view" [query]="query" [uploadFile]="uploadFile" [delete]="delete" [update]="update" [setData]="setData" [class]="this">
+
+  <form name="timeZoneForm" class="form-validation" [formGroup]="timeZoneForm">
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="timeZoneCode">{{'TIMEZONE.T-100'|translate}}</label>
+          <input type="text" class="form-control uppercase" id="timeZoneCode" placeholder="{{'TIMEZONE.T-106'|translate}}"
+            formControlName="timeZoneCode">
+          <div
+            *ngIf="timeZoneForm.controls['timeZoneCode'].invalid && (timeZoneForm.controls['timeZoneCode'].dirty || timeZoneForm.controls['timeZoneCode'].touched)"
+            class="text-danger fs-12">
+            <div *ngIf="timeZoneForm.controls['timeZoneCode'].errors?.['required']">
+              {{'CMO.C-104'|translate}}
+            </div>
+
+            <div *ngIf="timeZoneForm.controls['timeZoneCode'].errors?.['cannotContainSpace']">{{'TIMEZONE.T-102'|translate}}</div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="timeZoneName"> {{'TIMEZONE.T-103'|translate}}</label>
+          <input type="text" class="form-control" id="timeZoneName" placeholder="{{'TIMEZONE.T-107'|translate}}"
+            formControlName="timeZoneName">
+          <div
+            *ngIf="timeZoneForm.controls['timeZoneName'].invalid && (timeZoneForm.controls['timeZoneName'].dirty || timeZoneForm.controls['timeZoneName'].touched)"
+            class="text-danger fs-12">
+            <div *ngIf="timeZoneForm.controls['timeZoneName'].errors?.['required']">
+              {{'CMO.C-104'|translate}}
+            </div>
+            <div *ngIf="timeZoneForm.controls['timeZoneName'].errors?.['cannotContainSpace']">{{'TIMEZONE.T-105'|translate}}</div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</app-curdlayout>

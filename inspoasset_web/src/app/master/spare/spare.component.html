@@ -1,0 +1,265 @@
+<section class="spare-page">
+  <header class="spare-header">
+    <div class="spare-header-inner">
+      <div class="spare-title-wrap">
+        <h1 class="spare-title">Parts</h1>
+        <p class="spare-description mb-0">Manage spare parts and inventory</p>
+      </div>
+      <div class="spare-header-actions">
+        <div ngbDropdown class="spare-menu">
+          <button type="button" class="btn btn-spare-outline btn-spare-icon" ngbDropdownToggle aria-label="More options">
+            <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+          </button>
+          <div ngbDropdownMenu class="dropdown-menu-end">
+            <button ngbDropdownItem type="button" (click)="exportSpares()">
+              <i class="fa fa-file-excel-o me-2" aria-hidden="true"></i> Export
+            </button>
+            <button ngbDropdownItem type="button" (click)="spareFileInput.click()">
+              <i class="fa fa-upload me-2" aria-hidden="true"></i> Upload (.xlsx)
+            </button>
+            <div class="dropdown-divider" role="separator"></div>
+            <button ngbDropdownItem type="button" (click)="refreshPage()">
+              <i class="fa fa-refresh me-2" aria-hidden="true"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <input #spareFileInput type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden (change)="uploadFile($event)" />
+        <button type="button" class="btn btn-spare-primary" (click)="openNew()">+ New Parts</button>
+        <button type="button" class="btn btn-spare-primary" (click)="partSync()"> SAP Parts Sync</button>
+      </div>
+    </div>
+  </header>
+<div class="spare-filter-card card mb-3">
+  <div class="card-body">
+    <div class="input-group">
+      <span class="input-group-text"><i class="fa fa-search"></i></span>
+      <input type="search" class="form-control"
+        placeholder="Search by part name, number, price..."
+        [(ngModel)]="searchText"
+        (keyup.enter)="onSearch()"
+        (input)="onSearch()" />
+    </div>
+  </div>
+</div>
+  <div class="spare-card card">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table spare-table table-hover mb-0">
+          <caption class="d-none">Spare parts</caption>
+          <thead>
+            <tr>
+              <th scope="col">Id</th>
+              <th scope="col">Part name</th>
+              <th scope="col">Part number</th>
+              <th scope="col">Part price</th>
+              <th scope="col">Part quantity</th>
+              <th scope="col">Site</th>
+              <th scope="col">Vendor</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+           <tr *ngFor="let row of rowData; trackBy: trackBySpare">
+              <td>{{ row.spareId }}</td>
+              <td>{{ row.partName }}</td>
+              <td>{{ row.partNumber }}</td>
+              <td>{{ row.partPrice }}</td>
+              <td>{{ row.partQuantity }}</td>
+              <td>{{ getSiteName(row.site) }}</td>
+              <td>{{ row.vendorName }}</td>
+              <td class="text-end">
+                <div class="spare-actions btn-group btn-group-sm">
+                  <button type="button" class="btn btn-spare-view" (click)="openView(row, viewModal)" title="View">View</button>
+                  <button type="button" class="btn btn-spare-edit" (click)="openEdit(row)" title="Edit">Edit</button>
+                  <button type="button" class="btn btn-spare-delete" (click)="openDelete(row, deleteModal)" title="Delete">Delete</button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="rowData.length === 0">
+              <td colspan="8" class="text-center spare-empty">No spare parts found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="spare-card-footer card-footer d-flex justify-content-between align-items-center"
+  *ngIf="totalItems > pageSize">
+  <span>{{ paginationRangeText }}</span>
+  <div class="d-flex align-items-center gap-2">
+    <button type="button" class="btn btn-sm btn-outline-secondary"
+      [disabled]="currentPage <= 1"
+      (click)="changePage(currentPage - 1)">Previous</button>
+    <span>{{ currentPage }} / {{ totalPages }}</span>
+    <button type="button" class="btn btn-sm btn-outline-secondary"
+      [disabled]="currentPage >= totalPages"
+      (click)="currentPage = currentPage + 1">Next</button>
+  </div>
+</div>
+</section>
+
+<ng-template #viewModal let-modal>
+  <div class="modal-header spare-view-modal-header">
+    <h5 class="modal-title mb-0">View part</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body" *ngIf="viewRow">
+    <div class="spare-view">
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Id</div>
+        <div class="col-sm-8">{{ viewRow.spareId ?? '-' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Part name</div>
+        <div class="col-sm-8">{{ viewRow.partName || '-' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Part number</div>
+        <div class="col-sm-8">{{ viewRow.partNumber || '-' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Part price</div>
+        <div class="col-sm-8">{{ viewRow.partPrice ?? '-' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Part quantity</div>
+        <div class="col-sm-8">{{ viewRow.partQuantity ?? '-' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Site</div>
+        <div class="col-sm-8">{{ getSiteName(viewRow.site) }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Vendor</div>
+        <div class="col-sm-8">{{ viewRow.vendorName }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Description</div>
+        <div class="col-sm-8">{{ viewRow.description || '-' }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-footer spare-view-modal-footer">
+    <button type="button" class="btn btn-spare-cancel" (click)="modal.dismiss()">Close</button>
+  </div>
+</ng-template>
+
+<!-- Modal: Add / Edit spare -->
+<div id="spareModal" class="modal spare-modal fade" [class.show]="showModal" [class.hide]="!showModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
+    <div class="modal-content spare-modal-content">
+      <div class="modal-header spare-modal-header">
+        <h4 class="modal-title">{{ editMode ? 'Edit parts' : 'New parts' }}</h4>
+        <button type="button" class="btn spare-modal-close" aria-label="Close" (click)="closeModal()">&times;</button>
+      </div>
+      <form [formGroup]="spareForm" (ngSubmit)="submitForm()">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="partName" class="form-label mb-0">Part name <span class="text-danger">*</span></label>
+                <span class="text-muted fs-12">{{ (spareForm.get('partName')?.value?.length || 0) }}/{{ partNameMaxLength }}</span>
+              </div>
+              <input type="text" class="form-control spare-input" id="partName" placeholder="Part name"
+                formControlName="partName" [attr.maxlength]="partNameMaxLength">
+              <div *ngIf="getError('partName', 'Part name')" class="text-danger fs-12">
+                {{ getError('partName', 'Part name') }}
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="partNumber" class="form-label mb-0">Part number <span class="text-danger">*</span></label>
+                <span class="text-muted fs-12">{{ (spareForm.get('partNumber')?.value?.length || 0) }}/{{ partNumberMaxLength }}</span>
+              </div>
+              <input type="text" class="form-control spare-input" id="partNumber" placeholder="Part number"
+                formControlName="partNumber" [attr.maxlength]="partNumberMaxLength">
+              <div *ngIf="getError('partNumber', 'Part number')" class="text-danger fs-12">
+                {{ getError('partNumber', 'Part number') }}
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="partPrice" class="form-label">Part price <span class="text-danger">*</span></label>
+              <input type="text" class="form-control spare-input" id="partPrice" placeholder="Part price"
+                formControlName="partPrice" inputmode="decimal"
+                (keydown)="preventNegativeKey($event)"
+                (input)="spareForm.get('partPrice')?.markAsDirty()">
+              <div *ngIf="getError('partPrice', 'Part price') as partPriceErr" class="text-danger fs-12">
+                {{ partPriceErr }}
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="partQuantity" class="form-label">Part quantity <span class="text-danger">*</span></label>
+              <input type="text" class="form-control spare-input" id="partQuantity" placeholder="Part quantity"
+                formControlName="partQuantity" inputmode="numeric"
+                (keydown)="preventNegativeKey($event)"
+                (input)="spareForm.get('partQuantity')?.markAsDirty()">
+              <div *ngIf="getError('partQuantity', 'Part quantity') as partQtyErr" class="text-danger fs-12">
+                {{ partQtyErr }}
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="site" class="form-label">Site <span class="text-danger">*</span></label>
+              <ng-select id="site" placeholder="Select site" formControlName="site" class="spare-ng-select"
+                [appendTo]="'body'" dropdownPosition="bottom">
+                <ng-option [ngValue]="null" [disabled]="true">Select</ng-option>
+                <ng-option *ngFor="let s of sitesForForm" [value]="s?.siteId">{{ s?.siteName }}</ng-option>
+              </ng-select>
+              <div *ngIf="getError('site', 'Site')" class="text-danger fs-12">
+                {{ getError('site', 'Site') }}
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="vendor" class="form-label">Vendor <span class="text-danger">*</span></label>
+              <ng-select id="vendor" placeholder="Select vendor" formControlName="vendor" class="spare-ng-select"
+                [appendTo]="'body'" dropdownPosition="bottom">
+                <ng-option [ngValue]="null" [disabled]="true">Select</ng-option>
+                <ng-option *ngFor="let v of vendorsForForm" [value]="v?.vendorId">{{ v?.description || v?.name }}</ng-option>
+              </ng-select>
+              <div *ngIf="getError('vendor', 'Vendor')" class="text-danger fs-12">
+                {{ getError('vendor', 'Vendor') }}
+              </div>
+            </div>
+            <div class="col-12">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="description" class="form-label mb-0">Description</label>
+                <span class="text-muted fs-12">{{ (spareForm.get('description')?.value?.length || 0) }}/{{ descriptionMaxLength }}</span>
+              </div>
+              <textarea id="description" rows="2" class="form-control spare-input" placeholder="Description"
+                formControlName="description" [attr.maxlength]="descriptionMaxLength"></textarea>
+              <div *ngIf="getError('description', 'Description')" class="text-danger fs-12">
+                {{ getError('description', 'Description') }}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer spare-modal-footer">
+          <button type="button" class="btn btn-spare-cancel" (click)="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-spare-submit">{{ editMode ? 'Update' : 'Create' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+  <!-- Delete confirmation (same pattern as attribute-definitions / curdlayout) -->
+  <ng-template #deleteModal let-modal>
+    <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+      <h5 class="modal-title" id="modal-basic-title">Spare</h5>
+      <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+    <div class="modal-body curdlayout-modal-body">
+      <p class="mb-0">Are you sure?</p>
+    </div>
+    <div class="modal-footer curdlayout-modal-footer">
+      <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="deleteRow()">
+        {{ 'CTO.C-127' | translate }}
+      </button>
+      <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+        {{ 'CTO.C-126' | translate }}
+      </button>
+    </div>
+  </ng-template>
+
+<notifier-container></notifier-container>

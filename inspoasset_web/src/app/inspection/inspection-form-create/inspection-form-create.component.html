@@ -1,0 +1,388 @@
+<section class="ifcreate-page">
+
+  <div *ngIf="pageLoading" class="ifcreate-page-loading text-center py-5" role="status" aria-live="polite">
+    <i class="fa fa-spinner fa-spin fa-2x" aria-hidden="true"></i>
+    <p class="mt-2 mb-0">Loading form…</p>
+  </div>
+
+  <!-- ── Page header ──────────────────────────────────────────────────── -->
+  <header class="ifcreate-header" *ngIf="!pageLoading">
+    <div class="ifcreate-header-inner">
+      <div>
+        <h1 class="ifcreate-title">{{ isEditMode ? 'Edit inspection form' : 'Create inspection form' }}</h1>
+        <p class="ifcreate-desc">
+          {{ isEditMode
+            ? 'Update the form details, asset, and per-part checklists.'
+            : 'Define the form, select an asset, then configure a checklist for each part.' }}
+        </p>
+      </div>
+      <div class="ifcreate-header-actions">
+        <a [routerLink]="['/', langRoute, 'home', 'inspection-forms']"
+           class="btn ifcreate-btn-outline">
+          <i class="fa fa-arrow-left me-1" aria-hidden="true"></i> Back to forms
+        </a>
+        <button
+          type="button"
+          class="btn ifcreate-btn-outline"
+          (click)="submitDraft()"
+          [disabled]="saving">
+          <span *ngIf="saving"><i class="fa fa-spinner fa-spin me-1" aria-hidden="true"></i></span>
+          Save as draft
+        </button>
+        <button
+          type="button"
+          class="btn ifcreate-btn-primary"
+          (click)="submitActive()"
+          [disabled]="saving">
+          <span *ngIf="saving"><i class="fa fa-spinner fa-spin me-1" aria-hidden="true"></i></span>
+          <i *ngIf="!saving" class="fa fa-check me-1" aria-hidden="true"></i>
+          Publish form
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Main form card ───────────────────────────────────────────────── -->
+  <div class="ifcreate-card card" *ngIf="!pageLoading">
+    <div class="ifcreate-card-body card-body">
+      <form [formGroup]="formGroup" novalidate>
+
+        <!-- Form name -->
+        <div class="ifcreate-field">
+          <div class="ifcreate-field-label-row">
+            <label class="form-label mb-0" for="ifcreate-name">
+              Form name <span class="ifcreate-required">*</span>
+            </label>
+            <span class="ifcreate-char-count">{{ nameCharCount }}/{{ formNameMaxLength }}</span>
+          </div>
+          <input
+            id="ifcreate-name"
+            type="text"
+            class="form-control"
+            [class.is-invalid]="getFieldError('name','Form name')"
+            formControlName="name"
+            [attr.maxlength]="formNameMaxLength"
+            autocomplete="off"
+            placeholder="e.g. Safety inspection" />
+          <div *ngIf="getFieldError('name','Form name')" class="ifcreate-error-msg">
+            {{ getFieldError('name','Form name') }}
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="ifcreate-field">
+          <div class="ifcreate-field-label-row">
+            <label class="form-label mb-0" for="ifcreate-desc">Description</label>
+            <span class="ifcreate-char-count">{{ descCharCount }}/{{ formDescMaxLength }}</span>
+          </div>
+          <textarea
+            id="ifcreate-desc"
+            class="form-control ifcreate-desc-ta"
+            formControlName="description"
+            [attr.maxlength]="formDescMaxLength"
+            rows="2"
+            placeholder="What this form is used for…"></textarea>
+          <div *ngIf="getFieldError('description','Description')" class="ifcreate-error-msg">
+            {{ getFieldError('description','Description') }}
+          </div>
+        </div>
+
+        <!-- Asset select -->
+        <div class="ifcreate-field">
+          <label class="form-label" for="ifcreate-asset">
+            Asset <span class="ifcreate-required">*</span>
+          </label>
+          <ng-select
+            id="ifcreate-asset"
+            [items]="assets"
+            bindLabel="name"
+            bindValue="assetId"
+            formControlName="assetId"
+            placeholder="— Select an asset —"
+            [loading]="assetsLoading"
+            [appendTo]="'body'"
+            dropdownPosition="auto"
+            [class.is-invalid]="getFieldError('assetId','Asset')">
+            <ng-template ng-option-tmp let-item="item">
+              {{ assetLabel(item) }}
+            </ng-template>
+            <ng-template ng-label-tmp let-item="item">
+              {{ assetLabel(item) }}
+            </ng-template>
+          </ng-select>
+          <div *ngIf="getFieldError('assetId','Asset')" class="ifcreate-error-msg">
+            {{ getFieldError('assetId','Asset') }}
+          </div>
+        </div>
+
+      </form><!-- /form ends here; parts section is outside reactive form -->
+
+      <!-- ── Parts section ─────────────────────────────────────────────── -->
+      <ng-container *ngIf="formGroup.get('assetId')?.value">
+        <div class="ifcreate-divider"></div>
+
+        <!-- Loading -->
+        <div *ngIf="partsLoading" class="ifcreate-parts-loading" role="status" aria-live="polite">
+          <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
+          <span>Loading parts…</span>
+        </div>
+
+        <!-- No parts -->
+        <div *ngIf="!partsLoading && partStates.length === 0" class="ifcreate-parts-empty">
+          <i class="fa fa-info-circle" aria-hidden="true"></i>
+          No parts found for this asset.
+        </div>
+
+        <!-- Parts list -->
+        <ng-container *ngIf="!partsLoading && partStates.length > 0">
+          <div class="ifcreate-parts-header">
+            <span class="ifcreate-section-label">
+              <i class="fa fa-th-list me-1" aria-hidden="true"></i>
+              Parts ({{ partStates.length }})
+            </span>
+            <span class="ifcreate-progress-text">
+              {{ completedPartsCount }} / {{ partStates.length }} configured
+            </span>
+          </div>
+
+          <!-- Progress bar -->
+          <div class="ifcreate-progress-bar-wrap" aria-label="Checklist configuration progress">
+            <div class="ifcreate-progress-bar-fill" [style.width.%]="progressPct"></div>
+          </div>
+
+          <!-- Part rows -->
+          <div class="ifcreate-parts-list mt-3">
+            <div
+              *ngFor="let ps of partStates; let i = index; trackBy: trackByIndex"
+              class="ifcreate-part-row"
+              [class.ifcreate-part-row--done]="ps.items.length > 0">
+
+              <!-- Index bubble -->
+              <div class="ifcreate-part-index" aria-hidden="true">{{ i + 1 }}</div>
+
+              <!-- Part info -->
+              <div class="ifcreate-part-info">
+                <div class="ifcreate-part-name">{{ ps.part.partName }}</div>
+                <div class="ifcreate-part-number">{{ ps.part.partNumber }}</div>
+              </div>
+
+              <!-- Item count badge + checklist button -->
+              <div class="ifcreate-part-actions">
+                <span
+                  *ngIf="ps.items.length > 0"
+                  class="ifcreate-cl-count-badge">
+                  {{ ps.items.length }} item{{ ps.items.length === 1 ? '' : 's' }}
+                </span>
+                <button
+                  type="button"
+                  class="btn ifcreate-btn-checklist"
+                  [class.ifcreate-btn-checklist--done]="ps.items.length > 0"
+                  (click)="openChecklistModal(ps, checklistModal)">
+                  <i class="fa fa-{{ ps.items.length > 0 ? 'pencil' : 'plus' }} me-1" aria-hidden="true"></i>
+                  {{ ps.items.length > 0 ? 'Edit checklist' : 'Add checklist' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+      </ng-container>
+
+      <!-- ── Submit row (Removed as buttons moved to header) ────────────────── -->
+    </div><!-- /card-body -->
+  </div><!-- /card -->
+
+</section>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     Checklist modal (per-part)
+══════════════════════════════════════════════════════════════════════════ -->
+<ng-template #checklistModal let-modal>
+  <div class="modal-header ifcreate-modal-header">
+    <h5 class="modal-title">
+      <i class="fa fa-list-ul me-2" aria-hidden="true"></i>
+      Checklist — {{ activePartState?.part?.partName }}
+    </h5>
+    <button
+      type="button"
+      class="btn-close"
+      (click)="dismissChecklistModal()"
+      aria-label="Close"></button>
+  </div>
+
+  <div class="modal-body ifcreate-modal-body" *ngIf="activePartState">
+
+    <!-- Existing items -->
+    <ng-container *ngIf="activePartState.items.length > 0">
+      <div class="ifcreate-cl-table-wrap">
+        <table class="table table-sm ifcreate-cl-table mb-0">
+          <caption class="visually-hidden">Checklist items for {{ activePartState.part.partName }}</caption>
+          <thead>
+            <tr>
+              <th style="width:36px"></th>
+              <th style="width:40px">#</th>
+              <th>Question</th>
+              <th style="width:120px">Answer type</th>
+              <th style="width:80px">Required</th>
+              <th style="width:100px">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="let it of activePartState.items; let i = index; trackBy: trackByIndex"
+              class="ifcreate-cl-row"
+              [class.ifcreate-cl-row--drag-over]="dragOverIdx === i && dragFromIdx !== null && dragFromIdx !== i"
+              (dragover)="onDragOver(i, $event)"
+              (drop)="onDrop(i, $event)">
+
+              <!-- Drag handle -->
+              <td class="ifcreate-drag-td">
+                <span
+                  class="ifcreate-drag-handle"
+                  draggable="true"
+                  title="Drag to reorder"
+                  aria-label="Drag to reorder"
+                  (dragstart)="onDragStart(i, $event)"
+                  (dragend)="onDragEnd()">
+                  <i class="fa fa-arrows-v" aria-hidden="true"></i>
+                </span>
+              </td>
+
+              <td class="align-middle">{{ it.sequence }}</td>
+
+              <!-- Editable label textarea -->
+              <td class="ifcreate-cl-label-td">
+                <div class="ifcreate-cl-label-char-count">
+                  {{ (it.label || '').length }}/{{ checklistLabelMaxLen }}
+                </div>
+                <textarea
+                  #clLabelTa
+                  rows="1"
+                  class="form-control form-control-sm ifcreate-cl-label-ta"
+                  [class.is-invalid]="activePartState.rowErrors[i]?.label"
+                  [(ngModel)]="it.label"
+                  [ngModelOptions]="{standalone: true}"
+                  [attr.maxlength]="checklistLabelMaxLen"
+                  placeholder="Question text"
+                  (input)="resizeTa(clLabelTa)"
+                  (ngModelChange)="resizeTa(clLabelTa)"></textarea>
+                <div *ngIf="activePartState.rowErrors[i]?.label" class="ifcreate-error-msg">
+                  {{ activePartState.rowErrors[i].label }}
+                </div>
+              </td>
+
+              <!-- Answer type -->
+              <td class="align-middle">
+                <select
+                  class="form-select form-select-sm"
+                  [(ngModel)]="it.itemType"
+                  [ngModelOptions]="{standalone: true}">
+                  <option *ngFor="let t of itemTypes" [value]="t.value">{{ t.label }}</option>
+                </select>
+              </td>
+
+              <!-- Required checkbox -->
+              <td class="align-middle text-center">
+                <input
+                  type="checkbox"
+                  class="form-check-input"
+                  [(ngModel)]="it.required"
+                  [ngModelOptions]="{standalone: true}"
+                  [attr.aria-label]="'Required: ' + it.label" />
+              </td>
+
+              <!-- Remove -->
+              <td class="align-middle">
+                <button
+                  type="button"
+                  class="btn btn-sm ifcreate-btn-remove"
+                  (click)="removeChecklistItem(activePartState, i)"
+                  title="Remove item"
+                  [attr.aria-label]="'Remove: ' + it.label">
+                  <i class="fa fa-trash" aria-hidden="true"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+
+    <p *ngIf="activePartState.items.length === 0" class="text-muted small mb-3">
+      No checklist items yet. Add the first question below.
+    </p>
+
+    <!-- Add-item form -->
+    <div class="ifcreate-add-item-block">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="ifcreate-add-item-title mb-0">Add checklist item</div>
+        <button
+          type="button"
+          class="btn btn-sm ifcreate-btn-primary"
+          style="padding: 4px 12px; font-size: 11px;"
+          (click)="addDraftItemToModal()">
+          <i class="fa fa-plus me-1" aria-hidden="true"></i> Add item
+        </button>
+      </div>
+
+      <div class="row g-2 align-items-end">
+        <!-- Label -->
+        <div class="col-12">
+          <label class="form-label form-label-sm mb-1" for="draft-label">
+            Question text <span class="ifcreate-required">*</span>
+          </label>
+          <input
+            id="draft-label"
+            type="text"
+            class="form-control form-control-sm"
+            [class.is-invalid]="draftItemError"
+            [(ngModel)]="draftItem.label"
+            [attr.maxlength]="checklistLabelMaxLen"
+            placeholder="e.g. Inspect roller for cracks"
+            (keydown.enter)="$event.preventDefault(); addDraftItemToModal()" />
+          <div *ngIf="draftItemError" class="ifcreate-error-msg">{{ draftItemError }}</div>
+        </div>
+
+        <!-- Type + Required -->
+        <div class="col-sm-6">
+          <label class="form-label form-label-sm mb-1">Answer type</label>
+          <select class="form-select form-select-sm" [(ngModel)]="draftItem.itemType">
+            <option *ngFor="let t of itemTypes" [value]="t.value">{{ t.label }}</option>
+          </select>
+        </div>
+
+        <div class="col-sm-6 d-flex align-items-end" style="padding-bottom: 6px">
+          <div class="form-check mb-0">
+            <input
+              type="checkbox"
+              class="form-check-input"
+              id="draft-required"
+              [(ngModel)]="draftItem.required" />
+            <label class="form-check-label" for="draft-required">Required</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /modal-body -->
+
+  <div class="modal-footer ifcreate-modal-footer">
+    <span class="ifcreate-modal-item-count text-muted me-auto">
+      {{ activePartState?.items?.length ?? 0 }} item{{ (activePartState?.items?.length ?? 0) === 1 ? '' : 's' }}
+    </span>
+    <button
+      type="button"
+      class="btn ifcreate-btn-outline me-2"
+      (click)="dismissChecklistModal()">
+      Cancel
+    </button>
+    <button
+      type="button"
+      class="btn ifcreate-btn-primary"
+      (click)="dismissChecklistModal()">
+      <i class="fa fa-check me-1" aria-hidden="true"></i> Done
+    </button>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>

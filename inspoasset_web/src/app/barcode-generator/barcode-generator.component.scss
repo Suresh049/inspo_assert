@@ -1,0 +1,253 @@
+/* Barcode Generator – layout and theme #72c052 / #000000 */
+.barcode-page {
+  padding: 0 15px 20px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* ----- Header ----- */
+.barcode-header {
+  border-bottom: 1px solid #eee;
+  margin-bottom: 20px;
+}
+
+.barcode-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 0 16px;
+}
+
+.barcode-title-wrap {
+  min-width: 0;
+}
+
+.barcode-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: #000000;
+  margin: 0 0 2px 0;
+  line-height: 1.3;
+}
+
+.barcode-description {
+  font-size: 13px;
+  color: #666;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.btn-barcode-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #000000;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+
+  &:hover {
+    border-color: #72c052;
+    color: #72c052;
+    background: rgba(114, 192, 82, 0.06);
+  }
+}
+
+/* ----- Form card ----- */
+.barcode-card {
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.barcode-card .card-body {
+  padding: 24px;
+}
+
+.barcode-card-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: #000000;
+  margin: 0 0 4px 0;
+  line-height: 1.3;
+}
+
+.barcode-card-description {
+  margin-bottom: 0;
+}
+
+.barcode-form .form-label {
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 6px;
+}
+
+.barcode-input {
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+
+  &:focus {
+    border-color: #72c052;
+    box-shadow: 0 0 0 3px rgba(114, 192, 82, 0.2);
+    outline: 0;
+  }
+
+  &::placeholder {
+    color: #999;
+  }
+}
+
+.barcode-form-actions {
+  margin-top: 20px;
+  padding-top: 4px;
+}
+
+.btn-barcode-generate {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: #72c052;
+  border: 1px solid #72c052;
+  border-radius: 6px;
+  transition: background 0.2s, border-color 0.2s, opacity 0.2s;
+
+  &:hover {
+    background: #5fa83d;
+    border-color: #5fa83d;
+    color: #fff;
+  }
+
+  &:focus {
+    box-shadow: 0 0 0 3px rgba(114, 192, 82, 0.3);
+    outline: 0;
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+}
+
+/* ----- Results card ----- */
+.barcode-results-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.btn-barcode-print {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: #000000;
+  border: 1px solid #000000;
+  border-radius: 6px;
+  transition: background 0.2s, border-color 0.2s, opacity 0.2s;
+
+  &:hover {
+    background: #333;
+    border-color: #333;
+    color: #fff;
+  }
+
+  &:focus {
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.2);
+    outline: 0;
+  }
+}
+
+.barcode-results-scroll {
+  max-height: 480px;
+  overflow: auto;
+  padding: 4px 0;
+}
+
+.barcode-item {
+  background: #fafafa;
+  border: 1px solid #eee;
+  border-radius: 6px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 80px;
+}
+
+.barcode-svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Scrollbar */
+.barcode-results-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.barcode-results-scroll::-webkit-scrollbar-track {
+  background: #f0f0f0;
+  border-radius: 4px;
+}
+
+.barcode-results-scroll::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 4px;
+}
+
+.barcode-results-scroll::-webkit-scrollbar-thumb:hover {
+  background: #72c052;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .barcode-header-inner {
+    padding: 12px 0 14px;
+  }
+
+  .barcode-title {
+    font-size: 18px;
+  }
+
+  .barcode-card .card-body {
+    padding: 16px;
+  }
+
+  .barcode-results-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .btn-barcode-print {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .barcode-results-scroll {
+    max-height: 400px;
+  }
+
+  .barcode-item {
+    min-height: 70px;
+    padding: 10px;
+  }
+}

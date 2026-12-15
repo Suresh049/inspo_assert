@@ -1,0 +1,241 @@
+.robot-list-page {
+  padding: 0 15px 20px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.asset-list-header {
+  border-bottom: 1px solid #eee;
+  margin-bottom: 16px;
+}
+
+.asset-list-header-inner {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 0 16px;
+}
+
+.asset-list-title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.asset-list-description {
+  margin-top: 2px;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.asset-list-header-stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.asset-list-header-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.asset-list-header-stat-icon {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(17, 24, 39, 0.08);
+  color: #111827;
+}
+
+.asset-list-header-stat-icon-success {
+  background: rgba(34, 197, 94, 0.18);
+  color: #166534;
+}
+
+.asset-list-header-stat-icon-info {
+  background: rgba(59, 130, 246, 0.16);
+  color: #1d4ed8;
+}
+
+.asset-list-header-stat-content {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.asset-list-header-stat-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.asset-list-header-stat-label {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.asset-list-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-asset-list-primary {
+  background: #72c052;
+  border: 1px solid #72c052;
+  color: #fff;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-weight: 600;
+}
+
+.btn-robot-outline {
+  border: 1px solid #ddd;
+  background: #fff;
+  color: #333;
+  border-radius: 8px;
+}
+
+.btn-robot-icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.asset-list-filter-card,
+.asset-list-card {
+  border: 1px solid #e8e8e8;
+  border-radius: 10px;
+}
+
+.asset-list-filter-card {
+  margin-bottom: 12px;
+}
+
+.asset-list-filter-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.asset-list-filter-search {
+  flex: 1;
+}
+
+.asset-list-filter-selects {
+  display: flex;
+  gap: 8px;
+  min-width: 260px;
+}
+
+.asset-list-ng-select {
+  min-width: 180px;
+}
+
+/* Same green Apply as asset-list / inspection filters */
+.btn-asset-list-apply {
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #fff;
+  background: #72c052;
+  border: 1px solid #72c052;
+  border-radius: 6px;
+  &:hover {
+    background: #5fa83d;
+    border-color: #5fa83d;
+    color: #fff;
+  }
+}
+
+.asset-list-actions-cell {
+  width: 1%;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.asset-list-row-actions {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.asset-list-row-actions .btn {
+  flex-shrink: 0;
+}
+
+.asset-list-btn-view {
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #72c052;
+  background: #fff;
+  border: 1px solid #72c052;
+  border-radius: 6px;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  &:hover {
+    background: rgba(114, 192, 82, 0.08);
+    color: #5fa83d;
+    border-color: #5fa83d;
+  }
+}
+
+.asset-list-btn-edit {
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #495057;
+  background: #fff;
+  border: 1px solid #adb5bd;
+  border-radius: 6px;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+  &:hover {
+    border-color: #6c757d;
+    color: #343a40;
+    background: #f8f9fa;
+  }
+}
+
+.asset-list-btn-delete {
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #f44336;
+  background: #fff;
+  border: 1px solid #f44336;
+  border-radius: 6px;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  &:hover {
+    background: rgba(244, 67, 54, 0.08);
+    color: #e53935;
+    border-color: #e53935;
+  }
+}
+
+@media (max-width: 992px) {
+  .asset-list-header-inner {
+    grid-template-columns: 1fr;
+    align-items: flex-start;
+  }
+
+  .asset-list-filter-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .asset-list-filter-selects {
+    min-width: 0;
+  }
+}

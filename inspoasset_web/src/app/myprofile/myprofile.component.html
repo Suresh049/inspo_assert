@@ -1,0 +1,185 @@
+<section class="myprofile-page">
+  <header class="myprofile-header">
+    <div class="myprofile-header-inner">
+      <div class="myprofile-title-wrap">
+        <h1 class="myprofile-title">{{ 'CONDITION.C-104' | translate }}</h1>
+        <p class="myprofile-description">{{ 'MYPROFILE.MP-100' | translate }}</p>
+      </div>
+    </div>
+  </header>
+
+  <form [formGroup]="personalDetailsForm" (ngSubmit)="update()">
+    <div class="myprofile-card card">
+      <div class="card-body myprofile-body">
+        <div class="row g-4">
+          <!-- Sidebar: Avatar + Upload -->
+          <div class="col-md-3">
+            <div class="myprofile-sidebar">
+              <div class="myprofile-avatar-wrap">
+                <img [src]="userInfo?.data?.user?.imageUrl || '/assets/images/avatar/avatar-1.png'" class="myprofile-avatar" alt="Profile">
+              </div>
+              <div class="myprofile-upload">
+                <label for="file-upload" class="myprofile-upload-btn">
+                  <i class="fa fa-cloud-upload"></i> {{ 'PROFILE.P-114' | translate }}
+                </label>
+                <input id="file-upload" type="file" accept=".png, .jpg, .jpeg" (change)="onFileSelect($event, '', 'profileImage')">
+              </div>
+            </div>
+          </div>
+
+          <!-- Main: Form sections -->
+          <div class="col-md-9">
+            <div class="myprofile-form">
+              <!-- Personal info -->
+              <div class="myprofile-section">
+                <h5 class="myprofile-section-title">{{ 'MYPROFILE.MP-100' | translate }}</h5>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label" for="firstName">{{ 'USER.U-100' | translate }}</label>
+                    <input type="text" class="form-control myprofile-input" maxlength="30"
+                      onkeydown="return /[a-z,A-Z, Backspace]/i.test(event.key)" id="firstName"
+                      placeholder="{{ 'CMO.C-131' | translate }}" formControlName="firstName">
+                    <div class="text-danger fs-12" *ngIf="personalDetailsForm.controls['firstName'].invalid && (personalDetailsForm.controls['firstName'].dirty || personalDetailsForm.controls['firstName'].touched)">
+                      <div *ngIf="personalDetailsForm.controls['firstName'].errors?.whitespace || personalDetailsForm.controls['firstName'].errors?.pattern">{{ 'CMO.C-104' | translate }}</div>
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="lastName">{{ 'USER.U-103' | translate }}</label>
+                    <input type="text" class="form-control myprofile-input" maxlength="30"
+                      onkeydown="return /[a-z,A-Z, Backspace]/i.test(event.key)" id="lastName"
+                      placeholder="{{ 'CMO.C-109' | translate }}" formControlName="lastName">
+                    <div class="text-danger fs-12" *ngIf="personalDetailsForm.controls['lastName'].invalid && (personalDetailsForm.controls['lastName'].dirty || personalDetailsForm.controls['lastName'].touched)">
+                      <div *ngIf="personalDetailsForm.controls['lastName'].errors?.whitespace || personalDetailsForm.controls['lastName'].errors?.pattern">{{ 'CMO.C-104' | translate }}</div>
+                    </div>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label">{{ 'USER.U-109' | translate }}</label>
+                    <input type="text" formControlName="email" class="form-control myprofile-input" placeholder="Enter email id" readonly>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Address / extra (DR, CP, CM, CT, Pharmacist) -->
+              <div class="myprofile-section" *ngIf="role?.roleName === 'DR' || role?.roleName === 'CP' || role?.roleName === 'CM' || role?.roleName === 'CT' || role?.roleName === 'Pharmacist'">
+                <h5 class="myprofile-section-title">{{ 'CMO.C-145' | translate }}</h5>
+                <div class="row g-3">
+                  <div class="col-12">
+                    <label class="form-label" for="address">{{ 'CMO.C-145' | translate }} 1</label>
+                    <input type="text" class="form-control myprofile-input" formControlName="address" id="address" placeholder="{{ 'CTO.C-130' | translate }}">
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="address1">{{ 'CMO.C-145' | translate }} 2</label>
+                    <input type="text" class="form-control myprofile-input" formControlName="address1" id="address1" placeholder="{{ 'CTO.C-130' | translate }}">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="country">{{ 'CMO.C-147' | translate }}</label>
+                    <ng-select type="text" placeholder="Select country" id="country" formControlName="country" (change)="getStates($event)">
+                      <ng-option *ngFor="let country of Countries" [value]="country.countryCode" [disabled]="country.countryName === 'Select country'">{{ country.countryName }}</ng-option>
+                    </ng-select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="state">{{ 'CMO.C-148' | translate }}</label>
+                    <ng-select type="text" placeholder="Select state" id="state" formControlName="state" (change)="getCity($event)">
+                      <ng-option *ngFor="let state of states" [value]="state.stateCode" [disabled]="state.stateName === 'Select State'">{{ state.stateName }}</ng-option>
+                    </ng-select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="pinCode">{{ 'CMO.C-150' | translate }}</label>
+                    <input type="text" class="form-control myprofile-input" (keypress)="keyPressNumbers($event)" formControlName="pinCode" placeholder="{{ 'CMO.C-151' | translate }}" maxlength="6">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="territory">{{ 'CMO.C-152' | translate }}</label>
+                    <ng-select type="text" placeholder="Select territory" id="territory" formControlName="territory">
+                      <ng-option *ngFor="let territory of territories" [value]="territory.territoryCode" [disabled]="territory.territoryName === 'Select Territory'">{{ territory.territoryName }}</ng-option>
+                    </ng-select>
+                  </div>
+                  <div class="col-12" *ngIf="role?.roleName !== 'CG'">
+                    <label class="form-label" for="govtType">{{ 'CMO.C-142' | translate }}</label>
+                    <ng-select type="text" id="govtType" formControlName="govtType" placeholder="Select Id type">
+                      <ng-option value="gvt_id_type" [defaultSelected]="true" disabled>--{{ 'CMO.C-137' | translate }}</ng-option>
+                      <ng-option value="Aadhar Card">{{ 'CMO.C-138' | translate }}</ng-option>
+                      <ng-option value="Pan Card">{{ 'CMO.C-139' | translate }}</ng-option>
+                      <ng-option value="Driving License">{{ 'CMO.C-140' | translate }}</ng-option>
+                      <ng-option value="Passport No">Passport No</ng-option>
+                    </ng-select>
+                  </div>
+                  <div class="col-12" *ngIf="role?.roleName !== 'CG'">
+                    <label class="form-label" for="govtId">{{ 'CMO.C-141' | translate }}</label>
+                    <input type="text" class="form-control myprofile-input" id="govtId" placeholder="{{ 'CMO.C-143' | translate }}" maxlength="20" formControlName="govtId" onkeydown="return /[a-z,A-Z,0-9]/i.test(event.key)">
+                    <div class="text-danger fs-12" *ngIf="personalDetailsForm.controls['govtId'].invalid && (personalDetailsForm.controls['govtId'].dirty || personalDetailsForm.controls['govtId'].touched)">
+                      <div *ngIf="personalDetailsForm.controls['govtId'].errors?.pattern">{{ 'CMO.C-104' | translate }}</div>
+                    </div>
+                  </div>
+                  <div class="col-12" *ngIf="role?.roleName === 'CM' || role?.roleName === 'CP'">
+                    <label class="form-label" for="aboutYourShelf">{{ 'CMO.C-128' | translate }}</label>
+                    <textarea class="form-control myprofile-input" id="aboutYourShelf" rows="3" placeholder="{{ 'CMO.C-129' | translate }}" maxlength="1000" formControlName="aboutYourShelf"></textarea>
+                    <div class="text-danger fs-12" *ngIf="personalDetailsForm.controls.aboutYourShelf?.errors">
+                      <div *ngIf="personalDetailsForm.controls.aboutYourShelf?.errors?.required">{{ 'CMO.C-104' | translate }}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- CG: proof + address -->
+              <div class="myprofile-section" *ngIf="role?.roleName === 'CG'">
+                <h5 class="myprofile-section-title">{{ 'CMO.C-145' | translate }}</h5>
+                <div class="row g-3">
+                  <div class="col-12">
+                    <label class="form-label" for="proofId">{{ 'CMO.C-141' | translate }}</label>
+                    <input type="text" class="form-control myprofile-input" id="proofId" placeholder="{{ 'CMO.C-143' | translate }}" formControlName="proofId" (keypress)="keyPressAlphaNumericWithCharacters($event)">
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="proofType">{{ 'CMO.C-142' | translate }}</label>
+                    <ng-select type="text" id="proofType" formControlName="proofType" placeholder="Select Id type">
+                      <ng-option value="gvt_id_type" [defaultSelected]="true" disabled>--{{ 'CMO.C-137' | translate }}</ng-option>
+                      <ng-option value="Aadhar Card">{{ 'CMO.C-138' | translate }}</ng-option>
+                      <ng-option value="Pan Card">{{ 'CMO.C-139' | translate }}</ng-option>
+                      <ng-option value="Driving License">{{ 'CMO.C-140' | translate }}</ng-option>
+                      <ng-option value="Passport No">Passport No</ng-option>
+                    </ng-select>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="address">Current Address</label>
+                    <textarea rows="4" class="form-control myprofile-input" formControlName="address" id="address" placeholder="Enter your current address"></textarea>
+                  </div>
+                </div>
+              </div>
+
+              <!-- VT and other roles: address + phone -->
+              <div class="myprofile-section" *ngIf="role?.roleName === 'VT' || (role?.roleName !== 'Admin' && role?.roleName !== 'CG' && role?.roleName !== 'DR' && role?.roleName !== 'CP' && role?.roleName !== 'CM' && role?.roleName !== 'CT' && role?.roleName !== 'Pharmacist')">
+                <h5 class="myprofile-section-title">{{ 'CMO.C-145' | translate }}</h5>
+                <div class="row g-3">
+                  <div class="col-12">
+                    <label class="form-label" for="address1">{{ 'CMO.C-145' | translate }} 1</label>
+                    <input type="text" class="form-control myprofile-input" formControlName="address" id="address1" readonly placeholder="Enter address">
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="address2">{{ 'CMO.C-145' | translate }} 2</label>
+                    <input type="text" class="form-control myprofile-input" formControlName="address1" id="address2" readonly placeholder="Enter address">
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="phoneNo">{{ 'CMO.C-116' | translate }}</label>
+                    <input type="text" class="form-control myprofile-input" formControlName="phoneNo" id="phoneNo" maxlength="10" (keypress)="keyPressNumbers($event)" placeholder="{{ 'D_ONBOARD.D-186' | translate }}">
+                    <div class="text-danger fs-12" *ngIf="personalDetailsForm.controls.phoneNo?.errors">
+                      <div *ngIf="personalDetailsForm.controls.phoneNo?.errors?.required">{{ 'CMO.C-104' | translate }}</div>
+                      <div *ngIf="personalDetailsForm.controls.phoneNo?.errors?.pattern || personalDetailsForm.controls.phoneNo?.errors?.maxlength || personalDetailsForm.controls.phoneNo?.errors?.minlength">{{ 'CTO.C-135' | translate }}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Submit -->
+              <div class="myprofile-actions">
+                <button type="submit" class="btn myprofile-submit-btn">
+                  <i class="fa fa-save"></i> {{ 'CMO.C-105' | translate }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</section>
+
+<notifier-container></notifier-container>

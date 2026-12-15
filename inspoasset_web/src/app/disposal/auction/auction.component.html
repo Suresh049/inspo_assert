@@ -1,0 +1,189 @@
+<section class="auction-page">
+  <header class="auction-header">
+    <div class="auction-header-inner">
+      <div class="auction-title-wrap">
+        <h1 class="auction-title">Auctions</h1>
+        <p class="auction-description mb-0">Manage asset auctions</p>
+      </div>
+      <div class="auction-header-actions">
+        <div ngbDropdown class="auction-menu">
+          <button type="button" class="btn btn-auction-outline btn-auction-icon" ngbDropdownToggle aria-label="More options">
+            <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+          </button>
+          <div ngbDropdownMenu class="dropdown-menu-end">
+            <button ngbDropdownItem type="button" (click)="exportAuctions()">
+              <i class="fa fa-file-excel-o me-2" aria-hidden="true"></i> Export
+            </button>
+            <div class="dropdown-divider" role="separator"></div>
+            <button ngbDropdownItem type="button" (click)="refreshPage()">
+              <i class="fa fa-refresh me-2" aria-hidden="true"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-auction-primary" (click)="openNew()">New auction</button>
+      </div>
+    </div>
+  </header>
+<div class="card mb-3">
+  <div class="card-body">
+    <div class="input-group">
+      <span class="input-group-text"><i class="fa fa-search"></i></span>
+      <input type="search" class="form-control"
+        placeholder="Search by name, location, status..."
+        [(ngModel)]="searchText"
+        name="searchText"
+        (ngModelChange)="onSearch()" />
+    </div>
+  </div>
+</div>
+  <div class="auction-card card">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table auction-table table-hover mb-0">
+          <caption class="d-none">Auctions</caption>
+          <thead>
+            <tr>
+              <th scope="col">Auction number</th>
+              <th scope="col">Name</th>
+              <th scope="col">Scheduled date</th>
+              <th scope="col">Location</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of rowData; trackBy: trackByAuction">
+              <td>{{ row.auctionNumber }}</td>
+              <td>{{ row.auctionName }}</td>
+              <td>{{ row.scheduledDate | date:'shortDate' }}</td>
+              <td>{{ row.location }}</td>
+              <td><span class="auction-badge" [ngClass]="getStatusClass(row.status)">{{ getStatusLabel(row.status) }}</span></td>
+              <td class="text-end">
+                <div class="auction-actions btn-group btn-group-sm">
+                  <button type="button" class="btn btn-auction-view" (click)="view(row)" title="View" aria-label="View">
+                    <i class="fa fa-eye"></i>
+                  </button>
+                  <button type="button" class="btn btn-auction-edit" (click)="openEdit(row)" title="Edit" aria-label="Edit">
+                    <i class="fa fa-edit"></i>
+                  </button>
+                  <button type="button" class="btn btn-auction-delete" (click)="openDelete(row, deleteModal)" title="Delete" aria-label="Delete">
+                    <i class="fa fa-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="rowData.length === 0">
+              <td colspan="6" class="text-center auction-empty">No auctions found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+   <div class="card-footer d-flex justify-content-between align-items-center"
+    *ngIf="totalItems > pageSize">
+    <span>{{ paginationRangeText }}</span>
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="btn btn-sm btn-outline-secondary"
+        [disabled]="currentPage <= 1"
+        (click)="changePage(currentPage - 1)">Previous</button>
+      <span>{{ currentPage }} / {{ totalPages }}</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary"
+        [disabled]="currentPage >= totalPages"
+        (click)="changePage(currentPage + 1)">Next</button>
+    </div>
+  </div>
+</section>
+
+<!-- Modal: Add / Edit auction -->
+<div id="auctionModal" class="modal auction-modal fade" [class.show]="showModal" [class.hide]="!showModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+    <div class="modal-content auction-modal-content">
+      <div class="modal-header auction-modal-header">
+        <h4 class="modal-title">{{ editMode ? 'Edit auction' : 'New auction' }}</h4>
+        <button type="button" class="btn auction-modal-close" aria-label="Close" (click)="closeModal()">&times;</button>
+      </div>
+      <form [formGroup]="auctionForm" (ngSubmit)="submitForm()">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label for="auctionName" class="form-label">Auction name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control auction-input" id="auctionName" placeholder="Auction name" formControlName="auctionName" maxlength="200">
+              <div *ngIf="auctionForm.get('auctionName')?.invalid && (auctionForm.get('auctionName')?.dirty || auctionForm.get('auctionName')?.touched)" class="invalid-feedback d-block">Auction name is required</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="location" class="form-label">Location <span class="text-danger">*</span></label>
+              <input type="text" class="form-control auction-input" id="location" placeholder="Location" formControlName="location" maxlength="200">
+              <div *ngIf="auctionForm.get('location')?.invalid && (auctionForm.get('location')?.dirty || auctionForm.get('location')?.touched)" class="invalid-feedback d-block">Location is required</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="scheduledDate" class="form-label">Scheduled date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control auction-input" id="scheduledDate" formControlName="scheduledDate"
+                [attr.min]="todayMinDateForInput">
+              <div *ngIf="getFieldError('scheduledDate', 'Scheduled date')" class="invalid-feedback d-block">
+                {{ getFieldError('scheduledDate', 'Scheduled date') }}
+              </div>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="startTime" class="form-label">Start time <span class="text-danger">*</span></label>
+              <input type="time" class="form-control auction-input" id="startTime" formControlName="startTime"
+                [attr.min]="currentMinTimeForInput">
+              <div *ngIf="getFieldError('startTime', 'Start time')" class="invalid-feedback d-block">
+                {{ getFieldError('startTime', 'Start time') }}
+              </div>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="endTime" class="form-label">End time <span class="text-danger">*</span></label>
+              <input type="time" class="form-control auction-input" id="endTime" formControlName="endTime"
+                [attr.min]="currentMinTimeForInput">
+              <div *ngIf="getFieldError('endTime', 'End time')" class="invalid-feedback d-block">
+                {{ getFieldError('endTime', 'End time') }}
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
+              <select class="form-select auction-input" id="status" formControlName="status">
+                <option *ngIf="editMode && !auctionForm.get('status')?.value" [ngValue]="null" disabled>Select status</option>
+                <option *ngFor="let s of modalStatusOptions" [value]="s.value">{{ s.label }}</option>
+              </select>
+              <div *ngIf="getFieldError('status', 'Status')" class="invalid-feedback d-block">
+                {{ getFieldError('status', 'Status') }}
+              </div>
+            </div>
+            <div class="col-12">
+              <label for="notes" class="form-label">Notes</label>
+              <textarea class="form-control auction-input" id="notes" formControlName="notes" rows="3" placeholder="Notes" maxlength="2000"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer auction-modal-footer">
+          <button type="button" class="btn btn-auction-cancel" (click)="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-auction-submit">{{ editMode ? 'Update' : 'Create' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirmation (same pattern as attribute-definitions / bidder) -->
+<ng-template #deleteModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title" id="modal-basic-title">Auctions</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">Are you sure?</p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="deleteRow()">
+      {{ 'CTO.C-127' | translate }}
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+      {{ 'CTO.C-126' | translate }}
+    </button>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>

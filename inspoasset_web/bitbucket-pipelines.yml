@@ -1,0 +1,23 @@
+image: node:16
+
+pipelines:
+  default:
+    - step:
+        caches:
+          - node
+        script: 
+          - npm install --force
+          - npm run build
+        artifacts:
+          - dist/ats_web/**
+    - step:
+        image: atlassian/pipelines-awscli
+        script:
+            - pipe: atlassian/aws-s3-deploy:1.2.0
+              variables:
+                AWS_ACCESS_KEY_ID: 'AKIAUZFEA3FUV7CNK37H'
+                AWS_SECRET_ACCESS_KEY: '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'
+                AWS_DEFAULT_REGION: 'us-east-1'
+                S3_BUCKET: 'www.app.asatrax.com'
+                LOCAL_PATH: 'dist/ats_web'    
+        deployment: test

@@ -1,0 +1,117 @@
+<app-curdlayout [masterScreen]="masterScreen" [rowData]="rowData" [form]="roleForm" [new]="new.bind(this)" [save]="save.bind(this)"
+  [view]="view.bind(this)" [query]="query.bind(this)" [delete]="delete.bind(this)" [update]="update.bind(this)" [setData]="setData.bind(this)" [class]="this" [useDropdownActions]="useDropdownActions" [showBackToCategory]="true">
+
+  <div *ngIf="isViewMode() && viewRow" class="vendor-view">
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Role Name</div>
+      <div class="col-sm-8">{{ viewRow.roleName }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Description</div>
+      <div class="col-sm-8 view-description-value">{{ viewRow.description || '—' }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Role Service</div>
+      <div class="col-sm-8">
+        <ng-container *ngIf="viewRoleServices?.length; else noRoleServices">
+          <div class="role-service-chips">
+            <span class="role-service-chip" *ngFor="let service of viewRoleServices">{{ service }}</span>
+          </div>
+        </ng-container>
+        <ng-template #noRoleServices>—</ng-template>
+      </div>
+    </div>
+  </div>
+
+  <form *ngIf="!isViewMode()" name="roleForm" class="form-validation" [formGroup]="roleForm">
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="roleName" class="mb-0">{{'ROLES.R-100'|translate}} <span class="text-danger">*</span></label>
+          <select class="form-select uppercase" id="roleName" formControlName="roleName">
+            <option [ngValue]="null" disabled>{{'ROLES.R-107'|translate}}</option>
+            <option *ngFor="let option of roleOptions" [ngValue]="option">{{ option }}</option>
+          </select>
+          <div *ngIf="getError('roleName', 'Role Name')" class="text-danger fs-12">
+            {{ getError('roleName', 'Role Name') }}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center">
+            <label for="description" class="mb-0">{{'ROLES.R-101'|translate}}</label>
+            <span class="small text-muted">{{ getControlLength('description') }}/{{ descriptionMaxLength }}</span>
+          </div>
+          <textarea class="form-control" id="description" placeholder="{{'VENDOR.V-106'|translate}}"
+            formControlName="description" [attr.maxlength]="descriptionMaxLength" rows="2" style="resize: vertical;"></textarea>
+          <div
+            *ngIf="roleForm.controls['description'].invalid && (roleForm.controls['description'].dirty || roleForm.controls['description'].touched)"
+            class="text-danger fs-12">
+            <div *ngIf="roleForm.controls['description'].errors?.['required']">
+              {{'CMO.C-104'|translate}}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+
+
+    <div class="row permissions-section">
+      <div class="col-md-6 mb-2 mb-md-0">
+        <h5>
+          <strong>
+            {{'ROLES.R-104'|translate}}
+            <span *ngIf="getSelectedScreenCount() > 0" class="selected-count">
+              ({{ getSelectedScreenCount() }} selected)
+            </span>
+          </strong>
+        </h5>
+      </div>
+      <div class="col-md-6">
+        <input class="form-control permissions-search-input" type="text" name="search" [(ngModel)]="searchText" [ngModelOptions]="{standalone: true}" autocomplete="off" placeholder="Search...">
+      </div>
+
+
+        <div class="col-12 permissions-table-wrapper">
+          <div class="screen-list-container">
+          <table class="table w-100 mb-0">
+            <caption class="d-none">Title</caption>
+            <thead>
+              <tr>
+                <th>{{'CURDLAYOUT.C-102'|translate}}</th>
+                <th scope="col">{{'ROLES.R-105'|translate}}</th>
+                <th scope="col">{{'ROLES.R-106'|translate}}</th>
+                <th scope="col">
+                  <div class="d-flex align-items-center">
+                    <input type="checkbox" [(ngModel)]="isAllSelected" [ngModelOptions]="{standalone: true}" (change)="onSelectAllChange()" class="form-check-input me-2 cursor-pointer flex-shrink-0" />
+                    <span class="mb-0 cursor-pointer" style="font-size: 0.8rem; white-space: nowrap;" (click)="isAllSelected = !isAllSelected; onSelectAllChange()">{{'NOTIFICATION.N-105'|translate}}</span>
+                  </div>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let screen of screens | filter:searchText ; let i = index;" (click)="toggleRow(screen)" class="clickable-row">
+                <td>{{i+1}}</td>
+                <td style="text-transform: uppercase">{{screen.screenName}}</td>
+                <td style="text-transform: capitalize">{{screen.screenDescription}}</td>
+                <td>
+                  <input [(ngModel)]="screen.isChecked" type="checkbox" [ngModelOptions]="{standalone: true}"
+                    class="form-check-input"
+                    (change)="onCheck(screen.isChecked?'A':'B', screen)" (click)="$event.stopPropagation()" />
+                </td>
+              </tr>
+
+
+            </tbody>
+          </table>
+          </div>
+      </div>
+    </div>
+
+  </form>
+</app-curdlayout>

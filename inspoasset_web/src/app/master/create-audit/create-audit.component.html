@@ -1,0 +1,217 @@
+<section class="create-audit-page">
+  <header class="create-audit-header">
+    <div class="create-audit-header-inner">
+      <div class="create-audit-title-wrap">
+        <div class="create-audit-title-row">
+          <h1 class="create-audit-title">{{ pageTitle }}</h1>
+          <span *ngIf="editMode || viewMode" class="create-audit-mode-badge" [class.create-audit-mode-badge--view]="viewMode" [class.create-audit-mode-badge--edit]="editMode && !viewMode">
+            {{ viewMode ? 'Read-only' : 'Editing' }}
+          </span>
+        </div>
+      </div>
+      <div class="create-audit-header-actions">
+        <span *ngIf="editMode || viewMode" class="create-audit-status auditStatus" [ngStyle]="{ background: getAuditStatusColor(auditData?.auditStatus) }">{{ auditData?.auditStatus }}</span>
+        <button *ngIf="editMode && auditData?.auditStatus != 'Cancelled'" type="button" class="btn btn-create-audit-cancel" (click)="cancelAudit()">
+          <i class="fa fa-ban me-1" aria-hidden="true"></i> Cancel audit
+        </button>
+        <button type="button" class="btn btn-create-audit-outline" [routerLink]="['/', langRoute, 'home', 'asset-audit']">
+          <i class="fa fa-arrow-left me-1" aria-hidden="true"></i> Back to list
+        </button>
+        <button
+          *ngIf="!viewMode"
+          type="submit"
+          form="createAuditForm"
+          class="btn btn-create-audit-primary"
+          [disabled]="saving"
+        >
+          <i class="fa me-1" [ngClass]="editMode ? 'fa-save' : 'fa-plus-circle'" aria-hidden="true"></i>
+          {{ editMode ? 'Save changes' : 'Create audit' }}
+        </button>
+      </div>
+    </div>
+    <div class="create-audit-header-descriptions">
+      <p class="create-audit-description mb-0" *ngIf="addMode">Create a new asset audit campaign and define scope by site, location and room.</p>
+      <p class="create-audit-description mb-0" *ngIf="editMode">Edit audit campaign and view assets in scope.</p>
+      <p class="create-audit-description mb-0" *ngIf="viewMode">View audit campaign details and assets.</p>
+    </div>
+  </header>
+
+  <form id="createAuditForm" [formGroup]="auditForm" (ngSubmit)="saveAudit()">
+    <div class="create-audit-form-card card">
+      <div class="card-body">
+        <h2 class="create-audit-section-title">
+          <i class="fa fa-clipboard create-audit-section-icon" aria-hidden="true"></i>
+          Campaign details
+        </h2>
+        <div class="row g-3 mb-4">
+          <div class="col-12 col-md-6 col-lg-4">
+            <label for="auditName" class="form-label">Audit name <span class="text-danger">*</span></label>
+            <input type="text" id="auditName" formControlName="auditName" class="form-control create-audit-input" placeholder="Enter audit name" maxlength="200" [class.is-invalid]="formValidAndTouched('auditName')" autocomplete="off" />
+            <div *ngIf="formValidAndTouched('auditName')" class="invalid-feedback d-block">
+              {{ getFieldError('auditName', 'Audit name') }}
+            </div>
+          </div>
+          <div class="col-12 col-md-6 col-lg-4">
+            <label for="auditBy" class="form-label">Audit by <span class="text-danger">*</span></label>
+            <ng-select id="auditBy" placeholder="Select auditor" formControlName="auditBy" class="create-audit-input" [class.is-invalid]="formValidAndTouched('auditBy')">
+              <ng-option [value]="null" [disabled]="true">Select</ng-option>
+              <ng-option *ngFor="let s of masterData?.assignedTo" [value]="s?.userId">{{ s?.firstName }}</ng-option>
+            </ng-select>
+            <div *ngIf="formValidAndTouched('auditBy')" class="invalid-feedback d-block">
+              {{ getFieldError('auditBy', 'Audit by') }}
+            </div>
+          </div>
+          <div class="col-12 col-md-6 col-lg-2">
+            <label for="startDate" class="form-label">Start date <span class="text-danger">*</span></label>
+            <input type="text" id="startDate" formControlName="startDate" class="form-control create-audit-input" placeholder="DD-MM-YYYY" #dp="bsDatepicker" bsDatepicker [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" [class.is-invalid]="formValidAndTouched('startDate')" autocomplete="off" />
+            <div *ngIf="formValidAndTouched('startDate')" class="invalid-feedback d-block">
+              {{ getFieldError('startDate', 'Start date') }}
+            </div>
+          </div>
+          <div class="col-12 col-md-6 col-lg-2">
+            <label for="endDate" class="form-label">End date <span class="text-danger">*</span></label>
+            <input type="text" id="endDate" formControlName="endDate" class="form-control create-audit-input" placeholder="DD-MM-YYYY" #dp2="bsDatepicker" bsDatepicker [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" [class.is-invalid]="formValidAndTouched('endDate')" autocomplete="off" />
+            <div *ngIf="formValidAndTouched('endDate')" class="invalid-feedback d-block">
+              {{ getFieldError('endDate', 'End date') }}
+            </div>
+          </div>
+        </div>
+
+        <h2 class="create-audit-section-title">
+          <i class="fa fa-map-marker create-audit-section-icon" aria-hidden="true"></i>
+          Scope
+        </h2>
+        <div class="row g-3">
+          <div class="col-12 col-md-6 col-lg-4">
+            <label for="siteId" class="form-label">Site <span class="text-danger">*</span></label>
+            <ng-select id="siteId" placeholder="Select site" formControlName="siteId" (change)="onChange('siteId')" class="create-audit-input" [class.is-invalid]="formValidAndTouched('siteId')">
+              <ng-option [value]="null" [disabled]="true">Select</ng-option>
+              <ng-option *ngFor="let s of masterData?.site" [value]="s?.siteId">{{ s?.siteName }}</ng-option>
+            </ng-select>
+            <div *ngIf="formValidAndTouched('siteId')" class="invalid-feedback d-block">
+              {{ getFieldError('siteId', 'Site') }}
+            </div>
+          </div>
+          <div class="col-12 col-md-6 col-lg-4">
+            <label for="locationId" class="form-label">Location <span class="text-danger">*</span></label>
+            <ng-select id="locationId" placeholder="Select location" formControlName="locationId" (change)="onChange('locationId')" class="create-audit-input" [class.is-invalid]="formValidAndTouched('locationId')">
+              <ng-option [value]="null" [disabled]="true">Select</ng-option>
+              <ng-option *ngFor="let s of masterData?.building" [value]="s?.buildingId">{{ s?.buildingName }}</ng-option>
+            </ng-select>
+            <div *ngIf="formValidAndTouched('locationId')" class="invalid-feedback d-block">
+              {{ getFieldError('locationId', 'Location') }}
+            </div>
+          </div>
+          <div class="col-12 col-md-6 col-lg-4">
+            <label for="roomId" class="form-label">Room <span class="text-danger">*</span></label>
+            <ng-select id="roomId" placeholder="Select room" formControlName="roomId" (change)="onChange('roomId')" class="create-audit-input" [class.is-invalid]="formValidAndTouched('roomId')">
+              <ng-option [value]="null" [disabled]="true">Select</ng-option>
+              <ng-option *ngFor="let s of masterData?.room" [value]="s?.roomId">{{ s?.roomName }}</ng-option>
+            </ng-select>
+            <div *ngIf="formValidAndTouched('roomId')" class="invalid-feedback d-block">
+              {{ getFieldError('roomId', 'Room') }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="create-audit-assets-row" *ngIf="editMode || viewMode">
+      <div class="create-audit-summary-card card" *ngIf="auditData?.totalCount != null || auditData?.scannedCount != null">
+        <div class="card-body text-center">
+          <h3 class="create-audit-summary-title">
+            <i class="fa fa-pie-chart me-2" aria-hidden="true"></i>Progress
+          </h3>
+          <div class="create-audit-summary-stats">
+            <div class="create-audit-summary-stat">
+              <span class="create-audit-summary-label">Total</span>
+              <span class="create-audit-summary-value">{{ auditData?.totalCount ?? 0 }}</span>
+            </div>
+            <div class="create-audit-summary-stat create-audit-summary-stat--divider">
+              <span class="create-audit-summary-label">Scanned</span>
+              <span class="create-audit-summary-value">{{ auditData?.scannedCount ?? 0 }}</span>
+            </div>
+          </div>
+          <div class="create-audit-summary-bar" *ngIf="(auditData?.totalCount ?? 0) > 0">
+            <div
+              class="create-audit-summary-bar-fill"
+              [style.width.%]="((auditData?.scannedCount ?? 0) / (auditData?.totalCount || 1)) * 100"
+              role="progressbar"
+              [attr.aria-valuenow]="auditData?.scannedCount ?? 0"
+              [attr.aria-valuemin]="0"
+              [attr.aria-valuemax]="auditData?.totalCount ?? 0"
+            ></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="create-audit-assets-card card">
+      <div class="card-header create-audit-assets-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="create-audit-assets-heading">
+          <h3 class="create-audit-assets-title mb-0">
+            <i class="fa fa-cubes create-audit-assets-heading-icon" aria-hidden="true"></i>
+            Assets in scope
+          </h3>
+          <span class="create-audit-assets-count" *ngIf="assetsInScopeCount > 0">{{ assetsInScopeCount }}</span>
+        </div>
+        <div class="create-audit-search input-group">
+          <span class="input-group-text"><i class="fa fa-search"></i></span>
+          <input type="search" class="form-control create-audit-input" [(ngModel)]="searchEnquiry" [ngModelOptions]="{standalone: true}" placeholder="Search..." aria-label="Search assets" />
+        </div>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table create-audit-table table-hover mb-0">
+            <caption class="d-none">Assets in audit scope</caption>
+            <thead>
+              <tr>
+                <th>Asset Name</th>
+                <th>Category</th>
+                <th>Models</th>
+                <th>Manufacturers</th>
+                <th>Serial Number</th>
+                <th>Purchased On</th>
+                <th>Purchased From</th>
+                <th>Cost</th>
+                <th>Asset State</th>
+                <th *ngIf="!addMode">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <ng-container *ngIf="(auditData?.assets?.length ?? 0) > 0; else noItems">
+                <tr *ngFor="let c of auditData?.assets | filter: searchEnquiry | paginate: { itemsPerPage: 5, currentPage: p, totalItems: auditData?.assets?.length }; let i = index; trackBy: trackByAssetId" class="create-audit-row" [routerLink]="['/', langRoute, 'home', 'asset-detail', c?.assetId]">
+                  <td>{{ c?.assetName }}</td>
+                  <td>{{ c?.categoryName }}</td>
+                  <td>{{ c?.modelName }}</td>
+                  <td>{{ c?.manfacturerName }}</td>
+                  <td>{{ c?.serialNumber }}</td>
+                  <td>{{ c?.purchasedOn | dateFormat }}</td>
+                  <td>{{ c?.vendorName }}</td>
+                  <td>{{ c?.cost }}</td>
+                  <td>{{ c?.stateName }}</td>
+                  <td *ngIf="!addMode">{{ c?.status }}</td>
+                </tr>
+              </ng-container>
+              <ng-template #noItems>
+                <tr>
+                  <td [attr.colspan]="addMode ? 9 : 10" class="create-audit-empty">
+                    <div class="create-audit-empty-inner">
+                      <i class="fa fa-inbox create-audit-empty-icon" aria-hidden="true"></i>
+                      <p class="create-audit-empty-title mb-1">No assets in scope yet</p>
+                      <p class="create-audit-empty-hint mb-0" *ngIf="addMode">Choose site, location, and room to load matching assets.</p>
+                      <p class="create-audit-empty-hint mb-0" *ngIf="!addMode">There are no assets for this audit scope.</p>
+                    </div>
+                  </td>
+                </tr>
+              </ng-template>
+            </tbody>
+          </table>
+        </div>
+        <div class="create-audit-pagination p-3" *ngIf="(auditData?.assets?.length ?? 0) > 5">
+          <pagination-controls (pageChange)="p = $event"></pagination-controls>
+        </div>
+      </div>
+    </div>
+  </form>
+</section>

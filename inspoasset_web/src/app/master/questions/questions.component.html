@@ -1,0 +1,60 @@
+<app-curdlayout [masterScreen]="masterScreen" [rowData]="rowData" [form]="questionsForm" [new]="new.bind(this)" [save]="saveHandler"
+  [query]="queryHandler" [delete]="delete.bind(this)" [update]="updateHandler" [setData]="setData.bind(this)" [uploadFile]="uploadFile" [useDropdownActions]="useDropdownActions" [showBackToCategory]="true"
+   [serverSide]="true"
+  [totalItems]="totalRecords"
+  (pageChanged)="onPageChange($event)"
+  (searchChanged)="onSearch($event)">
+  <form name="questionsForm" class="form-validation" [formGroup]="questionsForm">
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="assetTypeId">Asset Type <span class="text-danger">*</span></label>
+          <ng-select id="assetTypeId" formControlName="assetTypeId" placeholder="Select asset type">
+            <ng-option *ngFor="let type of assetTypeList" [value]="type.id">
+              {{ type.assetType }}
+            </ng-option>
+          </ng-select>
+          <div *ngIf="getError('assetTypeId', 'Asset type')" class="text-danger fs-12">
+            {{ getError('assetTypeId', 'Asset type') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="category">Category <span class="text-danger">*</span></label>
+          <ng-select
+            id="category"
+            placeholder="Select category"
+            formControlName="category"
+            [disabled]="!!questionsForm.get('category')?.disabled">
+            <ng-option *ngFor="let c of categoryOptions" [value]="c.categoryId">
+              {{ c.description || c.categoryName || c.categoryId }}
+            </ng-option>
+          </ng-select>
+          <div *ngIf="getError('category', 'Category')" class="text-danger fs-12">
+            {{ getError('category', 'Category') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center">
+            <label for="question" class="mb-0">Question <span class="text-danger">*</span></label>
+            <span class="text-muted fs-12">{{ (questionsForm.get('question')?.value?.length ?? 0) }}/{{ questionMaxLength }}</span>
+          </div>
+          <textarea [attr.maxlength]="questionMaxLength" rows="2" class="form-control description-textarea"
+            id="question" formControlName="question" placeholder="Enter question" autofocus></textarea>
+          <div *ngIf="getError('question', 'Question')" class="text-danger fs-12">
+            {{ getError('question', 'Question') }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>

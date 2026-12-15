@@ -1,0 +1,80 @@
+<div class="userAccountWrap login-page">
+  <div class="image-part-left login-hero">
+    <div class="image-content-part">
+      <span class="hero-pill">Fixed Asset Management • Lifecycle Tracking</span>
+      <h2 class="HeadingUA">Manage and Track Your Business Assets</h2>
+      <p class="stepTitle">Track your business's tangible assets with Asatrax's easy and efficient fixed asset management software. From acquisition to disposal, gain complete visibility and control.</p>
+      <ul class="hero-features">
+        <li><i class="fa fa-check" aria-hidden="true"></i> No Credit Card Required</li>
+        <li><i class="fa fa-check" aria-hidden="true"></i> 14-Day Free Trial</li>
+        <li><i class="fa fa-check" aria-hidden="true"></i> Cancel Anytime</li>
+      </ul>
+    </div>
+  </div>
+  <div class="content-part-right login-form-panel">
+    <div class="ucCont login-form-box">
+      <img class="AsatraxLogo login-logo" src="assets/images/company_logo.svg" alt="Asatrax">
+      <h5 class="login-heading">{{ 'FORGOT.F-104' | translate }}</h5>
+      <form class="formCustomUA" id="forgotForm" [formGroup]="loginFormGroup" (ngSubmit)="onSubmit()">
+        <div class="fcCustom">
+          <label>{{ 'LOGIN.L-106' | translate }}</label>
+          <input tabindex="1" #search class="form-control right" formControlName="emailId" type="email"
+            placeholder="{{ 'LOGIN.L-111' | translate }}">
+
+          <div *ngIf="loginFormGroup.controls.emailId.errors" class="text-danger fs-12">
+            <div *ngIf="submitFlag && loginFormGroup.controls.emailId.errors.required">
+              {{ 'CMO.C-104' | translate }}
+            </div>
+          </div>
+        </div>
+
+        <div class="fcCustomActions mb-30">
+          <button type="submit" class="uaActionBtn1 login-submit-btn" tabindex="2">
+            {{ 'FORGOT.F-107' | translate }}
+          </button>
+        </div>
+        <div class="fcCustomActions">
+          <a routerLink="/{{ langRoute }}/login" class="forgot-back-link" tabindex="3">{{ 'FORGOT.F-106' | translate }}</a>
+        </div>
+
+        <footer class="login-footer">
+          <p class="Plink">Developed by <a href="https://inspoworks.com/" target="_blank" rel="noopener noreferrer">Inspoworks Technologies</a></p>
+          <p class="Plink">© Copyright 2023. All Rights Reserved.</p>
+        </footer>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- <footer class="footer-distributed">
+  <div class="footer-left">
+    <img src="https://www.omifco.com/files/images/omifco-logo.png" alt="Welldercare Logo">
+    <p class="footer-links mt-3">
+      <a href="javascript:void(0)" class="languageLink text-primary">English</a>
+      <a href="javascript:void(0)" class="languageLink">हिंदी</a>
+      <a href="javascript:void(0)" class="languageLink">Thai</a>
+    </p>
+
+    <p class="footer-company-name">Copyright @ Welldercare 2023. All Rights Reserved.</p>
+  </div>
+  <div class="footer-center">
+
+  </div>
+  <div class="footer-right">
+    <p class="footer-company-about">
+      <span>Connect with us</span>
+    </p>
+    <div class="footer-icons">
+      <a href="javascript:void(0)" class=" fa"><i class="fa fa-facebook"></i></a>
+      <a href="javascript:void(0)" class="insta"><i class="fa fa-instagram "></i></a>
+      <a href="javascript:void(0)" class="tw"><i class="fa fa-twitter "></i></a>
+    </div>
+    <p class="footer-links mb-0">
+      <a href="javascript:void(0)" target="_blank"  routerLink="/en/privacy-policy-view" class="me-2">Privacy policy</a>
+      <a href="javascript:void(0)" class="me-2" style="cursor: context-menu;">|</a>
+      <a href="javascript:void(0)" target="_blank"   routerLink="/en/terms-and-condition">Terms & Conditions</a>
+    </p>
+  </div>
+</footer> -->
+
+<notifier-container></notifier-container>

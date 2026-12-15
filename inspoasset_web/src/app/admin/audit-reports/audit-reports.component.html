@@ -1,0 +1,158 @@
+<section class="audit-reports-page">
+  <header class="audit-reports-header">
+    <div class="audit-reports-header-inner">
+      <div class="audit-reports-title-wrap">
+        <h1 class="audit-reports-title">Audit Reports</h1>
+        <p class="audit-reports-description mb-0">
+          Generate audit activity, entity history, compliance, or evidence pack reports by date range.
+        </p>
+      </div>
+      <div class="audit-reports-header-actions">
+        <div ngbDropdown class="audit-reports-menu">
+          <button type="button" class="btn audit-reports-btn-outline audit-reports-btn-icon" ngbDropdownToggle aria-label="More options">
+            <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+          </button>
+          <div ngbDropdownMenu class="dropdown-menu-end">
+            <button ngbDropdownItem type="button" (click)="refreshPage()">
+              <i class="fa fa-refresh me-2" aria-hidden="true"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <a [routerLink]="['/', langRoute, 'home', 'admin-overview']" class="btn audit-reports-btn-outline">Back to Category</a>
+      </div>
+    </div>
+  </header>
+
+  <form [formGroup]="reportForm" (ngSubmit)="generateReport()">
+    <div class="audit-reports-form-card card">
+      <div class="card-body">
+        <h2 class="audit-reports-section-title">Generate report</h2>
+        <div class="row g-3 mb-4 audit-reports-filter-row">
+          <div class="col-12 col-md-6 col-lg-2">
+            <label for="reportType" class="form-label">Report type <span class="text-danger">*</span></label>
+            <select id="reportType" class="form-select audit-reports-input" formControlName="reportType">
+              <option *ngFor="let type of reportTypes" [value]="type">{{ type }}</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-6 col-lg-2">
+            <label for="startDate" class="form-label">Start date <span class="text-danger">*</span></label>
+            <input type="date" id="startDate" class="form-control audit-reports-input" formControlName="startDate" [max]="maxSelectableDate" />
+            <div *ngIf="formValidAndTouched('startDate')" class="invalid-feedback d-block">Start date is required</div>
+            <div *ngIf="reportForm.get('startDate')?.errors?.['invalidDateFormat'] && (reportForm.get('startDate')?.dirty || reportForm.get('startDate')?.touched)" class="invalid-feedback d-block">Enter a valid date.</div>
+            <div *ngIf="reportForm.get('startDate')?.errors?.['startDateFuture'] && (reportForm.get('startDate')?.dirty || reportForm.get('startDate')?.touched)" class="invalid-feedback d-block">Start date cannot be after today.</div>
+          </div>
+          <div class="col-12 col-md-6 col-lg-2">
+            <label for="endDate" class="form-label">End date <span class="text-danger">*</span></label>
+            <input type="date" id="endDate" class="form-control audit-reports-input" formControlName="endDate"
+              [min]="isStartDateValid() ? reportForm.get('startDate')?.value : null"
+              [max]="maxSelectableDate"
+              [disabled]="!isStartDateValid()" />
+            <div *ngIf="formValidAndTouched('endDate')" class="invalid-feedback d-block">End date is required</div>
+            <div *ngIf="reportForm.get('endDate')?.errors?.['invalidDateFormat'] && (reportForm.get('endDate')?.dirty || reportForm.get('endDate')?.touched)" class="invalid-feedback d-block">Enter a valid date.</div>
+            <div *ngIf="reportForm.get('endDate')?.errors?.['endDateFuture'] && (reportForm.get('endDate')?.dirty || reportForm.get('endDate')?.touched)" class="invalid-feedback d-block">End date cannot be after today.</div>
+            <div *ngIf="reportForm.get('endDate')?.errors?.['endDateBeforeStart'] && (reportForm.get('endDate')?.dirty || reportForm.get('endDate')?.touched)" class="invalid-feedback d-block">End date must be on or after start date.</div>
+          </div>
+          <div class="col-12 col-md-6 col-lg-2">
+            <label for="userId" class="form-label">User ID</label>
+            <input type="text" id="userId" class="form-control audit-reports-input" formControlName="userId" placeholder="Optional" />
+          </div>
+          <div class="col-12 col-md-6 col-lg-2 audit-reports-generate-col">
+            <button type="submit" class="btn audit-reports-btn-primary audit-reports-btn-generate" [disabled]="reportForm.invalid || loading">
+              <i class="fa fa-file-text-o me-1" aria-hidden="true"></i>
+              <span *ngIf="loading" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+              {{ loading ? 'Generating...' : 'Generate report' }}
+            </button>
+          </div>
+        </div>
+        <div class="row g-3" *ngIf="selectedReportType === 'ENTITY_HISTORY'">
+          <div class="col-12 col-md-6">
+            <label for="entityType" class="form-label">Entity type <span class="text-danger">*</span></label>
+            <input type="text" id="entityType" class="form-control audit-reports-input" formControlName="entityType" />
+            <div *ngIf="formValidAndTouched('entityType')" class="invalid-feedback d-block">Entity type is required</div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="entityId" class="form-label">Entity ID <span class="text-danger">*</span></label>
+            <input type="text" id="entityId" class="form-control audit-reports-input" formControlName="entityId" />
+            <div *ngIf="formValidAndTouched('entityId')" class="invalid-feedback d-block">Entity ID is required</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <div class="audit-reports-result-card card" *ngIf="currentReport" id="report-content">
+    <div class="audit-reports-result-header">
+      <h2 class="audit-reports-result-title">{{ currentReport.title }}</h2>
+      <div class="audit-reports-result-actions">
+        <button type="button" class="btn audit-reports-export audit-reports-export-pdf" (click)="exportReport('pdf')" title="Export to PDF">
+          <i class="fa fa-file-pdf-o" aria-hidden="true"></i> PDF
+        </button>
+        <button type="button" class="btn audit-reports-export audit-reports-export-excel" (click)="exportReport('excel')" title="Export to Excel">
+          <i class="fa fa-file-excel-o" aria-hidden="true"></i> Excel
+        </button>
+        <button type="button" class="btn audit-reports-export audit-reports-export-csv" (click)="exportReport('csv')" title="Export to CSV">
+          <i class="fa fa-file-text-o" aria-hidden="true"></i> CSV
+        </button>
+      </div>
+    </div>
+    <div class="audit-reports-result-body">
+      <div class="row g-3 mb-4" *ngIf="currentReport.summary">
+        <div class="col-6 col-md-3">
+          <div class="audit-reports-summary-card">
+            <div class="audit-reports-summary-value">{{ currentReport.summary.totalActions }}</div>
+            <div class="audit-reports-summary-label">Total actions</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="audit-reports-summary-card">
+            <div class="audit-reports-summary-value">{{ currentReport.summary.totalUsers }}</div>
+            <div class="audit-reports-summary-label">Total users</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="audit-reports-summary-card">
+            <div class="audit-reports-summary-value">{{ currentReport.summary.successRate | number:'1.1-1' }}%</div>
+            <div class="audit-reports-summary-label">Success rate</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="audit-reports-summary-card">
+            <div class="audit-reports-summary-value">{{ currentReport.summary.failureRate | number:'1.1-1' }}%</div>
+            <div class="audit-reports-summary-label">Failure rate</div>
+          </div>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table audit-reports-table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>User</th>
+              <th>Action</th>
+              <th>Entity type</th>
+              <th>Entity</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let log of currentReport.data" class="audit-reports-table-row">
+              <td>{{ log.timestamp | date:'short' }}</td>
+              <td>{{ log.userName || log.userEmail }}</td>
+              <td>{{ log.action }}</td>
+              <td>{{ log.entityType }}</td>
+              <td>{{ log.entityName || log.entityId }}</td>
+              <td>
+                <span class="audit-reports-badge" [ngClass]="log.result === 'SUCCESS' ? 'audit-reports-badge--success' : 'audit-reports-badge--danger'">
+                  {{ log.result }}
+                </span>
+              </td>
+            </tr>
+            <tr *ngIf="currentReport.data.length === 0">
+              <td colspan="6" class="audit-reports-empty">No data available</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,201 @@
+<section class="maintenance-page">
+  <header class="maintenance-header">
+    <div class="maintenance-header-inner">
+      <div class="maintenance-title-wrap">
+        <h1 class="maintenance-title">Maintenance</h1>
+        <p class="maintenance-description mb-0">Asset service and maintenance records</p>
+      </div>
+      <div class="maintenance-header-actions d-flex align-items-center gap-2">
+        <div ngbDropdown class="maintenance-menu d-inline-block">
+          <button type="button" class="btn maintenance-btn-outline maintenance-btn-icon" ngbDropdownToggle aria-label="More options">
+            <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+          </button>
+          <div ngbDropdownMenu class="dropdown-menu-end">
+            <button ngbDropdownItem type="button" (click)="downloadExcel()">
+              <i class="fa fa-file-excel-o me-2" aria-hidden="true"></i> Export
+            </button>
+            <div class="dropdown-divider" role="separator"></div>
+            <button ngbDropdownItem type="button" (click)="refreshPage()">
+              <i class="fa fa-refresh me-2" aria-hidden="true"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-maintenance-primary" (click)="openNew()">New record</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="maintenance-card card">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table maintenance-table table-hover mb-0">
+          <caption class="d-none">Maintenance records</caption>
+          <thead>
+            <tr>
+              <th scope="col">#Maintenance ID</th>
+              <th scope="col">Asset</th>
+              <th scope="col">Frequency</th>
+              <th scope="col">Start date</th>
+              <th scope="col">Status</th>
+              <th scope="col">Active</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of paginatedRows; trackBy: trackByMaintenance">
+              <td>{{ row.serviceId }}</td>
+              <td>{{ getAssetName(row.assetId) }}</td>
+              <td>{{ getFrequencyLabel(row.serviceTypeId ?? row.frequency) }}</td>
+              <td>{{ (row.startDate ?? row.serviceDate) | date:'shortDate' }}</td>
+              <td>{{ getStatusLabel(row.status) }}</td>
+              <td>{{ getActiveLabel(row.active ?? row.isActive) }}</td>
+              <td class="text-end maintenance-actions-cell">
+                <div class="maintenance-row-actions" role="group" aria-label="Row actions" (click)="$event.stopPropagation()">
+                  <button type="button" class="btn maintenance-btn-view" (click)="openView(row, viewModal)" title="View">View</button>
+                  <button type="button" class="btn maintenance-btn-edit" (click)="openEdit(row)" title="Edit">Edit</button>
+                  <button type="button" class="btn maintenance-btn-delete" (click)="openDelete(row, deleteModal)" title="Delete">Delete</button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="rowData.length === 0">
+              <td colspan="7" class="text-center maintenance-empty">No maintenance records found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="card-footer maintenance-pagination-wrap d-flex justify-content-between align-items-center" *ngIf="totalItems > pageSize">
+    <span>{{ paginationRangeText }}</span>
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="currentPage <= 1" (click)="changePage(currentPage - 1)">Previous</button>
+      <span>{{ currentPage }} / {{ totalPages }}</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="currentPage >= totalPages" (click)="changePage(currentPage + 1)">Next</button>
+    </div>
+  </div>
+</section>
+
+<ng-template #viewModal let-modal>
+  <div class="modal-header maintenance-view-modal-header">
+    <h5 class="modal-title mb-0">View service record</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body" *ngIf="viewRow">
+    <div class="maintenance-view">
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Service #</div>
+        <div class="col-sm-8">{{ viewRow.serviceId ?? '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Asset</div>
+        <div class="col-sm-8">{{ getAssetName(viewRow.assetId) }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Frequency</div>
+        <div class="col-sm-8">{{ getFrequencyLabel(viewRow.serviceTypeId ?? viewRow.frequency) }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Start date</div>
+        <div class="col-sm-8">{{ (viewRow.startDate ?? viewRow.serviceDate) ? ((viewRow.startDate ?? viewRow.serviceDate) | date:'shortDate') : '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Status</div>
+        <div class="col-sm-8">{{ getStatusLabel(viewRow.status) }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Next due date</div>
+        <div class="col-sm-8">{{ viewRow.nextDueDate ? (viewRow.nextDueDate | date:'shortDate') : '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Active</div>
+        <div class="col-sm-8">{{ getActiveLabel(viewRow.active ?? viewRow.isActive) }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-footer maintenance-view-modal-footer">
+    <button type="button" class="btn btn-maintenance-cancel" (click)="modal.dismiss()">Close</button>
+  </div>
+</ng-template>
+
+<div id="maintenanceModal" class="modal maintenance-modal fade" [class.show]="showModal" [class.hide]="!showModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
+    <div class="modal-content maintenance-modal-content">
+      <div class="modal-header maintenance-modal-header">
+        <h4 class="modal-title">{{ editMode ? 'Edit maintenance record' : 'New maintenance record' }}</h4>
+        <button type="button" class="btn maintenance-modal-close" aria-label="Close" (click)="closeModal()">&times;</button>
+      </div>
+      <form [formGroup]="maintenanceForm" (ngSubmit)="submitForm()">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label for="assetId" class="form-label">Asset <span class="text-danger">*</span></label>
+              <ng-select id="assetId" placeholder="Select asset" formControlName="assetId" class="maintenance-input"
+                [appendTo]="'body'">
+                <ng-option [ngValue]="null" [disabled]="true">Select</ng-option>
+                <ng-option *ngFor="let a of assets" [value]="a.assetId">{{ a.assetName }}</ng-option>
+              </ng-select>
+              <div *ngIf="maintenanceForm.get('assetId')?.invalid && (maintenanceForm.get('assetId')?.dirty || maintenanceForm.get('assetId')?.touched)" class="invalid-feedback d-block">Required</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="frequency" class="form-label">Frequency <span class="text-danger">*</span></label>
+              <ng-select id="frequency" placeholder="Select frequency" formControlName="frequency" class="maintenance-input"
+                [appendTo]="'body'">
+                <ng-option [ngValue]="null" [disabled]="true">Select</ng-option>
+                <ng-option *ngFor="let o of frequencyOptions" [value]="o.value">{{ o.label }}</ng-option>
+              </ng-select>
+              <div *ngIf="maintenanceForm.get('frequency')?.invalid && (maintenanceForm.get('frequency')?.dirty || maintenanceForm.get('frequency')?.touched)" class="invalid-feedback d-block">Required</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="startDate" class="form-label">Start date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control maintenance-input" id="startDate" formControlName="startDate">
+              <div *ngIf="maintenanceForm.get('startDate')?.invalid && (maintenanceForm.get('startDate')?.dirty || maintenanceForm.get('startDate')?.touched)" class="invalid-feedback d-block">Required</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
+              <ng-select id="status" placeholder="Status" formControlName="status" class="maintenance-input"
+                [appendTo]="'body'">
+                <ng-option *ngFor="let o of statusOptions" [value]="o.value">{{ o.label }}</ng-option>
+              </ng-select>
+              <div *ngIf="maintenanceForm.get('status')?.invalid && (maintenanceForm.get('status')?.dirty || maintenanceForm.get('status')?.touched)" class="invalid-feedback d-block">Required</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="active" class="form-label">Active (Yes/No)</label>
+              <ng-select id="active" placeholder="Select" formControlName="active" class="maintenance-input"
+                [appendTo]="'body'">
+                <ng-option [ngValue]="null">Select</ng-option>
+                <ng-option *ngFor="let o of activeOptions" [value]="o.value">{{ o.label }}</ng-option>
+              </ng-select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer maintenance-modal-footer">
+          <button type="button" class="btn btn-maintenance-cancel" (click)="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-maintenance-submit">{{ editMode ? 'Update' : 'Create' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirmation (same pattern as attribute-definitions / spare) -->
+<ng-template #deleteModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title" id="modal-basic-title">Maintenance</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">Are you sure?</p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="deleteRow()">
+      {{ 'CTO.C-127' | translate }}
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+      {{ 'CTO.C-126' | translate }}
+    </button>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>

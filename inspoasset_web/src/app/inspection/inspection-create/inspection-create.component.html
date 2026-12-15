@@ -1,0 +1,68 @@
+<section class="inspection-create-page">
+  <header class="inspection-create-header">
+    <div class="inspection-create-header-inner">
+      <div class="inspection-create-title-wrap">
+        <h1 class="inspection-create-title">Create inspection</h1>
+        <p class="inspection-create-description mb-0">Choose a form, set the scheduled date, and optionally link an asset or site and assign an inspector.</p>
+      </div>
+      <div class="inspection-create-header-actions">
+        <button type="button" class="btn btn-inspection-back" (click)="back()">Back to list</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="inspection-create-card card">
+    <div class="card-body">
+      <form [formGroup]="formGroup" (ngSubmit)="submit()" class="inspection-create-form">
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label for="formId" class="form-label">Inspection form <span class="text-danger">*</span></label>
+            <ng-select id="formId" placeholder="Select form" formControlName="formId">
+              <ng-option [ngValue]="null" disabled>Select form</ng-option>
+              <ng-option *ngFor="let f of forms" [value]="f.formId">{{ f.name }}</ng-option>
+            </ng-select>
+            <div *ngIf="formValidAndTouched('formId')" class="invalid-feedback d-block">Required</div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="scheduledDate" class="form-label">Scheduled date <span class="text-danger">*</span></label>
+            <input type="datetime-local" class="form-control inspection-create-input" id="scheduledDate" formControlName="scheduledDate">
+            <div *ngIf="formValidAndTouched('scheduledDate')" class="invalid-feedback d-block">Required</div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="assetId" class="form-label">Asset </label>
+            <ng-select id="assetId" placeholder="Select asset" formControlName="assetId" [clearable]="true">
+              <ng-option [ngValue]="null">None</ng-option>
+              <ng-option *ngFor="let a of assets" [value]="a.assetId">{{ a.assetName || a.name }}</ng-option>
+            </ng-select>
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="siteId" class="form-label">Site / location </label>
+            <ng-select id="siteId" placeholder="Select site" formControlName="siteId" [clearable]="true">
+              <ng-option [ngValue]="null">None</ng-option>
+              <ng-option *ngFor="let s of sites" [value]="s.siteId">{{ s.siteName }}</ng-option>
+            </ng-select>
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="inspectorId" class="form-label">Inspector </label>
+            <ng-select id="inspectorId" placeholder="Select inspector" formControlName="inspectorId" [clearable]="true">
+              <ng-option *ngFor="let u of users" [value]="u.userId || u.id">{{ u.firstName || u.name || u.userName || u.email || u.userId || u.id }}</ng-option>
+            </ng-select>
+          </div>
+           <div class="col-12 col-md-6">
+            <label for="auditId" class="form-label">Assign to audit </label>
+            <ng-select id="auditId" placeholder="Select audit campaign" formControlName="auditId" [clearable]="true">
+              <ng-option [ngValue]="null">None</ng-option>
+              <ng-option *ngFor="let a of audits" [value]="a.auditId">{{ a.auditName || a.auditId }}</ng-option>
+            </ng-select>
+          </div>
+        </div>
+        <div class="inspection-create-actions mt-4">
+          <button type="submit" class="btn btn-inspection-create-submit" [disabled]="submitting || formGroup.invalid">
+            {{ submitting ? 'Creating...' : 'Create inspection' }}
+          </button>
+          <button type="button" class="btn btn-inspection-cancel" (click)="back()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>

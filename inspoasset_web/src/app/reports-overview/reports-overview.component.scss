@@ -1,0 +1,129 @@
+// Theme: align with app (#72c052, #000000)
+$reports-overview-primary: #72c052;
+$reports-overview-text: #000000;
+
+.reports-overview-page {
+  padding-bottom: 1.5rem;
+}
+
+.reports-overview-header {
+  margin-bottom: 1.5rem;
+}
+
+.reports-overview-header-inner {
+  max-width: 720px;
+}
+
+.reports-overview-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: $reports-overview-text;
+  margin: 0 0 0.25rem 0;
+}
+
+.reports-overview-description {
+  font-size: 0.875rem;
+  color: #6c757d;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.reports-overview-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1.25rem;
+}
+
+.reports-overview-group {
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid #e9ecef;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  padding: 1.25rem;
+}
+
+.reports-overview-group-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: $reports-overview-text;
+  margin: 0 0 1rem 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.reports-overview-group-desc {
+  font-size: 0.875rem;
+  color: #6c757d;
+  margin: 0 0 0.75rem 0;
+  line-height: 1.4;
+}
+
+.reports-overview-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.reports-overview-list-item {
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid #f0f0f0;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.reports-overview-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0;
+  color: $reports-overview-text;
+  text-decoration: none;
+  font-size: 0.9rem;
+  transition: color 0.15s ease, background 0.15s ease;
+  border-radius: 4px;
+  margin: 0 -0.25rem;
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+
+  &:hover {
+    color: $reports-overview-primary;
+    background: rgba(114, 192, 82, 0.06);
+  }
+}
+
+.reports-overview-link-block {
+  display: inline-flex;
+  margin-top: 0.25rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #e9ecef;
+  border-radius: 6px;
+
+  &:hover {
+    border-color: $reports-overview-primary;
+    background: rgba(114, 192, 82, 0.08);
+  }
+}
+
+.reports-overview-link-icon {
+  color: $reports-overview-primary;
+  width: 1.1rem;
+  flex-shrink: 0;
+}
+
+.reports-overview-link-arrow {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: #adb5bd;
+  .reports-overview-link:hover & {
+    color: $reports-overview-primary;
+  }
+}
+
+.reports-overview-audit {
+  .reports-overview-link-arrow {
+    margin-left: 0.5rem;
+  }
+}

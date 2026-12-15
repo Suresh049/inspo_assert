@@ -1,0 +1,74 @@
+// Disposal Record Detail Component Styles
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+.with-border {
+  border: 1px solid #dee2e6;
+}
+
+.mrg-13 {
+  margin-bottom: 0;
+}
+
+.bb-2 {
+  border-bottom: 2px solid #dee2e6;
+}
+
+.odd-bg-color {
+  background-color: #f8f9fa;
+  font-weight: 600;
+  width: 40%;
+}
+
+.even-bg-color {
+  background-color: #ffffff;
+}
+
+.badge {
+  padding: 0.25em 0.6em;
+  font-size: 0.875em;
+  font-weight: 600;
+  border-radius: 0.25rem;
+}
+
+.badge-success {
+  background-color: #28a745;
+  color: #fff;
+}
+
+.badge-info {
+  background-color: #17a2b8;
+  color: #fff;
+}
+
+.badge-warning {
+  background-color: #ffc107;
+  color: #212529;
+}
+
+.badge-danger {
+  background-color: #dc3545;
+  color: #fff;
+}
+
+.badge-secondary {
+  background-color: #6c757d;
+  color: #fff;
+}
+
+.certificate-content {
+  padding: 20px;
+  border: 2px solid #dee2e6;
+  border-radius: 5px;
+  background-color: #ffffff;
+}
+
+.modal.show {
+  display: block !important;
+}
+
+.mt-200 {
+  margin-top: 20px;
+}

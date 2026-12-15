@@ -1,0 +1,601 @@
+{
+  "LOGIN": {
+    "L-100": "Asset Management ",
+    "L-101": "best-in-class",
+    "L-102": "healthcare and world-class hospitality.",
+    "L-103": "To inspire, support, and empower every veteran of life with an unparalleled wellness and care experience that facilitates ageing with joy, pride and dignity",
+    "L-104": "Sign in",
+    "L-105": "User name or email address",
+    "L-106": "Email address",
+    "L-107": "Please enter valid email address",
+    "L-108": "Password",
+    "L-109": "Forgot password?",
+    "L-110": "Password is required",
+    "L-111": "Enter email address",
+    "L-112": "Enter password"
+  },
+  "FORGOT": {
+    "F-100": "Because",
+    "F-101": "ageing shouldn’t mean settling for anything ",
+    "F-102": "less than the best.",
+    "F-103": "Three years of research led us to a simple discovery - to be healthy, you need to be happy. Everything we have built and designed at Welldercare aims to deliver exactly that. ",
+    "F-104": "Forgot your password?",
+    "F-105": "User name or Email Address",
+    "F-106": "Back to Login?",
+    "F-107": "Submit"
+  },
+  "HOME": {
+    "H-100": "Profile",
+    "H-101": "Change Password",
+    "H-102": "Settings",
+    "H-103": "Sign out",
+    "H-104": "All Rights Reserved.",
+    "H-105": "Welcome to",
+    "H-106": "InspoAsset",
+    "H-107": "Recent Notifications",
+    "H-108": "Clear All",
+    "H-109": "Notification is empty",
+    "H-110": "View all",
+    "H-111": "Veteran Enquiry",
+    "H-112": "Contact Information",
+    "H-113": "Full Name ",
+    "H-114": "Name",
+    "H-115": "Full name is required",
+    "H-116": "Email is required",
+    "H-117": "Phone",
+    "H-118": "Phone no required",
+    "H-119": "Channel Partner",
+    "H-120": "Select Chennel Partner",
+    "H-121": "Notes",
+    "H-122": "Cancel",
+    "H-123": "Save",
+    "H-124": "Access Control",
+    "H-125": "Okay",
+    "H-126": "Email",
+    "H-127": "Phone No"
+  },
+
+  "ASSET": {
+    "AS-100":"Category",
+    "AS-101":"Image",
+    "AS-102":"Purchased On",
+    "AS-103":"Purchased From",
+    "AS-104":"Cost",
+    "AS-105":"Status",
+    "AS-106":"ASSET PURCHASE",
+    "AS-107":"Purchased Date",
+    "AS-108":"Purchased Cost(USD)*",
+    "AS-109":"ASSET LOCATION"
+  },
+
+
+  "SCREEN": {
+    "1658835937534": "FAQs",
+    "1658763352539": "Setup",
+    "1658763352541": "Purchase",
+    "1658763352540": "Finance",
+    "1658343722064": "Admin",
+    "1656436237290": "Financial Year",
+    "1657628456206": "Terms & Conditions",
+    "1657312937979": "General-Ledger",
+    "1657312916733": "Category",
+    "1657307143891": "Notifications",
+    "1656436767576": "Cities",
+    "1656436760330": "States",
+    "1656436751626": "Countries",
+    "1656436730629": "Roles",
+    "1656436723114": "Users",
+    "1656436409984": "Sites",
+    "1656436409990": "Manufacturers",
+    "1656436393980": "Models",
+    "1656436237253": "Dashboard",
+    "1656436237212": "Asset",
+    "1656436236254": "Dashboard",
+    "1656436236253": "Dashboard",
+    "1656436234253": "Dashboard",
+    "1656436237213": "Dashboard",
+
+    "642fa39b36432b77498ea9ab": "Organization",
+
+    "640753bbe31da44dfce50045": "Incident",
+    "63b7b89b5bc335a32f000b1d": "Dashboard",
+    "633e9df42de0dd1cb069dce6": "Territories",
+    "635ba6872ac2957bc51176ae": "General",
+    "635ba7c42ac2957bc51176af": "Notification Settings",
+    "635bb3832ac2957bc51176b0": "My Profile",
+    "635bb59a2ac2957bc51176b1": "Settings",
+    "1656436438041": "Asset State",
+    "1656436443055": "Services",
+    "1656436236210": "Service Types",
+    "1656436236211": "Time Zone",
+    "6459ea77261d7dc03523cea9": "Insurance",
+
+
+
+  "64258f0a527c2d314bbd99b5": "Contracts",
+  "1656436393964": "Departments",
+  "1656436236200": "Contract Type",
+  "642675da9adb526afd977f88": "Organization",
+  "64268722ebec409c2ab3c259": "Asset Audit",
+  "1656436464995": "Asset Type",
+  "1659976323406": "Vendor",
+  "1656436614964": "Room",
+  "1656436472420": "Building",
+  "1656436788646": "SourceFund"
+  },
+  "USER": {
+    "U-100": "First Name",
+    "U-101": "First name cannot be empty",
+    "U-102": "Should not allowed Space",
+    "U-103": "Last Name",
+    "U-104": "Last name cannot be empty",
+    "U-105": "Gender",
+    "U-106": "Male",
+    "U-107": "Female",
+    "U-108": "Gender cannot be empty",
+    "U-109":"Email Address",
+    "U-111": "Email address cannot be empty",
+    "U-112": "Invalid email address",
+    "U-113": "Contact Number",
+    "U-114": "Phone No",
+    "U-115": "Phone number cannot be empty",
+    "U-116": "Invalid Phone Number",
+    "U-117": "Role",
+    "U-118": "Role cannot be empty",
+    "U-119": "Status",
+    "U-120": "Active",
+    "U-121": "Inactive",
+    "U-122": "Status cannot be empty",
+    "U-123": "A-gender",
+    "U-124": "Androgynous",
+    "U-125": "Bi-gender",
+    "U-126": "Trans man",
+    "U-127": "Trans woman",
+    "U-128": "Transgender"
+  },
+  "PROFILE": {
+    "P-100": "Home",
+    "P-101": "My Profile",
+    "P-102": "Profile Image",
+    "P-103": "Please upload or change the image",
+    "P-104": "Upload Image",
+    "P-105": "Profile Details",
+    "P-106": "User ID",
+    "P-107": "Version No",
+    "P-108": "Email Address",
+    "P-109": "RoleName",
+    "P-110": "Phone No",
+    "P-111": "ACTIVE",
+    "P-112": "INACTIVE",
+    "P-113": "UPDATE",
+    "P-114": "Update Image"
+  },
+  "CMO": {
+    "C-100": "Care Manager Information",
+    "C-101": " Personal Info",
+    "C-102": "Info:",
+    "C-103": "All fields are mandatory",
+    "C-104": "This field is required",
+    "C-105": "Transgender",
+    "C-106": "Pick your date of birth",
+    "C-109": "Enter last name",
+    "C-111": "Profile Picture ",
+    "C-115": "Date of Birth",
+    "C-116": "Contact Number",
+    "C-120": "Enter Email address",
+    "C-123": "Enter mobile no",
+    "C-128": "About Yourself",
+    "C-129": "Enter about yourself",
+    "C-131": "Enter first name",
+    "C-133": "Alternate Contact Number",
+    "C-134": "Enter alternate contact Number",
+    "C-135": "Contact numbers are same.",
+    "C-136": "Degree",
+    "C-137": "Select",
+    "C-138": "Aadhar card",
+    "C-139": "Pan card",
+    "C-140": "Driving licence",
+    "C-141": "Govt.Id Number",
+    "C-142": "Govt.Id Type",
+    "C-143": "Enter govt.id no",
+    "C-144": "Upload Id proof",
+    "C-145": "Address Line",
+    "C-147": "Country",
+    "C-148": "State",
+    "C-149": "City",
+    "C-150": "Pin code",
+    "C-151": "Enter Pin code",
+    "C-152": "Territory",
+    "C-153": "Enter Govt.Id Number",
+    "C-154": "Select degree"
+  },
+  "CHANGEPWD": {
+    "C-100": "Change Password",
+    "C-101": "Old Password ",
+    "C-102": "Enter old password",
+    "C-103": "Old password is required",
+    "C-104": "New Password",
+    "C-105": "Enter new password",
+    "C-106": "New password is required",
+    "C-107": "Confirm Password",
+    "C-108": "Enter confirm password",
+    "C-109": "Confirm password is required",
+    "C-110": "Passwords don't match.",
+    "C-111": "New and confirm password is not correct",
+    "C-112": "Password must contain more than 8 characters, 1 upper case letter, and 1 special character",
+    "C-113": "Old and New Password Shouldn't match."
+  },
+  "MAIL": {
+    "M-100": "Email verification link expired",
+    "M-101": "Look like the verification link has expired, we can send the link again.",
+    "M-102": "Resend verification link"
+  },
+  "CNP": {
+    "C-100": "Create Your Password",
+    "C-101": "Follow the instruction to create a secure password",
+    "C-102": "Enter your password",
+    "C-103": "Please enter the password",
+    "C-104": "Confirm Password",
+    "C-105": "Enter confirm password",
+    "C-106": "Please enter the confirm password",
+    "C-107": "Password doesn't match",
+    "C-108": "Create Password",
+    "C-109": "Password must be at least minimum 8 characters.",
+    "C-110": "Password must have at least minimum one Digit.",
+    "C-111": "Password must have at least one Lowercase Character.",
+    "C-112": "Password must have at least one Uppercase Character.",
+    "C-113": "Password must contain at least one Special Character."
+  },
+  "OTP": {
+    "O-100": "Please enter the one time password",
+    "O-101": "to verify your phone number",
+    "O-102": "A code has been sent to",
+    "O-103": "Validate",
+    "O-104": "Resend OTP",
+    "O-105": "Still you didn't recieve OTP ?",
+    "O-106": "OTP has resent successfully"
+  },
+  "RP_SUCCESS": {
+    "R-100": "Thank You",
+    "R-101": "Password Reset Request Sent",
+    "R-102": "A password reset link was sent to you registered email address. Please click the link in that message to reset your password",
+    "R-103": "Go to Login",
+    "R-104": "Reset Your Password"
+  },
+
+
+  "CPO": {
+    "C-100": "Channel Partner Information",
+    "C-101": "Enter your mailing address..."
+  },
+  "AM_DASHBOARD": {
+    "AD-100": "Asset Executive Summary Dashboard",
+    "AD-101": "Value of Asset",
+    "AD-102": "Net Asset Value",
+    "AD-103": "Purchases in Fascal Year",
+    "AD-104": "Deprecation Value",
+    "AD-105": "Rental Asset",
+    "AD-106": "Number of Asset",
+    "AD-107": "Recent Veterans",
+    "AD-108": "Recent Doctors",
+    "AD-109": "Veteran Gender Statistics",
+    "AD-110": "Veteran Reviews",
+    "AD-111": "day ago",
+    "AD-112": "See more reviews",
+    "AD-113": "My Visits",
+    "AD-114": "Asset executive summary and analytics",
+    "AD-115": "Summary",
+    "AD-116": "Refresh",
+    "AD-117": "Widgets",
+    "AD-118": "Show / hide widgets",
+    "AD-119": "Updating dashboard…",
+    "AD-120": "No widgets to display. Use the Widgets button above to show widgets.",
+    "AD-121": "No asset type summary data",
+    "AD-122": "No data",
+    "AD-123": "Asset summary by state",
+    "AD-124": "Vendors & departments",
+    "AD-125": "Clear all",
+    "AD-126": "filter applied",
+    "AD-127": "filters applied",
+    "AD-128": "No chart data",
+    "AD-129": "Total Assets",
+    "AD-130": "Asset Categories",
+    "AD-131": "Vendors",
+    "AD-132": "Departments",
+    "AD-133": "Manufacturers",
+    "AD-134": "Asset States",
+    "AD-135": "Sites",
+    "AD-136": "Locations",
+    "AD-137": "Rooms",
+    "AD-138": "Categories",
+    "AD-139": "Working",
+    "AD-140": "Expired",
+    "AD-141": "Under repair",
+    "AD-142": "New",
+    "AD-143": "Contracts",
+    "AD-144": "Insurance",
+    "AD-145": "Warranty",
+    "AD-146": "Depreciation",
+    "AD-147": "Expiring soon",
+    "AD-148": "Expired (contracts & insurance)",
+    "AD-149": "Contracts, insurance & expiry",
+    "AD-150": "Depreciation, site & location",
+    "AD-151": "Search widgets..."
+  },
+
+  "MODEL":{
+    "M-100":"Models",
+    "M-101":"Model Name",
+    "M-102":"Action",
+    "M-103":"Enter model name",
+    "M-104":"search...",
+    "M-105":"Enter name",
+    "M-106":"Asset",
+    "M-107":"Model Id",
+    "M-108":"Model"
+},
+
+"MYPROFILE":{
+ "MP-100" :"Personal Details",
+ "MP-101": "User ID"
+},
+
+"MANUFACTURER":{
+    "M-100":"Manufacturer Name",
+    "M-101":"Manufacturers",
+    "M-102":"Enter Manufacturer Name",
+    "M-103":"This field is required",
+    "M-104":"Serial Number",
+    "M-105":"Enter Serial Number",
+    "M-106":"Purchase From",
+    "M-107":"Enter Purchase From",
+    "M-108":"Manufacturer Id",
+    "M-109":"Manufacturer"
+},
+
+"DEPARTMENTS":{
+    "D-100":"Departments",
+    "D-101":"ID",
+    "D-102":"Name",
+    "D-103":"",
+    "D-104":"Description",
+    "D-105":"Site",
+    "D-106":"Impact"
+
+},
+
+"CONTARCTTYPE":{
+  "CT-100":"Contract Types",
+  "CT-101":"Type",
+  "CT-102":"Enter Type",
+  "CT-103":"Renewed",
+  "CT-104":"Enter renewed",
+  "CT-105":"Contracts",
+  "CT-106":"Contract Type",
+  "CT-107":"Contract Type Id"
+},
+
+"AssetState":{
+  "AS-100":"Asset State",
+  "AS-101":"Asset Name",
+  "AS-102":"Asset Types",
+  "AS-103":"Enter asset name",
+  "AS-104":"Enter asset type",
+  "AS-105":"Asset type code",
+  "AS-106":"Asset State Id",
+  "AS-107":"Asset Type"
+
+},
+
+"CONDITION":{
+"C-100":"Condition",
+"C-101":"Enter Condition",
+"C-102":"Country",
+"C-103":"District Name",
+"C-104":"My Profile"
+
+},
+
+
+
+"AssetTransfer":{
+  "AT-100":"Organization",
+  "AT-101":"Site Transfer From",
+  "AT-102":"Site Transfer To",
+  "AT-103":"Asset Transfer",
+  "AT-104":"Enter organization",
+  "AT-105":"Enter branch from",
+  "AT-106":"Enter branch to",
+  "AT-107":"",
+  "AT-108":"Asset Id",
+  "AT-109":"Asset Name"
+
+},
+
+"VENDOR":{
+    "V-100":"contact Person",
+    "v-101":"Email Id",
+    "V-102":"Contact No",
+    "V-103":"currency",
+    "V-104":"Description",
+    "V-105":"Enter currency",
+    "V-106":"Enter description",
+    "V-107":"Vendor",
+    "V-108":"Enter vendor",
+    "V-109":"User",
+    "V-110":"Vendors",
+    "V-111":"Vendor Id"
+},
+
+"CLASSIFICATION":{
+  "C-100":"Asset Category",
+  "C-101":"Status",
+  "C-102":"Enter status",
+  "C-103":"Cost",
+  "C-104":"Enter cost",
+  "C-105":"Active",
+  "C-106":"Retired",
+  "C-107":"Lost",
+  "C-108":"Broken",
+  "C-109":"Category",
+  "C-110":"Category Id",
+  "C-111":"Asset Type"
+},
+
+"Branch":{
+"B-100":"Branch Name",
+"B-101":"Branchs",
+"B-102":"Enter branch name",
+"B-103":"Branch Id"
+
+},
+
+"Sourcefund":{
+  "SF-100":"Source Funds",
+  "SF-101":"Source Funds Id",
+  "SF-102":"Source Fund"
+
+},
+"Building":{
+  "B-100":"Building",
+  "B-101":"Building Id",
+  "B-102":"Building",
+  "B-103":"Building name",
+  "B-104":"Room Id",
+  "B-105":"Room name",
+  "B-106":"Rooms"
+},
+
+"ORGANIZATION":{
+    "OR-101":"Organization",
+    "OR-100":"Organization name ",
+    "OR-102":"Id"
+},
+
+"ROLES":{
+  "R-100":"Role Name",
+  "R-101":"Description",
+  "R-102":"Roles",
+  "R-103":"Role Service",
+  "R-104":"Permissions",
+  "R-105":"Role Services",
+  "R-106":"Screens",
+  "R-107":"Enter role name"
+},
+
+
+  "ADMIN": {
+    "A-100": "Admin",
+    "A-101": "Users",
+    "A-102": "District",
+    "A-103": "Department",
+    "A-104": "Device Model",
+    "A-105": "Device",
+    "A-107": "Room",
+    "A-108": "Room Type",
+    "A-109": "Housing Unit",
+    "A-110": "Chat",
+    "A-111": "Invalid Firstname",
+    "A-112": "Invalid Lastname",
+    "A-113": "Invalid Govt.Id Number"
+  },
+  "CITY": {
+    "C-100": "City Code",
+    "C-101": "City code cannot be empty",
+    "C-102": "CityCode can not contain space.",
+    "C-103": "City Name",
+    "C-104": "City name cannot be empty",
+    "C-105": "CityName can not contain space.",
+    "C-106": "Country Name",
+    "C-107": "Country name cannot be empty",
+    "C-108": "State Name",
+    "C-109": "State name cannot be empty",
+    "C-110": "District Code",
+    "C-111": "Cities",
+    "C-112": "Enter City Code",
+    "C-113": "Enter City Name"
+  },
+
+  "COUNTRY": {
+    "C-100": "Country Code",
+    "C-101": "Country Code cannot be empty",
+    "C-102": "CountryCode can not contain space.",
+    "C-103": "Country Name",
+    "C-104": "Country Name cannot be empty",
+    "C-105": "CountryName can not contain space.",
+    "C-106": "Enter Country Code",
+    "C-107": "Enter Country Name",
+    "C-108": "Select Country",
+    "C-109": "Countries"
+  },
+  "TIMEZONE": {
+    "T-100": "TimeZone Code",
+    "T-101": "TimeZone Code cannot be empty",
+    "T-102": "TimeZone can not contain space.",
+    "T-103": "TimeZone Name",
+    "T-104": "TimeZone Name cannot be empty",
+    "T-105": "TimeZone can not contain space.",
+    "T-106": "Enter TimeZone Code",
+    "T-107": "Enter TimeZone Name",
+    "T-108": "Select TimeZone",
+    "T-109": "TimeZone"
+  },
+  "CURDLAYOUT": {
+    "C-100": "Master",
+    "C-101": "Actions",
+    "C-102": "Sl.No",
+     "C-103": "OK",
+    "C-106": "View",
+    "C-107": "Edit",
+    "C-108": "Delete"
+  },
+
+  "DEPARTMENT": {
+    "D-100": "Department Name",
+    "D-101": "Name cannot be empty",
+    "D-102": "Departments",
+    "D-103": "ID",
+    "D-104": "Enter description",
+    "D-105": "Created Date",
+    "D-106": "Select Department priority",
+    "D-107": "Room ID",
+    "D-108": "Departments Id",
+    "D-109": "Priority"
+
+  },
+  "NOTIFICATION": {
+    "N-100": "Mark as read",
+    "N-101": "Sort by",
+    "N-102": "Unread",
+    "N-103": "Read",
+    "N-104": "No notification available",
+    "N-105": "Select All",
+    "N-106": "View Appointment",
+    "N-107": "Notifications"
+  },
+
+  "ROLE": {
+    "R-100": "Role Name",
+    "R-101": "Role name cannot be empty",
+    "R-102": "ID",
+    "R-103": "Role Services"
+  },
+
+  "STATE": {
+    "S-100": "State Code",
+    "S-101": "State code cannot be empty",
+    "S-102": "StateCode can not contain space.",
+    "S-103": "States",
+    "S-104": "Enter State Code",
+    "S-105": "Enter State Name"
+  },
+
+  "NODATA": {
+    "NO-001": "You are not receiving any enquiries",
+    "NO-002": "No Data Available"
+  },
+  "CTO": {
+    "C-126": "No",
+    "C-127": "Yes"
+  }
+}

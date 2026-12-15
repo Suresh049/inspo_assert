@@ -1,0 +1,209 @@
+<section class="case-page">
+  <header class="case-header">
+    <div class="case-header-inner">
+      <div class="case-title-wrap">
+        <h1 class="case-title">Cases</h1>
+        <p class="case-description mb-0">Manage legal cases, investigations, and court matters.</p>
+      </div>
+      <div class="case-header-actions d-flex align-items-center gap-2">
+        <div ngbDropdown class="case-menu d-inline-block">
+          <button
+            type="button"
+            class="btn d-inline-flex align-items-center justify-content-center"
+            ngbDropdownToggle
+            aria-label="More options"
+            style="width: 40px; height: 40px; padding: 0; background: #fff; border: 1px solid #ddd; color: #333;">
+            <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+          </button>
+          <div ngbDropdownMenu class="dropdown-menu-end">
+            <button ngbDropdownItem type="button">
+              <i class="fa fa-file-excel-o me-2" aria-hidden="true"></i> Export
+            </button>
+            <div class="dropdown-divider" role="separator"></div>
+            <button ngbDropdownItem type="button" (click)="query()">
+              <i class="fa fa-refresh me-2" aria-hidden="true"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-case-primary" (click)="openNew()">New case</button>
+      </div>
+    </div>
+  </header>
+<div class="card mb-3">
+  <div class="card-body">
+    <div class="input-group">
+      <span class="input-group-text"><i class="fa fa-search"></i></span>
+      <input type="search" class="form-control"
+        placeholder="Search by case number, title, type, status..."
+        [(ngModel)]="searchText"
+        name="searchText"
+        (input)="onSearch()" />
+    </div>
+  </div>
+</div>
+  <div class="case-card card">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table case-table table-hover mb-0">
+          <caption class="d-none">Cases</caption>
+          <thead>
+            <tr>
+              <th scope="col">Case number</th>
+              <th scope="col">Case title</th>
+              <th scope="col">Case type</th>
+              <th scope="col">Status</th>
+              <th scope="col">Opened date</th>
+              <th scope="col">Assigned to</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of rowData; trackBy: trackByCase">
+              <td>{{ row.caseNumber }}</td>
+              <td>{{ row.caseTitle }}</td>
+              <td>{{ getCaseTypeLabel(row.caseType) }}</td>
+              <td><span class="case-badge" [ngClass]="getStatusClass(row.status)">{{ getStatusLabel(row.status) }}</span></td>
+              <td>{{ row.openedDate | date:'shortDate' }}</td>
+              <td>{{ row.assignedToName || row.assignedTo || '—' }}</td>
+              <td class="text-end">
+                <div class="case-actions btn-group btn-group-sm">
+                  <button type="button" class="btn btn-case-view" (click)="view(row)" title="View">View</button>
+                  <button type="button" class="btn btn-case-edit" (click)="openEdit(row)" title="Edit">Edit</button>
+                  <button type="button" class="btn btn-case-delete" (click)="openDelete(row, deleteModal)" title="Delete">Delete</button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="rowData.length === 0">
+              <td colspan="7" class="text-center case-empty">No cases found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="card-footer d-flex justify-content-between align-items-center"
+  *ngIf="totalItems > pageSize">
+  <span>{{ paginationRangeText }}</span>
+  <div class="d-flex align-items-center gap-2">
+    <button type="button" class="btn btn-sm btn-outline-secondary"
+      [disabled]="currentPage <= 1"
+      (click)="changePage(currentPage - 1)">Previous</button>
+    <span>{{ currentPage }} / {{ totalPages }}</span>
+    <button type="button" class="btn btn-sm btn-outline-secondary"
+      [disabled]="currentPage >= totalPages"
+      (click)="changePage(currentPage + 1)">Next</button>
+  </div>
+</div>
+</section>
+
+<!-- Modal: Add / Edit case -->
+<div id="caseModal" class="modal case-modal fade" [class.show]="showModal" [class.hide]="!showModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+    <div class="modal-content case-modal-content">
+      <div class="modal-header case-modal-header">
+        <h4 class="modal-title">{{ editMode ? 'Edit case' : 'New case' }}</h4>
+        <button type="button" class="btn case-modal-close" aria-label="Close" (click)="closeModal()">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <form [formGroup]="caseForm" (ngSubmit)="submitForm()">
+        <div class="modal-body model-scroll">
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label for="caseNumber" class="form-label">Case number <span class="text-danger">*</span></label>
+              <input type="text" class="form-control case-input" id="caseNumber" placeholder="Case number" formControlName="caseNumber">
+              <div *ngIf="caseForm.get('caseNumber')?.invalid && (caseForm.get('caseNumber')?.dirty || caseForm.get('caseNumber')?.touched)" class="invalid-feedback d-block">Case number is required</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="caseTitle" class="form-label">Case title <span class="text-danger">*</span></label>
+              <input type="text" class="form-control case-input" id="caseTitle" placeholder="Case title" formControlName="caseTitle">
+              <div *ngIf="caseForm.get('caseTitle')?.invalid && (caseForm.get('caseTitle')?.dirty || caseForm.get('caseTitle')?.touched)" class="invalid-feedback d-block">Case title is required</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="caseType" class="form-label">Case type <span class="text-danger">*</span></label>
+              <ng-select id="caseType" placeholder="Select case type" formControlName="caseType">
+                <ng-option [ngValue]="null" [disabled]="true">Select</ng-option>
+                <ng-option *ngFor="let type of caseTypes" [value]="type.value">{{ type.label }}</ng-option>
+              </ng-select>
+              <div *ngIf="caseForm.get('caseType')?.invalid && (caseForm.get('caseType')?.dirty || caseForm.get('caseType')?.touched)" class="invalid-feedback d-block">Case type is required</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
+              <ng-select id="status" placeholder="Select status" formControlName="status">
+                <ng-option *ngFor="let status of caseStatuses" [value]="status.value">{{ status.label }}</ng-option>
+              </ng-select>
+              <div *ngIf="caseForm.get('status')?.invalid && (caseForm.get('status')?.dirty || caseForm.get('status')?.touched)" class="invalid-feedback d-block">Status is required</div>
+            </div>
+            <div class="col-12">
+              <label for="description" class="form-label">Description</label>
+              <textarea class="form-control case-input" id="description" placeholder="Enter description" formControlName="description" rows="3"></textarea>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="openedDate" class="form-label">Opened date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control case-input" id="openedDate" formControlName="openedDate">
+              <div *ngIf="caseForm.get('openedDate')?.invalid && (caseForm.get('openedDate')?.dirty || caseForm.get('openedDate')?.touched)" class="invalid-feedback d-block">Opened date is required</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="closedDate" class="form-label">Closed date</label>
+              <input type="date" class="form-control case-input" id="closedDate" formControlName="closedDate">
+            </div>
+            <ng-container *ngIf="caseForm.get('caseType')?.value === 'COURT_CASE'">
+              <div class="col-12 col-md-6">
+                <label for="courtName" class="form-label">Court name</label>
+                <input type="text" class="form-control case-input" id="courtName" placeholder="Court name" formControlName="courtName">
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="courtCaseNumber" class="form-label">Court case number</label>
+                <input type="text" class="form-control case-input" id="courtCaseNumber" placeholder="Court case number" formControlName="courtCaseNumber">
+              </div>
+            </ng-container>
+            <ng-container *ngIf="caseForm.get('caseType')?.value === 'INVESTIGATION'">
+              <div class="col-12">
+                <label for="investigatingAgency" class="form-label">Investigating agency</label>
+                <input type="text" class="form-control case-input" id="investigatingAgency" placeholder="Investigating agency" formControlName="investigatingAgency">
+              </div>
+            </ng-container>
+            <div class="col-12 col-md-6">
+              <label for="assignedTo" class="form-label">Assigned to</label>
+              <ng-select id="assignedTo" placeholder="Select user" formControlName="assignedTo">
+                <ng-option [ngValue]="null" [disabled]="true">Select</ng-option>
+                <ng-option *ngFor="let user of users" [value]="user.userId">{{ user.name || user.email }}</ng-option>
+              </ng-select>
+            </div>
+            <div class="col-12">
+              <label for="notes" class="form-label">Notes</label>
+              <textarea class="form-control case-input" id="notes" placeholder="Enter notes" formControlName="notes" rows="3"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer case-modal-footer">
+          <button type="button" class="btn btn-case-cancel" (click)="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-case-submit">{{ editMode ? 'Update' : 'Create' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirmation (same pattern as attribute-definitions / spare / contract) -->
+<ng-template #deleteModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title" id="modal-basic-title">Cases</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">Are you sure?</p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="deleteRow()">
+      {{ 'CTO.C-127' | translate }}
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+      {{ 'CTO.C-126' | translate }}
+    </button>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>

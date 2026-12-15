@@ -1,0 +1,645 @@
+<section class="inspection-list-page">
+  <header class="inspection-list-header">
+    <div class="inspection-list-header-inner">
+      <div class="inspection-list-title-wrap">
+        <h1 class="inspection-list-title">Inspections</h1>
+        <p class="inspection-list-description mb-0">Manage and filter inspections</p>
+      </div>
+      <div class="inspection-list-header-actions">
+        <div ngbDropdown class="inspection-list-menu">
+          <button type="button" class="btn btn-inspection-outline btn-inspection-icon" ngbDropdownToggle aria-label="More options">
+            <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+          </button>
+          <div ngbDropdownMenu class="dropdown-menu-end">
+            <button ngbDropdownItem type="button" (click)="refreshPage()">
+              <i class="fa fa-refresh me-2" aria-hidden="true"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <a [routerLink]="['/', langRoute, 'home', 'inspection-forms']" class="btn btn-inspection-outline">Inspection forms</a>
+        <a [routerLink]="['/', langRoute, 'home', 'inspection-schedules']" class="btn btn-inspection-outline">Schedules</a>
+        <!-- <button type="button" class="btn btn-inspection-primary" (click)="openCreateInspectionModal(createInspectionModal)">Create inspection</button> -->
+      </div>
+    </div>
+  </header>
+
+  <div class="inspection-list-filters card" *ngIf="filterForm" [formGroup]="filterForm">
+    <div class="card-body">
+
+      <div class="inspection-list-filters-row">
+        <div class="inspection-list-filter-field inspection-list-filter-field--date">
+          <label class="form-label small fw-500 mb-0">From date</label>
+          <input type="date" class="form-control inspection-list-input" formControlName="dateFrom">
+        </div>
+        <div class="inspection-list-filter-field inspection-list-filter-field--date">
+          <label class="form-label small fw-500 mb-0">To date</label>
+          <input type="date" class="form-control inspection-list-input" formControlName="dateTo">
+        </div>
+        <div class="inspection-list-filter-field inspection-list-filter-field--form">
+          <label class="form-label small fw-500 mb-0">Form</label>
+          <select class="form-select inspection-list-input" formControlName="formId">
+            <option [ngValue]="null">All forms</option>
+            <option *ngFor="let f of forms" [ngValue]="f.formId">{{ f.name }}</option>
+          </select>
+        </div>
+        <div class="inspection-list-filter-field inspection-list-filter-field--status">
+          <label class="form-label small fw-500 mb-0">Status</label>
+          <select class="form-select inspection-list-input" formControlName="status">
+            <option [ngValue]="null">All</option>
+            <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+          </select>
+        </div>
+        <!-- <div class="inspection-list-filter-field inspection-list-filter-field--audit">
+          <label class="form-label small fw-500 mb-0">Audit</label>
+          <select class="form-select inspection-list-input" formControlName="auditId">
+            <option [ngValue]="null">All audits</option>
+            <option *ngFor="let a of audits" [ngValue]="a.auditId">{{ a.auditName || a.auditId }}</option>
+          </select>
+        </div> -->
+        <div class="inspection-list-filter-field inspection-list-filter-field--search">
+  <label class="form-label small fw-500 mb-0">Search</label>
+  <input
+    type="text"
+    class="form-control inspection-list-input"
+    formControlName="search"
+    placeholder="Search inspections">
+</div>
+
+        <div class="inspection-list-filter-due">
+          <div class="form-check mb-0">
+            <input type="checkbox" class="form-check-input" id="due" formControlName="due">
+            <label class="form-check-label small" for="due">Due</label>
+          </div>
+        </div>
+        <div class="inspection-list-filter-actions">
+          <button type="button" class="btn btn-inspection-reset" (click)="clearFilters()">Clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="inspection-list-loading text-center py-5 text-muted">Loading...</div>
+
+  <div class="inspection-list-card card" *ngIf="!loading">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table inspection-list-table table-hover mb-0">
+          <caption class="d-none">Inspections</caption>
+          <thead>
+            <tr>
+              <th scope="col">Id</th>
+              <th scope="col">Form</th>
+               <th scope="col">Asset</th>
+               <th scope="col">Inspection Type</th>
+              <th scope="col">Inspector</th>
+              <th scope="col">Scheduled date</th>
+              <th scope="col">Due date</th>
+              <th scope="col">Status</th>
+
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of rowData; trackBy: trackByInspection">
+              <td>{{ row.inspectionId }}</td>
+              <td class="inspection-list-form-cell">
+                <span
+                  class="inspection-list-form-names"
+                  [title]="displayFormNames(row)">{{ displayFormNames(row) }}</span>
+              </td>
+              <td>{{ row.assetName || '—' }}</td>
+              <td>{{ row.inspectionType || '—' }}</td>
+              <td>{{ row.inspectorName || row.inspectorId || '—' }}</td>
+              <td>{{ displayScheduledDate(row.scheduledDate, 'short') }}</td>
+              <td>{{ displayScheduledDate(row.overdueDate, 'short') }}</td>
+              <td><span class="inspection-list-badge" [ngClass]="getStatusClass(row.status)">{{ displayStatus(row.status) }}</span></td>
+
+              <td class="text-end inspection-list-actions-cell">
+                <div class="inspection-list-row-actions" role="group" aria-label="Row actions" (click)="$event.stopPropagation()">
+                  <div class="inspection-list-view-slot">
+                    <button type="button" class="btn inspection-list-btn-view" (click)="openView(row)" title="View" aria-label="View">
+                      <i class="fa fa-eye" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                  <div class="inspection-list-cancel-slot">
+                    <button *ngIf="canShowDraftEditButton(row)" type="button" class="btn inspection-list-btn-view"
+                      (click)="openEditInspectionModal(row, createInspectionModal)" title="Edit" aria-label="Edit">
+                      <i class="fa fa-edit" aria-hidden="true"></i>
+                    </button>
+                    <button *ngIf="canShowCreateTicketButton(row)" type="button" class="btn inspection-list-btn-view"
+                      (click)="openCreateTicketModal(row, createTicketModal)" title="Create Ticket" aria-label="Create Ticket">
+                      <i class="fa fa-ticket" aria-hidden="true"></i>
+                    </button>
+                    <button *ngIf="canShowViewTicketButton(row)" type="button" class="btn inspection-list-btn-view"
+                      (click)="openViewTicketModal(row, viewTicketModal)" title="View ticket created from this inspection"
+                      aria-label="View ticket">
+                      <i class="fa fa-file-text-o" aria-hidden="true"></i>
+                    </button>
+                    <!-- <button *ngIf="canCancelInspection(row) && !canShowDraftDeleteButton(row)" type="button" class="btn inspection-list-btn-cancel"
+                      (click)="openCancel(row, cancelModal)" title="Cancel" aria-label="Cancel">
+                      <i class="fa fa-ban" aria-hidden="true"></i>
+                    </button> -->
+                  </div>
+                  <div class="inspection-list-continue-slot">
+                    <button *ngIf="canShowDraftDeleteButton(row)" type="button" class="btn inspection-list-btn-cancel"
+                      (click)="openDeleteDraft(row, deleteDraftModal)" title="Delete" aria-label="Delete">
+                      <i class="fa fa-trash" aria-hidden="true"></i>
+                    </button>
+                    <button *ngIf="canShowContinueInspectionArrow(row)" type="button" class="btn inspection-list-btn-continue"
+                      (click)="edit(row)" title="Continue inspection" aria-label="Continue inspection">
+                      <svg class="inspection-list-btn-continue-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"
+                          d="M10 7l5 5-5 5" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="rowData.length === 0">
+              <td colspan="8" class="text-center inspection-list-empty">No inspections found. Create one or adjust filters.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center" *ngIf="totalItems > pageSize">
+      <span>{{ paginationRangeText }}</span>
+      <div class="d-flex align-items-center gap-2">
+        <button
+          type="button"
+          class="btn btn-sm btn-inspection-outline"
+          [disabled]="currentPage <= 1"
+          (click)="onPageChange(currentPage - 1)">
+          Previous
+        </button>
+        <ng-container *ngFor="let p of visiblePageItems">
+          <button
+            *ngIf="p !== '...'; else dotsTpl"
+            type="button"
+            class="btn btn-sm"
+            [ngClass]="p === currentPage ? 'btn-inspection-primary' : 'btn-inspection-outline'"
+            (click)="onPageChange(+p)"
+            [disabled]="p === currentPage">
+            {{ p }}
+          </button>
+          <ng-template #dotsTpl>
+            <span class="px-1 text-muted">...</span>
+          </ng-template>
+        </ng-container>
+        <button
+          type="button"
+          class="btn btn-sm btn-inspection-outline"
+          [disabled]="currentPage >= totalPages"
+          (click)="onPageChange(currentPage + 1)">
+          Next
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<ng-template #createTicketModal let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">Create Ticket</h5>
+    <button type="button" class="btn-close" (click)="closeCreateTicketModal(modal)" aria-label="Close"></button>
+  </div>
+  <div class="modal-body">
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Inspection ID</div>
+      <div class="col-sm-8">{{ incidentForRow?.inspectionId || '—' }}</div>
+    </div>
+    <form [formGroup]="incidentForm">
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <label class="form-label small fw-500">Asset <span class="text-danger" aria-hidden="true">*</span></label>
+          <ng-select
+            placeholder="Select Asset"
+            formControlName="assetId"
+            class="inspection-list-input">
+            <ng-option *ngFor="let a of assets" [value]="a?.assetId">
+              {{ a?.assetName || a?.name || a?.assetId }}
+            </ng-option>
+          </ng-select>
+          <div *ngIf="getIncidentFormError('assetId', 'Asset')" class="text-danger fs-12 mt-1">
+            {{ getIncidentFormError('assetId', 'Asset') }}
+          </div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label small fw-500">Assign to <span class="text-danger" aria-hidden="true">*</span></label>
+          <ng-select
+            placeholder="Assign to"
+            formControlName="assignTo"
+            class="inspection-list-input">
+            <ng-option *ngFor="let u of (incidentMasterData?.assignedTo || [])" [value]="u?.userId">
+              {{ (u?.firstName || '') + ' ' + (u?.lastName || '') }}
+            </ng-option>
+          </ng-select>
+          <div *ngIf="getIncidentFormError('assignTo', 'Assign To')" class="text-danger fs-12 mt-1">
+            {{ getIncidentFormError('assignTo', 'Assign To') }}
+          </div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label small fw-500">Priority <span class="text-danger" aria-hidden="true">*</span></label>
+          <ng-select
+            placeholder="Priority"
+            formControlName="priority"
+            class="inspection-list-input">
+            <ng-option value="low">Low</ng-option>
+            <ng-option value="medium">Medium</ng-option>
+            <ng-option value="high">High</ng-option>
+            <ng-option value="critical">Critical</ng-option>
+          </ng-select>
+        </div>
+        <div class="col-12 border-top pt-3 mt-1">
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-500">Service</label>
+              <div *ngIf="isIncidentTicketPartsServicesLoading" class="text-muted small py-2">Loading…</div>
+              <ng-container *ngIf="!isIncidentTicketPartsServicesLoading">
+                <div *ngIf="incidentTicketServiceTypeIds.length === 0" class="text-muted small">
+                  No suggest services
+                </div>
+                <div *ngIf="incidentTicketServiceTypeIds.length > 0" class="d-flex flex-wrap gap-1">
+                  <span
+                    *ngFor="let selectedId of incidentTicketServiceTypeIds"
+                    class="badge rounded-pill bg-light text-dark border inspection-ticket-readonly-chip">
+                    {{ getIncidentTicketServiceTypeLabelForDisplay(selectedId) }}
+                  </span>
+                </div>
+              </ng-container>
+            </div>
+          </div>
+          <div class="mt-3">
+            <label class="form-label small fw-500 mb-2">Parts</label>
+            <div *ngIf="isIncidentTicketPartsServicesLoading" class="text-muted small py-2">Loading…</div>
+            <ng-container *ngIf="!isIncidentTicketPartsServicesLoading">
+              <div *ngIf="getIncidentTicketModalPartPairs().length === 0" class="text-muted small">
+                No suggest part
+              </div>
+              <div *ngIf="getIncidentTicketModalPartPairs().length > 0" class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0 inspection-list-ticket-parts-table">
+                  <thead class="table-light">
+                    <tr>
+                      <th scope="col">Part</th>
+                      <th scope="col" class="inspection-list-ticket-parts-qty-col">Qty</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let pr of getIncidentTicketModalPartPairs()">
+                      <td class="text-break">{{ getIncidentTicketSpareLabelForId(pr.spareId) }}</td>
+                      <td class="inspection-list-ticket-parts-qty-cell">{{ pr.qty }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </ng-container>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="d-flex justify-content-between align-items-center">
+            <label class="form-label small fw-500 mb-0">Issue Description <span class="text-danger">*</span></label>
+            <small class="text-muted">
+              {{ (incidentForm.get('issue')?.value || '').length }}/{{ issueMaxLength }}
+            </small>
+          </div>
+          <textarea class="form-control inspection-list-input" rows="3" formControlName="issue" placeholder="Enter issue description"></textarea>
+          <div *ngIf="getIncidentFormError('issue', 'Issue Description')" class="text-danger fs-12 mt-1">
+            {{ getIncidentFormError('issue', 'Issue Description') }}
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="d-flex justify-content-between align-items-center">
+            <label class="form-label small fw-500 mb-0">Note <span class="text-danger">*</span></label>
+            <small class="text-muted">
+              {{ (incidentForm.get('note')?.value || '').length }}/{{ noteMaxLength }}
+            </small>
+          </div>
+          <textarea class="form-control inspection-list-input" rows="2" formControlName="note" placeholder="Enter note"></textarea>
+          <div *ngIf="getIncidentFormError('note', 'Note')" class="text-danger fs-12 mt-1">
+            {{ getIncidentFormError('note', 'Note') }}
+          </div>
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-500">Attachments</label>
+          <input id="inspection-incident-file-upload" type="file" class="d-none"
+            [attr.accept]="incidentAttachmentAccept" multiple
+            [disabled]="hasIncidentAttachmentUploadingInProgress"
+            (change)="onIncidentFileSelected($event)">
+          <div class="d-flex align-items-center gap-2">
+            <label for="inspection-incident-file-upload" class="btn btn-sm btn-outline-secondary mb-0"
+              [class.disabled]="hasIncidentAttachmentUploadingInProgress">
+              <i class="fa fa-cloud-upload me-1"></i> Browse Files
+            </label>
+            <small class="text-muted">{{ incidentAttachmentHint }}</small>
+          </div>
+          <div class="d-flex flex-column gap-2 mt-2" *ngIf="incidentAttachments.length > 0">
+            <div class="d-flex justify-content-between align-items-center py-2 px-3 bg-light rounded"
+              *ngFor="let att of incidentAttachments; let i = index">
+              <span class="small text-truncate me-2">
+                <i *ngIf="att.uploading" class="fa fa-spinner fa-spin me-1 text-muted"></i>
+                {{ att.fileName || '—' }}
+                <span *ngIf="att.uploading" class="text-muted"> (uploading…)</span>
+              </span>
+              <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                <button type="button" class="btn btn-sm btn-link p-0" title="View"
+                  [disabled]="att.uploading || !getIncidentAttachmentUrl(att)"
+                  (click)="viewIncidentAttachment(att, $event)" aria-label="View">
+                  <i class="fa fa-eye"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-link p-0" title="Download"
+                  [disabled]="att.uploading || !getIncidentAttachmentUrl(att)"
+                  (click)="downloadIncidentAttachment(att, $event)" aria-label="Download">
+                  <i class="fa fa-download"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-link text-danger p-0"
+                  [disabled]="att.uploading"
+                  (click)="removeIncidentAttachment(i)" aria-label="Remove">×</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-inspection-reset" (click)="closeCreateTicketModal(modal)" [disabled]="incidentSubmitting">Cancel</button>
+    <button type="button" class="btn btn-inspection-primary" (click)="submitCreateTicket(modal)"
+      [disabled]="incidentSubmitting || hasIncidentAttachmentUploadingInProgress">
+      <span *ngIf="incidentSubmitting"><i class="fa fa-spinner fa-spin me-1" aria-hidden="true"></i></span>
+      Create Ticket
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #viewTicketModal let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title" id="inspection-view-ticket-modal-title">Ticket from inspection</h5>
+    <button type="button" class="btn-close" (click)="closeViewTicketModal(modal)" aria-label="Close"></button>
+  </div>
+  <div class="modal-body">
+    <div *ngIf="viewTicketLoading" class="text-center py-4 text-muted">
+      <i class="fa fa-spinner fa-spin me-2" aria-hidden="true"></i>Loading…
+    </div>
+    <div *ngIf="!viewTicketLoading && viewTicketData" class="inspection-list-view">
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Inspection ID</div>
+        <div class="col-sm-8">{{ viewTicketForRow?.inspectionId || viewTicketData?.inspectionId || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Ticket ID</div>
+        <div class="col-sm-8">{{ viewTicketData?.incidentId || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Status</div>
+        <div class="col-sm-8">{{ viewTicketData?.status || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Priority</div>
+        <div class="col-sm-8">{{ formatIncidentPriorityLabel(viewTicketData?.priority) || (viewTicketData?.priority || '—') }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Source</div>
+        <div class="col-sm-8">{{ viewTicketData?.source || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Asset</div>
+        <div class="col-sm-8">{{ viewTicketData?.assetName || viewTicketData?.assetId || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Opened by</div>
+        <div class="col-sm-8">{{ viewTicketData?.openedBy || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Assigned to</div>
+        <div class="col-sm-8">{{ viewTicketData?.assignedName || viewTicketData?.assignTo || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Contact email</div>
+        <div class="col-sm-8">{{ viewTicketData?.email || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Opened on</div>
+        <div class="col-sm-8">{{ formatViewTicketDate(viewTicketData?.date) }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Service types</div>
+        <div class="col-sm-8">{{ displayViewTicketServiceTypes() }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted align-self-start">Issue</div>
+        <div class="col-sm-8">{{ viewTicketData?.issue || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted align-self-start">Note</div>
+        <div class="col-sm-8">{{ viewTicketData?.note || '—' }}</div>
+      </div>
+      <div class="row mb-2" *ngIf="getViewTicketAttachmentsList().length">
+        <div class="col-sm-4 text-muted align-self-start">Attachments</div>
+        <div class="col-sm-8">
+          <!-- Mobile: thumbnail / file tile with download icon (modal fullscreen below md) -->
+          <div class="inspection-list-view-ticket-attachments-mobile d-md-none">
+            <div *ngFor="let a of getViewTicketAttachmentsList()" class="inspection-list-view-ticket-attachment-card">
+              <div *ngIf="viewTicketAttachmentIsImage(a)" class="inspection-list-view-ticket-attachment-preview">
+                <a [href]="a.fileUrl" target="_blank" rel="noopener noreferrer" class="inspection-list-view-ticket-attachment-thumb-link">
+                  <img [src]="a.fileUrl" [alt]="viewTicketAttachmentDisplayLabel(a)" class="inspection-list-view-ticket-attachment-thumb" loading="lazy">
+                </a>
+                <button type="button" class="inspection-list-view-ticket-download" (click)="downloadViewTicketAttachment(a, $event)"
+                  aria-label="Download attachment" title="Download">
+                  <i class="fa fa-download" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div *ngIf="!viewTicketAttachmentIsImage(a)" class="inspection-list-view-ticket-attachment-preview">
+                <div class="inspection-list-view-ticket-attachment-file-icon" aria-hidden="true">
+                  <i class="fa fa-file-o"></i>
+                </div>
+                <button type="button" class="inspection-list-view-ticket-download" (click)="downloadViewTicketAttachment(a, $event)"
+                  aria-label="Download attachment" title="Download">
+                  <i class="fa fa-download" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div class="inspection-list-view-ticket-attachment-meta">
+                <div class="inspection-list-view-ticket-attachment-label text-break">{{ viewTicketAttachmentDisplayLabel(a) }}</div>
+                <div class="inspection-list-view-ticket-attachment-actions">
+                  <a class="btn btn-sm btn-outline-secondary" [href]="a.fileUrl" target="_blank" rel="noopener noreferrer">Open</a>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Desktop (md+): full URL + download icon -->
+          <ul class="list-unstyled mb-0 d-none d-md-block">
+            <li *ngFor="let a of getViewTicketAttachmentsList()" class="mb-1 d-flex align-items-start gap-2">
+              <a class="flex-grow-1 min-w-0 text-break" [href]="a.fileUrl" target="_blank" rel="noopener noreferrer">{{ a.fileUrl }}</a>
+              <button type="button" class="inspection-list-view-ticket-download inspection-list-view-ticket-download--row"
+                (click)="downloadViewTicketAttachment(a, $event)" aria-label="Download attachment" title="Download">
+                <i class="fa fa-download" aria-hidden="true"></i>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-3" *ngIf="getViewTicketPartsList().length">
+        <div class="text-muted small mb-2">Parts</div>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered mb-0">
+            <thead class="table-light">
+              <tr>
+                <th scope="col">Part ID</th>
+                <th scope="col">Name</th>
+                <th scope="col">Qty</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of getViewTicketPartsList()">
+                <td>{{ p?.partId || '—' }}</td>
+                <td>{{ p?.partName || '—' }}</td>
+                <td>{{ p?.quantity ?? '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div *ngIf="!viewTicketLoading && !viewTicketData" class="text-center py-4 text-muted">
+      No ticket details available.
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-inspection-primary" (click)="closeViewTicketModal(modal)">Close</button>
+  </div>
+</ng-template>
+
+<ng-template #createInspectionModal let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title" id="create-inspection-modal-title">
+      {{ createModalMode === 'edit' ? 'Edit inspection draft' : 'Create inspection' }}
+    </h5>
+    <button type="button" class="btn-close" (click)="modal.dismiss()" aria-label="Close"></button>
+  </div>
+  <div class="modal-body">
+    <p class="text-muted small mb-3">
+      {{ createModalMode === 'edit'
+      ? 'Update the draft inspection fields and save your changes.'
+      : 'Choose a form, set the scheduled date, and optionally link an asset or site and assign an inspector.' }}
+    </p>
+    <form [formGroup]="createInspectionForm" class="inspection-list-create-form">
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <label class="form-label small fw-500" for="inspection-list-create-formId">Inspection form <span class="text-danger">*</span></label>
+          <select class="form-select inspection-list-input" id="inspection-list-create-formId" formControlName="formId">
+            <option [ngValue]="null">Select form</option>
+            <option *ngFor="let f of formsForCreateModal" [ngValue]="f.formId">{{ f.name }}</option>
+          </select>
+          <div *ngIf="getCreateFormError('formId', 'Inspection form')" class="text-danger fs-12 mt-1">
+            {{ getCreateFormError('formId', 'Inspection form') }}
+          </div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label small fw-500" for="inspection-list-create-scheduledDate">Scheduled date <span class="text-danger">*</span></label>
+          <input type="date" class="form-control inspection-list-input" id="inspection-list-create-scheduledDate"
+            formControlName="scheduledDate" [attr.min]="todayMinDateForInput">
+          <div *ngIf="getCreateFormError('scheduledDate', 'Scheduled date')" class="text-danger fs-12 mt-1">
+            {{ getCreateFormError('scheduledDate', 'Scheduled date') }}
+          </div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label small fw-500" for="inspection-list-create-assetId">Asset <span class="text-danger">*</span></label>
+          <select class="form-select inspection-list-input" id="inspection-list-create-assetId" formControlName="assetId">
+            <option [ngValue]="null" disabled>Select asset</option>
+            <option *ngFor="let a of assetsForCreateModal" [ngValue]="a.assetId">{{ a.assetName || a.name }}</option>
+          </select>
+          <div *ngIf="getCreateFormError('assetId', 'Asset')" class="text-danger fs-12 mt-1">
+            {{ getCreateFormError('assetId', 'Asset') }}
+          </div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label small fw-500" for="inspection-list-create-siteId">Site / location </label>
+          <select class="form-select inspection-list-input" id="inspection-list-create-siteId" formControlName="siteId">
+            <option [ngValue]="null">None</option>
+            <option *ngFor="let s of sitesForCreateModal" [ngValue]="s.siteId">{{ s.siteName || s.siteId }}</option>
+          </select>
+          <div *ngIf="getCreateFormError('siteId', 'Site')" class="text-danger fs-12 mt-1">
+            {{ getCreateFormError('siteId', 'Site') }}
+          </div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label small fw-500" for="inspection-list-create-inspectorId">Inspector <span class="text-danger">*</span></label>
+          <select class="form-select inspection-list-input" id="inspection-list-create-inspectorId" formControlName="inspectorId">
+            <option [ngValue]="null" disabled>Select inspector</option>
+            <option *ngFor="let u of usersForCreateModal" [ngValue]="u.userId || u.id">{{ u.firstName || u.name || u.userName || u.email || u.userId || u.id }}</option>
+          </select>
+          <div *ngIf="getCreateFormError('inspectorId', 'Inspector')" class="text-danger fs-12 mt-1">
+            {{ getCreateFormError('inspectorId', 'Inspector') }}
+          </div>
+        </div>
+         <div class="col-12 col-md-6">
+          <label class="form-label small fw-500" for="inspection-list-create-auditId">Assign to audit </label>
+          <select class="form-select inspection-list-input" id="inspection-list-create-auditId" formControlName="auditId">
+            <option [ngValue]="null">None</option>
+            <option *ngFor="let a of auditsForCreateModal" [ngValue]="a.auditId">{{ a.auditName || a.auditId }}</option>
+          </select>
+          <div *ngIf="getCreateFormError('auditId', 'Audit')" class="text-danger fs-12 mt-1">
+            {{ getCreateFormError('auditId', 'Audit') }}
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-inspection-reset" (click)="modal.dismiss()" [disabled]="createSubmitting">Cancel</button>
+    <button type="button" class="btn btn-inspection-outline" (click)="submitCreateInspection(modal, true)"
+      [disabled]="createSubmitting">
+      <span *ngIf="createSubmitting"><i class="fa fa-spinner fa-spin me-1" aria-hidden="true"></i></span>
+      {{ createModalMode === 'edit' ? 'Update draft' : 'Save as Draft' }}
+    </button>
+    <button type="button" class="btn btn-inspection-primary" (click)="submitCreateInspection(modal)"
+      [disabled]="createSubmitting">
+      <span *ngIf="createSubmitting"><i class="fa fa-spinner fa-spin me-1" aria-hidden="true"></i></span>
+      Create inspection
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #deleteDraftModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title" id="inspection-delete-modal-title">Delete draft inspection</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">Are you sure you want to delete this draft? This cannot be undone.</p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="deleteDraftRow()" [disabled]="deleting">
+      <span *ngIf="deleting"><i class="fa fa-spinner fa-spin me-1"></i></span>
+      Delete
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+      {{ 'CTO.C-126' | translate }}
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #cancelModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title" id="modal-basic-title">Cancel inspection</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">Are you sure you want to cancel this inspection?</p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="cancelRow()" [disabled]="cancelling">
+      <span *ngIf="cancelling"><i class="fa fa-spinner fa-spin me-1"></i></span>
+      Cancel
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+      {{ 'CTO.C-126' | translate }}
+    </button>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>

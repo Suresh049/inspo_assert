@@ -1,0 +1,160 @@
+<div class="content-header">
+  <div class="d-flex align-items-center">
+    <div class="me-auto">
+      <h4 class="page-title">Email Template</h4>
+    </div>
+  </div>
+</div>
+
+<section class="content">
+  <div class="row" >
+    <div class="box">
+      <div class="box-body">
+        <table class="table mt-3 with-border">
+          <caption class="d-none">Title</caption>
+          <thead>
+            <tr>
+              <th class="bb-2">Title</th>
+              <th class="bb-2">Version</th>
+              <th class="bb-2">Subject</th>
+              <th class="bb-2">Modified By</th>
+              <th class="bb-2">Modified Date</th>
+              <th class="bb-2">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+              <tr
+                *ngFor="let emailTemplate of emailTemplates | filter: searchMail | paginate: { itemsPerPage: 10, currentPage: p, totalItems: emailTemplates.length }">
+                <td>{{ emailTemplate.mailTemplateId }}</td>
+                <td>{{ emailTemplate.versionNo }}</td>
+                <td>{{ emailTemplate.subject }}</td>
+                <td>{{ emailTemplate.modifiedBy }}</td>
+                <td>{{ emailTemplate.modifiedOn }}</td>
+                <td>
+                    <button type="button" class="btn-edit-well" (click)="openNew(modal, emailTemplate)">
+                      <svg style="width: 20px;fill: #602171;margin-top: 4px;" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" x="0px" y="0px" viewBox="0 0 100 125" enable-background="new 0 0 100 100" xml:space="preserve">
+                        <path d="M74.146,42.824l7-7C81.461,35.509,82,35.732,82,36.178V74c0,4.418-3.582,8-8,8H26c-4.418,0-8-3.582-8-8V26  c0-4.418,3.582-8,8-8h37.822c0.445,0,0.669,0.539,0.354,0.854l-7,7C57.082,25.947,56.955,26,56.822,26H27c-0.552,0-1,0.448-1,1v46  c0,0.552,0.448,1,1,1h46c0.552,0,1-0.448,1-1V43.178C74,43.045,74.053,42.918,74.146,42.824z" />
+                        <path d="M84.45,25.45l-9.9-9.9c-0.391-0.391-0.391-1.024,0-1.414l1.636-1.636c3.182-3.182,8.378-3.123,11.485,0.177  c3.003,3.189,2.689,8.277-0.409,11.374l-1.399,1.399C85.473,25.84,84.84,25.84,84.45,25.45z" />
+                        <path d="M53.364,56.536l-9.899-9.9c-0.391-0.391-0.391-1.024,0-1.414l26.843-26.843c0.391-0.391,1.024-0.391,1.414,0l9.9,9.9  c0.391,0.391,0.391,1.024,0,1.414L54.778,56.536C54.388,56.926,53.754,56.926,53.364,56.536z" />
+                        <path d="M50.54,59.369c0.388,0.388,0.389,1.017,0.005,1.409c-1.767,1.807-3.121,3.205-5.837,3.613l-9.37,1.408  c-0.665,0.1-1.237-0.472-1.138-1.138l1.408-9.37c0.408-2.716,1.805-4.068,3.613-5.837c0.392-0.384,1.021-0.383,1.409,0.005  L50.54,59.369z" />
+                      </svg>
+                   </button>
+                 </td>
+              </tr>
+          </tbody>
+        </table>
+        <div class="dataTables_paginate paging_simple_numbers pagination_Custom">
+          <pagination-controls (pageChange)="p = $event"></pagination-controls>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<ng-template #modal let-modal>
+  <div class="modal-header without-border model-cust-header">
+    <h4 id="modal-basic-title" class="modal-title">Edit Email Template</h4>
+    <span
+      aria-hidden="true"
+      aria-label="Close"
+      (click)="modal.dismiss('Cross click')"
+      class="headCustClose"
+      >×</span
+    >
+  </div>
+
+  <div class="modal-body">
+    <form class="form" [formGroup]="emailTemplateForm">
+      <div class="">
+        <div class="form-group">
+          <label class="form-label">Email Template Id</label>
+
+
+            <input readonly
+              type="text"
+              class="form-control"
+              formControlName="mailTemplateId"
+            />
+
+        </div>
+
+        <div class="form-group">
+          <label class="form-label"
+            >Subject</label
+          >
+
+
+            <input
+              type="text"
+              class="form-control"
+              placeholder="subject"
+              formControlName="subject"
+            />
+
+          <div
+            *ngIf="
+              emailTemplateForm.controls['subject'].invalid &&
+              (emailTemplateForm.controls['subject'].dirty ||
+              emailTemplateForm.controls['subject'].touched)
+            "
+            class="text-danger fs-12"
+          >
+            <div
+              *ngIf="emailTemplateForm.controls['subject'].errors?.['required']"
+            >
+            This field is required
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label"
+            >Mail Template(HTML)</label
+          >
+
+
+            <textarea
+              rows="4"
+              class="form-control"
+              placeholder="mailTemplate"
+              formControlName="mailTemplate"
+            ></textarea>
+
+
+          <div
+            *ngIf="
+              emailTemplateForm.controls['mailTemplate'].invalid &&
+              (emailTemplateForm.controls['mailTemplate'].dirty ||
+              emailTemplateForm.controls['mailTemplate'].touched)
+            "
+            class="text-danger fs-12"
+          >
+            <div *ngIf="emailTemplateForm.controls['mailTemplate'].errors?.['required']">
+                This field is required
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+  <div class="modal-footer">
+    <button
+      type="button"
+      class="btn btn-default me-1"
+      (click)="modal.close('Close click')"
+      title="Close"
+    >
+      Cancel
+    </button>
+    <button
+      type="submit"
+      class="btn btn-primary"
+      (click)="updateEmailTemplate()"
+      title="Save"
+    >
+      Save
+    </button>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>

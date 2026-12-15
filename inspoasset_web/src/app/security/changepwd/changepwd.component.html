@@ -1,0 +1,157 @@
+<!-- Content Header (Page header) -->
+<div class="content-header">
+  <div class="d-flex align-items-center">
+    <div class="me-auto">
+      <h4 class="page-title">{{'CHANGEPWD.C-100'|translate}}</h4>
+    </div>
+
+  </div>
+</div>
+
+<!-- Main content -->
+<section class="content">
+  <div class="row">
+
+
+    <div class="col-lg-6 col-12">
+      <div class="box">
+
+        <!-- /.box-header -->
+        <form class="form" id="changePwdForm" [formGroup]="changePwdForm" (ngSubmit)="onSubmit()">
+          <div class="box-body">
+            <div class="row">
+              <div class=" col-lg-8 col-md-12 col-sm-12  ">
+                <div class="ps-form__billing-info">
+                  <div class="form-group">
+                    <label>{{'CHANGEPWD.C-101'|translate}} <span style="color: red;">*</span>
+                    </label>
+                    <div class="input-group">
+                      <div class="input-group-addon"><em class="mdi mdi-file-lock"></em></div>
+
+                      <input #search [type]="isTextFieldType ? 'text' : 'password'" class="form-control" maxlength="15"
+                        placeholder="{{'CHANGEPWD.C-102'|translate}}" formControlName="oldPassword" tabindex="1">
+
+                      <div (click)="togglePasswordFieldType()" class="input-group-addon right">
+                        <em class="fa fa-eye" aria-hidden="true" *ngIf="isTextFieldType"></em>
+                        <em class="fa fa-eye-slash" aria-hidden="true" *ngIf="!isTextFieldType"></em>
+                      </div>
+                    </div>
+
+
+                    <div
+                      *ngIf="changePwdForm.controls['oldPassword'].invalid && (changePwdForm.controls['oldPassword'].dirty || changePwdForm.controls['oldPassword'].touched)">
+                      <div *ngIf="changePwdForm.controls['oldPassword'].errors?.['required']" class="error-msg fs-12 ">
+                        {{'CHANGEPWD.C-103'|translate}}
+                      </div>
+                    </div>
+
+
+                  </div>
+
+
+                  <div class="form-group Eye">
+                    <label>{{'CHANGEPWD.C-104'|translate}} <span style="color: red;">*</span>
+                    </label>
+                    <div class="input-group">
+                      <div class="input-group-addon"><em class="ti-lock"></em></div>
+                      <input [type]="isTextFieldType2 ? 'text' : 'password'" id="asd" class="form-control" minlength="8"
+                        maxlength="15" pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*_=+-]).{8,24}$"
+                        ng-model="password.new" validation-check="password.old != password.new"
+                        placeholder="{{'CHANGEPWD.C-105'|translate}}" formControlName="newPassword" tabindex="2">
+                      <div (click)="togglePasswordFieldType2()" class="input-group-addon right">
+                        <em class="fa fa-eye" aria-hidden="true" *ngIf="isTextFieldType2"></em>
+                        <em class="fa fa-eye-slash" aria-hidden="true" *ngIf="!isTextFieldType2"></em>
+                      </div>
+                    </div>
+
+
+
+
+                    <div
+                      *ngIf="changePwdForm.controls['newPassword'].invalid && changePwdForm.controls['newPassword'].errors"
+                      class="error-msg fs-12">
+
+                      <div
+                        *ngIf="changePwdForm.controls['newPassword'].invalid && (changePwdForm.controls['newPassword'].dirty || changePwdForm.controls['newPassword'].touched)">
+                        <div *ngIf="changePwdForm.controls['newPassword'].errors?.['required']" class="error-msg fs-12 ">
+                          New password is required
+                        </div>
+                      </div>
+
+                      <div class="error" *ngIf="changePwdForm.controls['newPassword'].errors?.['pattern']">
+                        Password must contain more than 8 characters, 1 upper case letter, and 1
+                        special character
+                      </div>
+
+
+                      <div *ngIf="changePwdForm.controls['newPassword'].errors?.['confirmPasswordValidator']">
+                        {{'CHANGEPWD.C-113'|translate}}
+                      </div>
+
+                    </div>
+
+                  </div>
+
+
+                  <div class="form-group Eye">
+                    <label>{{'CHANGEPWD.C-107'|translate}} <span style="color: red;">*</span>
+                    </label>
+
+                    <div class="input-group">
+                      <div class="input-group-addon"><em class="ti-lock"></em></div>
+                      <input [type]="isTextFieldType3 ? 'text' : 'password'" id="asda" tabindex="3" class="form-control"
+                        maxlength="15" pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*_=+-]).{8,24}$"
+                        placeholder="{{'CHANGEPWD.C-108'|translate}}" formControlName="confirmPassword">
+                      <div (click)="togglePasswordFieldType3()" class="input-group-addon right">
+                        <em class="fa fa-eye" aria-hidden="true" *ngIf="isTextFieldType3"></em>
+                        <em class="fa fa-eye-slash" aria-hidden="true" *ngIf="!isTextFieldType3"></em>
+                      </div>
+                    </div>
+
+                    <div
+                      *ngIf="changePwdForm.controls['confirmPassword'].invalid && (changePwdForm.controls['confirmPassword'].dirty || changePwdForm.controls['confirmPassword'].touched) ">
+                      <div class="error-msg fs-12 " *ngIf="changePwdForm.controls['confirmPassword'].errors?.['required']">
+                        {{'CHANGEPWD.C-109'|translate}}
+                      </div>
+                    </div>
+
+                    <div class="error-msg fs-12"
+                      *ngIf="changePwdForm.controls['confirmPassword'].dirty && changePwdForm.controls['confirmPassword'].value != changePwdForm.controls['newPassword'].value">
+                      {{'CHANGEPWD.C-111'|translate}}
+                    </div>
+
+                  </div>
+
+                  <div class="form-group mb-4" *ngIf="errorMsg !== ''">
+                    <h5 class="col-md-12 text-align-center error-msg fs-12 ">{{errorMsg}}</h5>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+
+          </div>
+          <!-- /.box-body -->
+          <div class="box-footer text-center">
+            <button type="submit" tabindex="4"
+              [disabled]="changePwdForm.controls['newPassword'].invalid || changePwdForm.controls['newPassword'].value !== changePwdForm.controls['confirmPassword'].value"
+              class="btn btn-primary btn-md">{{'HOME.H-123'|translate}}</button>
+          </div>
+        </form>
+      </div>
+      <!-- /.box -->
+    </div>
+
+
+
+
+
+  </div>
+
+  <!-- /.row -->
+
+</section>
+<!-- /.content -->
+
+<notifier-container></notifier-container>

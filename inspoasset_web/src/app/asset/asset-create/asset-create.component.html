@@ -1,0 +1,390 @@
+<section class="asset-create-page">
+  <header class="asset-create-header">
+    <div class="asset-create-header-inner">
+      <div>
+        <h1 class="asset-create-title">{{ isEditMode ? 'Edit asset' : 'Create asset' }}</h1>
+        <p class="asset-create-description mb-0">{{ isEditMode ? 'Update asset details.' : 'Add a new asset to the register.' }}</p>
+      </div>
+      <div class="asset-create-header-actions d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-asset-create-back" (click)="backToList()">Back to list</button>
+        <button type="button" class="btn btn-asset-create-submit" (click)="save()" [disabled]="saving">
+          <span *ngIf="!saving">Save</span>
+          <span *ngIf="saving">Saving...</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="asset-create-card card" *ngIf="!loading">
+    <div class="card-body">
+      <form [formGroup]="assetForm" class="form-validation">
+        <div class="row">
+          <div class="col-md-8">
+            <div class="form-group">
+              <div class="d-flex justify-content-between align-items-center">
+                <label for="assetName" class="mb-0">{{ 'AssetState.AS-101' | translate }} <span class="text-danger">*</span></label>
+                <span class="text-muted fs-12">{{ (assetForm.get('assetName')?.value?.length ?? 0) }}/{{ assetNameMaxLength }}</span>
+              </div>
+              <input type="text" [attr.maxlength]="assetNameMaxLength" class="form-control" id="assetName" formControlName="assetName"
+                placeholder="{{ 'AssetState.AS-103' | translate }}" />
+              <div *ngIf="getError('assetName', 'Asset name')" class="text-danger fs-12">
+                {{ getError('assetName', 'Asset name') }}
+              </div>
+            </div>
+            <div class="form-group">
+              <div class="d-flex justify-content-between align-items-center">
+                <label for="description" class="mb-0">{{ 'VENDOR.V-104' | translate }}</label>
+                <span class="text-muted fs-12">{{ (assetForm.get('description')?.value?.length ?? 0) }}/{{ descriptionMaxLength }}</span>
+              </div>
+              <textarea [attr.maxlength]="descriptionMaxLength" rows="2" class="form-control description-textarea" id="description" formControlName="description"
+                placeholder="{{ 'VENDOR.V-106' | translate }}"></textarea>
+              <div *ngIf="getError('description', 'Description')" class="text-danger fs-12">
+                {{ getError('description', 'Description') }}
+              </div>
+            </div>
+            <div class="row">
+ <div class="col-md-6">
+    <div class="form-group">
+        <label>Asset Type <span class="text-danger">*</span></label>
+        <ng-select 
+            placeholder="Select" 
+            formControlName="assetTypeId"
+            [clearable]="hasNgSelectValueOrSearch('assetTypeId')"
+            (search)="onNgSelectSearch('assetTypeId', $event)" 
+            (close)="onNgSelectClose('assetTypeId')"
+            (change)="onAssetTypeChange($event)"> 
+            <ng-option [value]="null" disabled>Select</ng-option>
+            <ng-option *ngFor="let t of masterData.assetType" [value]="t.id">
+                {{ t.assetType }}
+            </ng-option>
+        </ng-select>
+        <div *ngIf="formValidAndTouched('assetTypeId')" class="text-danger fs-12">
+            {{ 'CMO.C-104' | translate }}
+        </div>
+    </div>
+</div>
+
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label>State <span class="text-danger">*</span></label>
+                  <ng-select placeholder="Select" formControlName="assetState" [clearable]="hasNgSelectValueOrSearch('assetState')"
+                    (search)="onNgSelectSearch('assetState', $event)" (close)="onNgSelectClose('assetState')">
+                    <ng-option [value]="null" disabled>Select</ng-option>
+                    <ng-option *ngFor="let s of masterData.state" [value]="s.assetStateId">{{ s.assetState }}</ng-option>
+                  </ng-select>
+                  <div *ngIf="getError('assetState', 'State')" class="text-danger fs-12">{{ getError('assetState', 'State') }}</div>
+                </div>
+              </div>
+            </div>
+           
+         <div class="col-md-6">
+    <div class="form-group">
+        <label>Category <span class="text-danger">*</span></label>
+        <ng-select 
+            placeholder="Select" 
+            formControlName="category"
+            [clearable]="hasNgSelectValueOrSearch('category')"
+            (search)="onNgSelectSearch('category', $event)" 
+            (close)="onNgSelectClose('category')">
+            <ng-option [value]="null" disabled>Select</ng-option>
+            <ng-option *ngFor="let c of filteredCategories" [value]="c.categoryId">
+                {{ c.description }}
+            </ng-option>
+        </ng-select>
+        <div *ngIf="getError('category', 'Category')" class="text-danger fs-12">
+            {{ getError('category', 'Category') }}
+        </div>
+    </div>
+</div>
+          </div>
+          <div class="col-md-4">
+            <div class="form-group">
+              <label class="form-label">Asset Image</label>
+              <div class="uploadImageWrapper">
+                <img [src]="ImageURL" class="rounded-circle asst-img" width="120" height="120" alt="Asset image preview" />
+                <div class="custom-file-upload wid100 text-white text-center mt-2">
+                  <label for="file-upload-asset"
+                    [class.disabled]="uploadingImage"
+                    [attr.aria-disabled]="uploadingImage">
+                    <i class="fa fa-cloud-upload"></i> Upload Image
+                  </label>
+                  <input id="file-upload-asset" type="file" [attr.accept]="assetImageAccept"
+                    [disabled]="uploadingImage"
+                    (change)="onFileSelect($event, 'assetImage')" />
+                </div>
+                <div class="d-flex justify-content-center gap-2 mt-2" *ngIf="hasUploadedAssetImage() && !uploadingImage">
+                  <button type="button" class="btn btn-sm btn-outline-secondary"
+                    (click)="downloadAssetImage($event)" title="Download image" aria-label="Download image">
+                    <i class="fa fa-download"></i>
+                  </button>
+                </div>
+                <div *ngIf="uploadingImage" class="text-muted fs-12 mt-1">Uploading...</div>
+                <div *ngIf="assetImageError" class="text-danger fs-12 mt-1">{{ assetImageError }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <ng-container *ngIf="attributeDefinitionsForCategory.length > 0">
+          <h6 class="section-label">Attributes / Characteristics</h6>
+          <div class="row">
+          <div class="col-md-6" *ngFor="let def of attributeDefinitionsForCategory">
+            <div class="form-group">
+              <label [attr.for]="'attr_' + def.attributeDefinitionId">
+                {{ def.displayName }}
+                <span class="text-danger" *ngIf="isAttributeDefinitionRequired(def)">*</span>
+                <span class="text-muted small" *ngIf="def.unit"> ({{ def.unit }})</span>
+              </label>
+              <input *ngIf="def.dataType === DATA_TYPE_TEXT"
+                type="text" class="form-control" [id]="'attr_' + def.attributeDefinitionId"
+                [value]="getAttributeValueForInput(def)"
+                (input)="setAttributeValue(def.attributeDefinitionId, $any($event.target).value)"
+                [placeholder]="getAttributePlaceholder(def)" />
+              <input *ngIf="def.dataType === DATA_TYPE_NUMBER"
+                type="number" class="form-control" [id]="'attr_' + def.attributeDefinitionId"
+                [value]="getAttributeValueForInput(def)"
+                (input)="setAttributeValue(def.attributeDefinitionId, $any($event.target).value === '' ? null : +$any($event.target).value)"
+                [placeholder]="getAttributePlaceholder(def)" />
+              <input *ngIf="def.dataType === DATA_TYPE_DATE"
+                class="form-control" type="text" [id]="'attr_' + def.attributeDefinitionId"
+                [value]="getAttributeValueForInput(def)"
+                (input)="setAttributeValue(def.attributeDefinitionId, $any($event.target).value)"
+                [placeholder]="getAttributePlaceholder(def)"
+                #attrDp="bsDatepicker" bsDatepicker
+                [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" />
+              <div *ngIf="def.dataType === DATA_TYPE_BOOLEAN" class="form-check mt-2">
+                <input type="checkbox" class="form-check-input" [id]="'attr_' + def.attributeDefinitionId"
+                  [checked]="!!getAttributeValueForInput(def)"
+                  (change)="setAttributeValue(def.attributeDefinitionId, $any($event.target).checked)" />
+                <label class="form-check-label" [attr.for]="'attr_' + def.attributeDefinitionId">Yes</label>
+              </div>
+
+              <ng-select *ngIf="def.dataType === DATA_TYPE_LIST"
+                [id]="'attr_' + def.attributeDefinitionId"
+                [value]="getAttributeValueForInput(def)"
+                [clearable]="hasAttrSelectValueOrSearch(def.attributeDefinitionId)"
+                (search)="onNgSelectSearch('attr_' + def.attributeDefinitionId, $event)"
+                (close)="onNgSelectClose('attr_' + def.attributeDefinitionId)"
+                (change)="setAttributeValue(def.attributeDefinitionId, $event)"
+                [placeholder]="getAttributePlaceholder(def)">
+                <ng-option *ngFor="let opt of getAllowedValuesList(def)" [value]="opt">{{ opt }}</ng-option>
+              </ng-select>
+              <div *ngIf="shouldShowAttributeRequiredError(def)" class="text-danger fs-12">
+                {{ getAttributeRequiredErrorMessage(def) }}
+              </div>
+            </div>
+          </div>
+          </div>
+        </ng-container>
+
+        <h6 class="section-label">Asset Purchase</h6>
+        <div class="row">
+          <div class="col-md-4">
+            <div class="form-group">
+              <label>Vendor</label>
+              <ng-select placeholder="Select" formControlName="vendor" [clearable]="hasNgSelectValueOrSearch('vendor')"
+                (search)="onNgSelectSearch('vendor', $event)" (close)="onNgSelectClose('vendor')">
+                <ng-option [value]="null" disabled>Select</ng-option>
+                <ng-option *ngFor="let v of masterData.vendor" [value]="v.vendorId">{{ v.name }}</ng-option>
+              </ng-select>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="form-group">
+              <label>Manufacturer</label>
+              <ng-select placeholder="Select" formControlName="manufacturer" [clearable]="hasNgSelectValueOrSearch('manufacturer')"
+                (search)="onNgSelectSearch('manufacturer', $event)" (close)="onNgSelectClose('manufacturer')">
+                <ng-option [value]="null" disabled>Select</ng-option>
+                <ng-option *ngFor="let m of masterData.manufacturer" [value]="m.makeCode">{{ m.makeName }}</ng-option>
+              </ng-select>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="form-group">
+              <label>Model</label>
+              <ng-select placeholder="Select" formControlName="model" [clearable]="hasNgSelectValueOrSearch('model')"
+                (search)="onNgSelectSearch('model', $event)" (close)="onNgSelectClose('model')">
+                <ng-option [value]="null" disabled>Select</ng-option>
+                <ng-option *ngFor="let m of masterData.model" [value]="m.modelCode">{{ m.modelName }}</ng-option>
+              </ng-select>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-4">
+            <div class="form-group">
+              <div class="d-flex justify-content-between align-items-center">
+                <label class="mb-0">{{ 'MANUFACTURER.M-104' | translate }} <span class="text-danger">*</span></label>
+                <span class="text-muted fs-12">{{ (assetForm.get('serialNumber')?.value?.length ?? 0) }}/{{ serialNumberMaxLength }}</span>
+              </div>
+              <input type="text" [attr.maxlength]="serialNumberMaxLength" class="form-control" formControlName="serialNumber"
+                placeholder="{{ 'MANUFACTURER.M-105' | translate }}" />
+              <div *ngIf="getError('serialNumber', 'Serial number')" class="text-danger fs-12">
+                {{ getError('serialNumber', 'Serial number') }}
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="form-group">
+              <label>Purchased Date <span class="text-danger">*</span></label>
+              <input class="form-control" type="text" formControlName="purchasedOn" placeholder="DD-MM-YYYY"
+                #dp="bsDatepicker" bsDatepicker [bsConfig]="datepickerMaxTodayConfig" />
+              <div *ngIf="getError('purchasedOn', 'Purchased date')" class="text-danger fs-12">
+                {{ getError('purchasedOn', 'Purchased date') }}
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="form-group">
+              <label>Purchased Cost <span class="text-danger">*</span></label>
+              <input type="number" min="0" step="0.01" class="form-control" formControlName="cost" placeholder="0.00"
+                (keydown)="preventNegativeInput($event)" />
+              <div *ngIf="getError('cost', 'Purchased cost')" class="text-danger fs-12">
+                {{ getError('cost', 'Purchased cost') }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h6 class="section-label">Asset Location</h6>
+        <div class="row">
+          <div class="col-md-4">
+            <div class="form-group">
+              <label>Department <span class="text-danger">*</span></label>
+              <ng-select placeholder="Select" formControlName="department" [clearable]="hasNgSelectValueOrSearch('department')"
+                (search)="onNgSelectSearch('department', $event)" (close)="onNgSelectClose('department')">
+                <ng-option [value]="null" disabled>Select</ng-option>
+                <ng-option *ngFor="let d of masterData.department" [value]="d.departmentId">{{ d.departmentName }}</ng-option>
+              </ng-select>
+              <div *ngIf="getError('department', 'Department')" class="text-danger fs-12">{{ getError('department', 'Department') }}</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="form-group">
+              <label>Funding Source <span class="text-danger">*</span></label>
+              <ng-select placeholder="Select" formControlName="fundingSource" [clearable]="hasNgSelectValueOrSearch('fundingSource')"
+                (search)="onNgSelectSearch('fundingSource', $event)" (close)="onNgSelectClose('fundingSource')">
+                <ng-option [value]="null" disabled>Select</ng-option>
+                <ng-option *ngFor="let f of masterData.fundingSource" [value]="f.fundId">{{ f.fundName }}</ng-option>
+              </ng-select>
+              <div *ngIf="getError('fundingSource', 'Funding source')" class="text-danger fs-12">{{ getError('fundingSource', 'Funding source') }}</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="form-group">
+              <label>Assign To</label>
+              <ng-select placeholder="Select" formControlName="assignedTo" [clearable]="hasNgSelectValueOrSearch('assignedTo')"
+                (search)="onNgSelectSearch('assignedTo', $event)" (close)="onNgSelectClose('assignedTo')">
+                <ng-option [value]="null" disabled>Select</ng-option>
+                <ng-option *ngFor="let u of masterData.assignedTo" [value]="u.userId">{{ u.firstName }} {{ u.lastName }}</ng-option>
+              </ng-select>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-4">
+            <div class="form-group">
+              <label>Site <span class="text-danger">*</span></label>
+              <ng-select placeholder="Select" formControlName="site" [clearable]="hasNgSelectValueOrSearch('site')"
+                (search)="onNgSelectSearch('site', $event)" (close)="onNgSelectClose('site')" (change)="onChangeLocation('site')">
+                <ng-option [value]="null" disabled>Select</ng-option>
+                <ng-option *ngFor="let s of masterData.site" [value]="s.siteId">{{ s.siteName }}</ng-option>
+              </ng-select>
+              <div *ngIf="getError('site', 'Site')" class="text-danger fs-12">{{ getError('site', 'Site') }}</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="form-group">
+              <label>Building <span class="text-danger">*</span></label>
+              <ng-select placeholder="Select" formControlName="building" [clearable]="hasNgSelectValueOrSearch('building')"
+                (search)="onNgSelectSearch('building', $event)" (close)="onNgSelectClose('building')" (change)="onChangeLocation('building')">
+                <ng-option [value]="null" disabled>Select</ng-option>
+                <ng-option *ngFor="let b of masterData.building" [value]="b.buildingId">{{ b.buildingName }}</ng-option>
+              </ng-select>
+              <div *ngIf="getError('building', 'Building')" class="text-danger fs-12">{{ getError('building', 'Building') }}</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="form-group">
+              <label>Room</label>
+              <ng-select placeholder="Select" formControlName="room" [clearable]="hasNgSelectValueOrSearch('room')"
+                (search)="onNgSelectSearch('room', $event)" (close)="onNgSelectClose('room')">
+                <ng-option [value]="null" disabled>Select</ng-option>
+                <ng-option *ngFor="let r of masterData?.room" [value]="r.roomId">{{ r.roomName }}</ng-option>
+              </ng-select>
+            </div>
+          </div>
+        </div>
+
+        <h6 class="section-label">Depreciation</h6>
+        <div class="row">
+          <div class="col-md-12">
+            <div class="switch-field">
+              <input id="dep_yes" type="radio" [value]="true" formControlName="depreciation"
+                (change)="setDepreciationYes()" />
+              <label for="dep_yes">Yes</label>
+              <input id="dep_no" type="radio" [value]="false" formControlName="depreciation"
+                (change)="setDepreciationNo()" />
+              <label for="dep_no">No</label>
+            </div>
+          </div>
+        </div>
+        <ng-container *ngIf="showDepreciationFields">
+          <div class="row" style="margin-top: 12px;">
+            <div class="col-md-3">
+              <div class="form-group">
+                <label>Depreciation Method <span class="text-danger">*</span></label>
+                <ng-select placeholder="Select" formControlName="depreciationMethod" [clearable]="hasNgSelectValueOrSearch('depreciationMethod')"
+                  (search)="onNgSelectSearch('depreciationMethod', $event)" (close)="onNgSelectClose('depreciationMethod')">
+                  <ng-option [value]="null" disabled>Select</ng-option>
+                  <ng-option value="Straight Line">Straight Line</ng-option>
+                  <ng-option value="Double Declining Balance">Double Declining Balance</ng-option>
+                  <ng-option value="150% Declining Balance">150% Declining Balance</ng-option>
+                  <ng-option value="Sum of the Year's Digits">Sum of the Year's Digits</ng-option>
+                </ng-select>
+                <div *ngIf="getError('depreciationMethod', 'Depreciation method')" class="text-danger fs-12">{{ getError('depreciationMethod', 'Depreciation method') }}</div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="form-group">
+                <label>Asset Life (Months)</label>
+                <input type="number" min="1" class="form-control" formControlName="assetLife" placeholder="Months"
+                  (keydown)="preventNegativeInput($event)" />
+                <div *ngIf="getError('assetLife', 'Asset life')" class="text-danger fs-12">{{ getError('assetLife', 'Asset life') }}</div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="form-group">
+                <label>Salvage Value <span class="text-danger"></span></label>
+                <input type="number" min="0" step="0.01" class="form-control" formControlName="salvageValue" placeholder="0.00"
+                  (keydown)="preventNegativeInput($event)" />
+                <div *ngIf="getError('salvageValue', 'Salvage value')" class="text-danger fs-12">{{ getError('salvageValue', 'Salvage value') }}</div>
+                <div *ngIf="assetForm.errors?.['salvageExceedsCost'] && assetForm.get('salvageValue')?.touched"
+                  class="text-danger fs-12">
+                  Salvage value cannot exceed the purchase cost.
+                </div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="form-group">
+                <label>Date Acquired</label>
+                <input class="form-control" type="text" formControlName="dateAcquired" placeholder="DD-MM-YYYY"
+                  #dp2="bsDatepicker" bsDatepicker
+                  [bsConfig]="datepickerMaxTodayConfig" />
+                <div *ngIf="getError('dateAcquired', 'Date acquired')" class="text-danger fs-12">{{ getError('dateAcquired', 'Date acquired') }}</div>
+                <div *ngIf="assetForm.errors?.['dateAcquiredBeforePurchase'] && assetForm.get('dateAcquired')?.touched"
+                  class="text-danger fs-12">
+                  Date acquired cannot be earlier than the purchase date.
+                </div>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+      </form>
+    </div>
+  </div>
+  <div class="asset-create-loading" *ngIf="loading">
+    <p class="mb-0">Loading asset...</p>
+  </div>
+</section>
+
+<notifier-container></notifier-container>

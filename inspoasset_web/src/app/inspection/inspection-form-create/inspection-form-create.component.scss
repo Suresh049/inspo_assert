@@ -1,0 +1,573 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Inspection Form — Create Component Styles
+// Naming convention: ifcreate-*  (scoped; no global leakage)
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── Tokens ──────────────────────────────────────────────────────────────────
+
+$primary:       #72c052;
+$primary-dark:  darken(#72c052, 8%);
+$primary-light: rgba(114, 192, 82, 0.12);
+
+$blue-50:  #E6F1FB;
+$blue-100: #B5D4F4;
+$blue-400: #72c052;
+$blue-600: #72c052;
+$blue-800: #72c052;
+
+$green-50:  rgba(114, 192, 82, 0.08);
+$green-100: rgba(114, 192, 82, 0.2);
+$green-600: #72c052;
+$green-800: #3d6b2a;
+
+$red-50:  #FCEBEB;
+$red-600: #A32D2D;
+$red-800: #791F1F;
+
+$gray-50:  #F1EFE8;
+$gray-100: #D3D1C7;
+$gray-600: #5F5E5A;
+
+$radius-md: 8px;
+$radius-lg: 12px;
+
+// ── Page layout ─────────────────────────────────────────────────────────────
+
+.ifcreate-page {
+  padding: 0 16px 16px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+// ── Header ──────────────────────────────────────────────────────────────────
+
+.ifcreate-header {
+  border-bottom: 1px solid #e8e8e8;
+  margin-bottom: 16px;
+  background: #fff;
+}
+
+.ifcreate-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 0 14px;
+}
+
+.ifcreate-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #000000;
+  margin: 0 0 2px 0;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.ifcreate-desc {
+  font-size: 12px;
+  color: #6b7280;
+  line-height: 1.4;
+}
+
+.ifcreate-header-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+// ── Card ────────────────────────────────────────────────────────────────────
+
+.ifcreate-card {
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.ifcreate-card-body {
+  padding: 1.5rem;
+}
+
+// ── Form fields ─────────────────────────────────────────────────────────────
+
+.ifcreate-field {
+  margin-bottom: 1.25rem;
+}
+
+.ifcreate-field-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.form-label {
+  font-weight: 600;
+  font-size: 13px;
+  color: #374151;
+  margin-bottom: 4px;
+}
+
+.form-control, .form-select {
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 13px;
+  padding: 8px 12px;
+  &:focus {
+    border-color: #72c052;
+    box-shadow: 0 0 0 2px rgba(114, 192, 82, 0.2);
+    outline: 0;
+  }
+}
+
+.ifcreate-required {
+  color: #dc3545;
+}
+
+.ifcreate-char-count {
+  font-size: 0.6875rem;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.ifcreate-error-msg {
+  font-size: 0.6875rem;
+  color: $red-600;
+  margin-top: 4px;
+}
+
+.ifcreate-desc-ta {
+  resize: vertical;
+  min-height: 68px;
+}
+
+.ifcreate-select-wrap {
+  position: relative;
+
+  select {
+    padding-right: 2.5rem;
+  }
+}
+
+.ifcreate-select-spinner {
+  position: absolute;
+  right: 2.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--bs-secondary-color, #6c757d);
+  font-size: 0.8125rem;
+  pointer-events: none;
+}
+
+// ── Divider ─────────────────────────────────────────────────────────────────
+
+.ifcreate-divider {
+  height: 1px;
+  background: rgba(0, 0, 0, 0.08);
+  margin: 1.5rem 0;
+}
+
+// ── Parts section label + progress ──────────────────────────────────────────
+
+.ifcreate-section-label {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.ifcreate-parts-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.625rem;
+}
+
+.ifcreate-progress-text {
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.ifcreate-progress-bar-wrap {
+  height: 4px;
+  background: rgba(0, 0, 0, 0.08);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.ifcreate-progress-bar-fill {
+  height: 4px;
+  background: #72c052;
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+
+// ── Parts loading / empty ────────────────────────────────────────────────────
+
+.ifcreate-parts-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color, #6c757d);
+  padding: 0.5rem 0;
+}
+
+.ifcreate-parts-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color, #6c757d);
+  border: 1px dashed rgba(0, 0, 0, 0.15);
+  border-radius: $radius-md;
+  padding: 1.25rem 1rem;
+  justify-content: center;
+}
+
+// ── Part rows ────────────────────────────────────────────────────────────────
+
+.ifcreate-parts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ifcreate-part-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0.75rem 1rem;
+  border: 0.5px solid rgba(0, 0, 0, 0.1);
+  border-radius: $radius-md;
+  background: #fafafa;
+  transition: border-color 0.2s, background 0.2s;
+
+  &--done {
+    background: $green-50;
+    border-color: $green-100;
+  }
+}
+
+.ifcreate-part-index {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(114, 192, 82, 0.1);
+  color: #72c052;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+
+  .ifcreate-part-row--done & {
+    background: #72c052;
+    color: #fff;
+  }
+}
+
+.ifcreate-part-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ifcreate-part-name {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ifcreate-part-number {
+  font-size: 0.6875rem;
+  font-family: var(--bs-font-monospace, monospace);
+  color: var(--bs-secondary-color, #6c757d);
+  margin-top: 2px;
+}
+
+.ifcreate-part-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ifcreate-cl-count-badge {
+  background: $green-50;
+  color: $green-800;
+  border: 0.5px solid $green-100;
+  border-radius: 20px;
+  padding: 2px 9px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+// ── Buttons ─────────────────────────────────────────────────────────────────
+
+.ifcreate-btn-outline {
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+  background: #fff;
+  border: 1px solid #bdbdbd;
+  border-radius: 6px;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+  &:hover { border-color: #72c052; color: #72c052; background: rgba(114, 192, 82, 0.06); text-decoration: none; }
+  &.disabled, &:disabled { opacity: 0.5; pointer-events: none; }
+}
+
+.ifcreate-btn-primary {
+  padding: 9px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: #72c052;
+  border: 1px solid #72c052;
+  border-radius: 8px;
+  white-space: nowrap;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+  &:hover { background: darken(#72c052, 8%); border-color: darken(#72c052, 8%); color: #fff; transform: translateY(-1px); }
+  &:focus { box-shadow: 0 0 0 3px rgba(114, 192, 82, 0.3); outline: 0; }
+  &:disabled { opacity: 0.65; }
+}
+
+.ifcreate-btn-checklist {
+  background: #fff;
+  border: 1px solid #72c052;
+  color: #72c052;
+  border-radius: 6px;
+  font-size: 13px;
+  padding: 6px 14px;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgba(114, 192, 82, 0.08);
+    color: darken(#72c052, 8%);
+    border-color: darken(#72c052, 8%);
+  }
+
+  &--done {
+    background: rgba(114, 192, 82, 0.1);
+    border-color: #72c052;
+    color: #3d6b2a;
+
+    &:hover {
+      background: rgba(114, 192, 82, 0.15);
+      color: #3d6b2a;
+    }
+  }
+}
+
+.ifcreate-btn-remove {
+  background: transparent;
+  border: 0.5px solid rgba(0, 0, 0, 0.12);
+  color: var(--bs-secondary-color, #6c757d);
+  border-radius: $radius-md;
+
+  &:hover {
+    background: $red-50;
+    border-color: rgba(220, 53, 69, 0.3);
+    color: $red-800;
+  }
+}
+
+// ── Submit row ───────────────────────────────────────────────────────────────
+
+.ifcreate-submit-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 0.5px solid rgba(0, 0, 0, 0.08);
+}
+
+// ── Modal header / footer ────────────────────────────────────────────────────
+
+.ifcreate-modal-header {
+  background: #fafafa;
+  padding: 16px 20px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  .modal-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #000 !important;
+    margin: 0;
+  }
+}
+
+.ifcreate-modal-body {
+  padding: 1.25rem;
+}
+
+.ifcreate-modal-footer {
+  border-top: 0.5px solid rgba(0, 0, 0, 0.08);
+  display: flex;
+  align-items: center;
+}
+
+.ifcreate-modal-item-count {
+  font-size: 0.75rem;
+}
+
+// ── Checklist table inside modal ─────────────────────────────────────────────
+
+.ifcreate-cl-table-wrap {
+  border: 0.5px solid rgba(0, 0, 0, 0.1);
+  border-radius: $radius-md;
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+
+.ifcreate-cl-table {
+  thead th {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--bs-secondary-color, #6c757d);
+    background: #fafafa;
+    border-bottom: 0.5px solid rgba(0, 0, 0, 0.1);
+    padding: 8px 10px;
+  }
+
+  tbody td {
+    padding: 6px 10px;
+    vertical-align: middle;
+    border-bottom: 0.5px solid rgba(0, 0, 0, 0.06);
+    font-size: 0.8125rem;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  tbody tr:hover td {
+    background: #fafafa;
+  }
+}
+
+.ifcreate-cl-row {
+  transition: background 0.15s;
+
+  &--drag-over td {
+    background: rgba(114, 192, 82, 0.08) !important;
+    box-shadow: inset 0 2px 0 #72c052;
+  }
+}
+
+// ── Drag handle ──────────────────────────────────────────────────────────────
+
+.ifcreate-drag-td {
+  width: 28px;
+  text-align: center;
+}
+
+.ifcreate-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  color: var(--bs-secondary-color, #6c757d);
+  cursor: grab;
+  transition: background 0.15s, color 0.15s;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:hover {
+    background: $gray-50;
+    color: $gray-600;
+  }
+
+  i {
+    font-size: 0.8125rem;
+    pointer-events: none;
+  }
+}
+
+// ── Checklist label cell ─────────────────────────────────────────────────────
+
+.ifcreate-cl-label-td {
+  vertical-align: top !important;
+}
+
+.ifcreate-cl-label-char-count {
+  font-size: 0.625rem;
+  color: var(--bs-secondary-color, #6c757d);
+  text-align: right;
+  margin-bottom: 3px;
+}
+
+.ifcreate-cl-label-ta {
+  resize: none;
+  overflow: hidden;
+  min-height: 32px;
+  line-height: 1.45;
+  transition: height 0.1s;
+}
+
+// ── Add-item block ───────────────────────────────────────────────────────────
+
+.ifcreate-add-item-block {
+  border: 0.5px solid rgba(0, 0, 0, 0.1);
+  border-radius: $radius-md;
+  padding: 1rem 1rem 0.875rem;
+  background: #fafafa;
+}
+
+.ifcreate-add-item-title {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--bs-secondary-color, #6c757d);
+  margin-bottom: 0.625rem;
+}
+
+// ── Responsive tweaks ────────────────────────────────────────────────────────
+
+@media (max-width: 576px) {
+  .ifcreate-page {
+    padding: 1rem;
+  }
+
+  .ifcreate-card-body {
+    padding: 1rem;
+  }
+
+  .ifcreate-part-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ifcreate-part-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .ifcreate-submit-row {
+    flex-wrap: wrap;
+
+    .btn {
+      flex: 1;
+      justify-content: center;
+    }
+  }
+}

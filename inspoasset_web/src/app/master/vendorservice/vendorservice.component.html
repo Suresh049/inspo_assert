@@ -1,0 +1,258 @@
+<section class="vendorservice-page">
+  <header class="vendorservice-header">
+    <div class="vendorservice-header-inner">
+      <div class="vendorservice-title-wrap">
+        <h1 class="vendorservice-title">Asset Service</h1>
+        <p class="vendorservice-description mb-0">Manage asset services</p>
+      </div>
+      <div class="vendorservice-header-actions d-flex align-items-center gap-2">
+        <div ngbDropdown class="vendorservice-menu d-inline-block">
+          <button
+            type="button"
+            class="btn d-inline-flex align-items-center justify-content-center"
+            ngbDropdownToggle
+            aria-label="More options"
+            style="width: 40px; height: 40px; padding: 0; background: #fff; border: 1px solid #ddd; color: #333;">
+            <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+          </button>
+          <div ngbDropdownMenu class="dropdown-menu-end">
+            <button ngbDropdownItem type="button">
+              <i class="fa fa-file-excel-o me-2" aria-hidden="true"></i> Export
+            </button>
+            <div class="dropdown-divider" role="separator"></div>
+            <button ngbDropdownItem type="button" (click)="loadData()">
+              <i class="fa fa-refresh me-2" aria-hidden="true"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-vendorservice-primary" (click)="openNew()">New service</button>
+      </div>
+    </div>
+  </header>
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="input-group">
+        <span class="input-group-text"><i class="fa fa-search"></i></span>
+        <input type="search" class="form-control" placeholder="Search by asset, service type, vendor, status..."
+          [(ngModel)]="searchText" name="searchText" (input)="onSearch()" />
+      </div>
+    </div>
+  </div>
+  <div class="vendorservice-card card">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table vendorservice-table table-hover mb-0">
+          <caption class="d-none">Vendor services</caption>
+          <thead>
+            <tr>
+              <th scope="col">Service Id</th>
+              <th scope="col">Asset</th>
+              <th scope="col">Service type</th>
+              <th scope="col">Service Expiry</th>
+              <th scope="col">Status</th>
+              <th scope="col">Vendor</th>
+              <th scope="col">Cost</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of rowData; let i = index; trackBy: trackByVendorService">
+              <td>{{ row.serviceId }}</td>
+              <td>{{ getAssetName(row.assetId) }}</td>
+              <td>{{ getServiceTypeLabel(row.serviceTypeId ?? row.serviceName) }}</td>
+              <td>{{ (row.serviceExpiry ?? row.serviceDate) ? ((row.serviceExpiry ?? row.serviceDate) | date:'shortDate') : '—' }}</td>
+              <td>{{ getStatusLabel(row.status) }}</td>
+              <td>{{ row.vendorName || getVendorDisplay(row) }}</td>
+              <td>{{ row.cost != null ? row.cost : '—' }}</td>
+              <td class="text-end vendorservice-actions-cell">
+                <div class="vendorservice-row-actions" role="group" aria-label="Row actions" (click)="$event.stopPropagation()">
+                  <button type="button" class="btn vendorservice-btn-view" (click)="openView(row, viewModal)" title="View">View</button>
+                  <button type="button" class="btn vendorservice-btn-edit" (click)="openEdit(row)" title="Edit">Edit</button>
+                  <div class="form-check form-switch vendorservice-status-switch vendorservice-status-switch--inline mb-0">
+                    <input
+                      type="checkbox"
+                      class="form-check-input"
+                      role="switch"
+                      [id]="'vs-active-' + (row.serviceId || i)"
+                      [checked]="isVendorServiceRowActive(row)"
+                      [disabled]="isVendorServiceStatusToggleDisabled(row)"
+                      (change)="onVendorServiceListStatusToggle($event, row)"
+                      [attr.aria-label]="'Active; toggle to change status'" />
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="rowData.length === 0">
+              <td colspan="8" class="text-center vendorservice-empty">No vendor services found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="card-footer d-flex justify-content-between align-items-center" *ngIf="totalItems > pageSize">
+    <span>{{ paginationRangeText }}</span>
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="currentPage <= 1"
+        (click)="changePage(currentPage - 1)">Previous</button>
+      <span>{{ currentPage }} / {{ totalPages }}</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="currentPage >= totalPages"
+        (click)="changePage(currentPage + 1)">Next</button>
+    </div>
+  </div>
+</section>
+
+<!-- View vendor service (read-only popup – pattern from attribute-definitions openView) -->
+<ng-template #viewModal let-modal>
+  <div class="modal-header vendorservice-view-modal-header">
+    <h5 class="modal-title mb-0">View vendor service</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body" *ngIf="viewRow">
+    <div class="vendorservice-view">
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Service ID</div>
+        <div class="col-sm-8">{{ viewRow.serviceId ?? '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Asset</div>
+        <div class="col-sm-8">{{ getAssetName(viewRow.assetId) }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Service type</div>
+        <div class="col-sm-8">{{ getServiceTypeLabel(viewRow.serviceTypeId ?? viewRow.serviceName) }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Service Expiry</div>
+        <div class="col-sm-8">{{ (viewRow.serviceExpiry ?? viewRow.serviceDate) ? ((viewRow.serviceExpiry ?? viewRow.serviceDate) | date:'shortDate') : '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Status</div>
+        <div class="col-sm-8">{{ getStatusLabel(viewRow.status) }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Vendor</div>
+        <div class="col-sm-8">{{ getVendorDisplay(viewRow) }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Cost</div>
+        <div class="col-sm-8">{{ viewRow.cost != null ? viewRow.cost : '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Description</div>
+        <div class="col-sm-8">{{ viewRow.description || '—' }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-footer vendorservice-view-modal-footer">
+    <button type="button" class="btn btn-vendorservice-cancel" (click)="modal.dismiss()">Close</button>
+  </div>
+</ng-template>
+
+<!-- Modal: Add / Edit vendor service -->
+<div id="vendorserviceModal" class="modal vendorservice-modal fade" [class.show]="showModal" [class.hide]="!showModal"
+  tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+    <div class="modal-content vendorservice-modal-content">
+      <div class="modal-header vendorservice-modal-header">
+        <h4 class="modal-title">{{ editMode ? 'Edit service' : 'New service' }}</h4>
+        <button type="button" class="btn vendorservice-modal-close" aria-label="Close"
+          (click)="closeModal()">&times;</button>
+      </div>
+      <form [formGroup]="vendorServiceForm" (ngSubmit)="submitForm()">
+        <div class="modal-body">
+          <div class="row g-3 vendorservice-form-grid">
+            <div class="col-12 col-md-6 vendorservice-field">
+              <label for="assetId" class="form-label">Asset <span class="text-danger">*</span></label>
+              <ng-select id="assetId" placeholder="Select asset" formControlName="assetId" class="vendorservice-input"
+                [appendTo]="'body'">
+                <ng-option [ngValue]="null" [disabled]="true">Select</ng-option>
+                <ng-option *ngFor="let a of assets" [value]="a.assetId">{{ a.assetName }}</ng-option>
+              </ng-select>
+              <div class="vendorservice-field-error" aria-live="polite">
+                <span
+                  *ngIf="vendorServiceForm.get('assetId')?.invalid && (vendorServiceForm.get('assetId')?.dirty || vendorServiceForm.get('assetId')?.touched)">Required</span>
+              </div>
+            </div>
+            <div class="col-12 col-md-6 vendorservice-field">
+              <label for="serviceTypeId" class="form-label">Service type <span class="text-danger">*</span></label>
+              <ng-select id="serviceTypeId" placeholder="Select service type" formControlName="serviceTypeId"
+                class="vendorservice-input" [appendTo]="'body'">
+                <ng-option [ngValue]="null" [disabled]="true">Select</ng-option>
+                <ng-option *ngFor="let s of serviceTypes" [value]="s.serviceTypeId">{{ s.serviceType }}</ng-option>
+              </ng-select>
+              <div class="vendorservice-field-error" aria-live="polite">
+                <span
+                  *ngIf="vendorServiceForm.get('serviceTypeId')?.invalid && (vendorServiceForm.get('serviceTypeId')?.dirty || vendorServiceForm.get('serviceTypeId')?.touched)">Required</span>
+              </div>
+            </div>
+            <div class="col-12 col-md-6 vendorservice-field">
+              <label for="serviceDate" class="form-label">Service Expiry</label>
+              <input type="date" class="form-control vendorservice-input" id="serviceDate" formControlName="serviceDate">
+              <div class="vendorservice-field-error" aria-live="polite"></div>
+            </div>
+            <div class="col-12 col-md-6 vendorservice-field">
+              <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
+              <ng-select id="status" placeholder="Status" formControlName="status" class="vendorservice-input"
+                [appendTo]="'body'">
+                <ng-option *ngFor="let o of statusOptions" [value]="o.value">{{ o.label }}</ng-option>
+              </ng-select>
+              <div class="vendorservice-field-error" aria-live="polite">
+                <span
+                  *ngIf="vendorServiceForm.get('status')?.invalid && (vendorServiceForm.get('status')?.dirty || vendorServiceForm.get('status')?.touched)">Required</span>
+              </div>
+            </div>
+            <div class="col-12 col-md-6 vendorservice-field">
+              <label for="vendor" class="form-label">Vendor <span class="text-danger">*</span></label>
+              <ng-select id="vendor" placeholder="Select vendor" formControlName="vendor" class="vendorservice-input"
+                [appendTo]="'body'">
+                <ng-option [ngValue]="null" [disabled]="true">Select</ng-option>
+                <ng-option *ngFor="let v of vendors" [value]="v.vendorId">{{ v.description || v.name }}</ng-option>
+              </ng-select>
+              <div class="vendorservice-field-error" aria-live="polite">
+                <span
+                  *ngIf="vendorServiceForm.get('vendor')?.invalid && (vendorServiceForm.get('vendor')?.dirty || vendorServiceForm.get('vendor')?.touched)">Required</span>
+              </div>
+            </div>
+            <div class="col-12 col-md-6 vendorservice-field">
+              <label for="cost" class="form-label">Cost</label>
+              <input type="number" class="form-control vendorservice-input" id="cost" placeholder="Cost"
+                formControlName="cost" step="0.01">
+              <div class="vendorservice-field-error" aria-live="polite"></div>
+            </div>
+            <div class="col-12 vendorservice-field">
+              <div class="vendorservice-label-with-counter d-flex justify-content-between align-items-baseline gap-2 mb-1">
+                <label for="description" class="form-label mb-0">Description</label>
+                <span class="vendorservice-char-counter text-muted small"
+                  [class.text-danger]="descriptionCharCount >= descriptionMaxLength"
+                  [attr.aria-label]="'Character count ' + descriptionCharCount + ' of ' + descriptionMaxLength">
+                  {{ descriptionCharCount }}/{{ descriptionMaxLength }}
+                </span>
+              </div>
+              <textarea #descriptionTextarea
+                class="form-control vendorservice-input vendorservice-description-input"
+                id="description"
+                rows="2"
+                placeholder="Description"
+                formControlName="description"
+                [maxlength]="descriptionMaxLength"
+                autocomplete="off"
+                (input)="onDescriptionInput()"></textarea>
+              <div class="vendorservice-field-error" aria-live="polite">
+                <span
+                  *ngIf="vendorServiceForm.get('description')?.errors?.['maxlength'] && (vendorServiceForm.get('description')?.dirty || vendorServiceForm.get('description')?.touched)">Maximum
+                  {{ descriptionMaxLength }} characters</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer vendorservice-modal-footer">
+          <button type="button" class="btn btn-vendorservice-cancel" (click)="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-vendorservice-submit">{{ editMode ? 'Update' : 'Create' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<notifier-container></notifier-container>

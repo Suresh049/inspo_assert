@@ -1,0 +1,306 @@
+.attr-def-page {
+  padding: 0 15px 20px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.attr-def-header {
+  border-bottom: 1px solid #eee;
+  margin-bottom: 20px;
+}
+
+.attr-def-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 0 16px;
+}
+
+.attr-def-title-wrap {
+  min-width: 0;
+}
+
+.attr-def-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: #000;
+  margin: 0 0 2px 0;
+  line-height: 1.3;
+}
+
+.attr-def-description {
+  font-size: 13px;
+  color: #666;
+  line-height: 1.4;
+}
+
+.attr-def-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.attr-def-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: #72c052;
+  border: 1px solid #72c052;
+  border-radius: 6px;
+  &:hover {
+    background: #5fa83d;
+    border-color: #5fa83d;
+    color: #fff;
+  }
+}
+
+.attr-def-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #000;
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  text-decoration: none;
+  &:hover {
+    background: #f8f9fa;
+    color: #000;
+    border-color: #72c052;
+  }
+}
+
+.attr-def-btn-icon {
+  width: 2.5rem;
+  padding: 0.5rem 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.attr-def-btn-apply {
+  min-width: 110px;
+  justify-content: center;
+}
+
+.attr-def-btn-reset {
+  border: 1px solid #dee2e6;
+  background: #fff;
+  color: #000;
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  text-decoration: none;
+  font-weight: 500;
+  &:hover {
+    background: #f8f9fa;
+    border-color: #72c052;
+    color: #000;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .attr-def-filters .col-12.col-md-6.col-lg-auto {
+    display: block !important;
+  }
+
+  .attr-def-filters .attr-def-btn-reset {
+    width: 100%;
+  }
+}
+
+.attr-def-card {
+  position: relative;
+  min-height: 120px;
+}
+
+// Stronger disabled coloring for Category dropdowns (assetType -> category cascade)
+.attr-def-filters select:disabled,
+.attr-def-form select:disabled {
+  background-color: #f1f1f1 !important;
+  color: #9a9a9a !important;
+  border-color: #cfcfcf !important;
+  cursor: not-allowed;
+}
+
+.attr-def-loading-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  border-radius: inherit;
+}
+
+.attr-def-loading-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #666;
+  font-size: 14px;
+}
+
+.attr-def-table th {
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: #555;
+}
+
+.attr-def-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.attr-def-badge-type {
+  background: #e8f4fc;
+  color: #0d6efd;
+}
+
+.attr-def-badge-active {
+  background: #d4edda;
+  color: #155724;
+}
+
+.attr-def-badge-deprecated {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.attr-def-row-actions {
+  gap: 10px;
+}
+
+.attr-def-btn-edit {
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #495057;
+  background: #fff;
+  border: 1px solid #adb5bd;
+  border-radius: 2px;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+  &:hover {
+    border-color: #6c757d;
+    color: #343a40;
+    background: #f8f9fa;
+  }
+}
+
+.attr-def-btn-view {
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #72c052;
+  background: #fff;
+  border: 1px solid #72c052;
+  border-radius: 2px;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  &:hover {
+    background: rgba(114, 192, 82, 0.08);
+    color: #5fa83d;
+    border-color: #5fa83d;
+  }
+}
+
+.attr-def-btn-delete {
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #f44336;
+  background: #fff;
+  border: 1px solid #f44336;
+  border-radius: 2px;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  &:hover {
+    background: rgba(244, 67, 54, 0.08);
+    color: #e53935;
+    border-color: #e53935;
+  }
+}
+
+.attr-def-view .text-muted {
+  color: #6c757d !important;
+}
+
+.attr-def-view .col-sm-8 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.attr-def-form .form-label {
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+/* Required asterisk stays red (label text color otherwise reads as grey/black) */
+.attr-def-form .form-label .text-danger {
+  color: #dc3545 !important;
+}
+
+/* Keep native checkbox only; prevent global pseudo checkbox duplication. */
+.attr-def-form .single-required-checkbox-label::before,
+.attr-def-form .single-required-checkbox-label::after {
+  content: none !important;
+  display: none !important;
+}
+
+.attr-def-form .single-required-checkbox-label {
+  padding-left: 0 !important;
+  margin-left: 0.5rem !important;
+}
+
+.attr-def-form .single-required-checkbox {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.1rem;
+}
+
+.attr-def-btn-cancel {
+  padding: 9px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  transition: border-color 0.2s ease, color 0.2s ease;
+  &:hover {
+    border-color: #72c052;
+    color: #72c052;
+  }
+}
+
+.attr-def-btn-save {
+  padding: 9px 22px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: #72c052;
+  border: 1px solid #72c052;
+  border-radius: 8px;
+  transition: background 0.2s ease, border-color 0.2s ease;
+  &:hover {
+    background: #5fa83d;
+    border-color: #5fa83d;
+    color: #fff;
+  }
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}

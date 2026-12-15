@@ -1,0 +1,607 @@
+<section class="asset-list-page">
+  <header class="asset-list-header">
+    <div class="asset-list-header-inner">
+      <div class="asset-list-title-wrap">
+        <h1 class="asset-list-title">{{ 'MODEL.M-106' | translate }}</h1>
+        <p class="asset-list-description mb-0">Manage and track organizational assets.</p>
+      </div>
+
+      <!-- Header stats: values come from server response fields -->
+      <div class="asset-list-header-stats">
+        <div class="asset-list-header-stat">
+          <div class="asset-list-header-stat-icon"><i class="fa fa-cubes"></i></div>
+          <div class="asset-list-header-stat-content">
+            <span class="asset-list-header-stat-value">{{ totalCount }}</span>
+            <span class="asset-list-header-stat-label">Total assets</span>
+          </div>
+        </div>
+        <div class="asset-list-header-stat">
+          <div class="asset-list-header-stat-icon asset-list-header-stat-icon-success">
+            <i class="fa fa-check-circle"></i>
+          </div>
+          <div class="asset-list-header-stat-content">
+            <span class="asset-list-header-stat-value">{{ activeCount }}</span>
+            <span class="asset-list-header-stat-label">Active</span>
+          </div>
+        </div>
+        <div class="asset-list-header-stat">
+          <div class="asset-list-header-stat-icon asset-list-header-stat-icon-info">
+            <i class="fa fa-usd"></i>
+          </div>
+          <div class="asset-list-header-stat-content">
+            <span class="asset-list-header-stat-value">{{ totalValue | currency }}</span>
+            <span class="asset-list-header-stat-label">Total value</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="asset-list-header-actions">
+        <div class="dropdown" ngbDropdown>
+          <button type="button" class="btn btn-asset-list-outline btn-asset-list-more"
+            id="assetListActionsMenu" ngbDropdownToggle title="More actions" aria-label="More actions">
+            <i class="fa fa-ellipsis-v"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end asset-list-dropdown-menu"
+            ngbDropdownMenu aria-labelledby="assetListActionsMenu">
+            <li>
+              <button type="button" class="dropdown-item" (click)="downloadFormat()">
+                <i class="fa fa-download me-2"></i>Import format
+              </button>
+            </li>
+            <li>
+              <button type="button" class="dropdown-item" (click)="fileInput.click()">
+                <i class="fa fa-upload me-2"></i>Upload
+              </button>
+            </li>
+            <li>
+              <button type="button" class="dropdown-item" (click)="downloadExcel()">
+                <i class="fa fa-file-excel-o me-2"></i>Export
+              </button>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <!-- Refresh reloads the current page from the server -->
+              <button type="button" class="dropdown-item" (click)="loadAssets()">
+                <i class="fa fa-refresh me-2"></i>Refresh
+              </button>
+            </li>
+          </ul>
+        </div>
+        <input #fileInput type="file" accept=".xlsx" hidden (change)="uploadFile($event)" />
+        <button type="button" class="btn btn-asset-list-primary" (click)="goToCreate()" title="Add Asset">
+          <i class="fa fa-plus"></i> Add
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Filter bar ─────────────────────────────────────────────────────────── -->
+  <div class="asset-list-filter-card card">
+    <div class="card-body">
+      <div class="asset-list-filter-row">
+
+        <div class="asset-list-filter-search">
+          <div class="input-group">
+            <span class="input-group-text"><i class="fa fa-search"></i></span>
+            <!--
+              (input)  – fires debounced API call while typing
+              (search) – fires when browser native ✕ clear button is clicked
+            -->
+            <input
+              type="search"
+              class="form-control asset-list-input"
+              placeholder="Search by name, serial, category..."
+              [(ngModel)]="searchText"
+              (input)="onSearch()"
+              (search)="onSearch()" />
+          </div>
+        </div>
+
+        <div class="asset-list-filter-selects">
+          <!--
+            (ngModelChange) calls onSearch() so category/state filters also
+            hit the server rather than filtering client-side data.
+          -->
+          <ng-select
+            class="asset-list-ng-select"
+            placeholder="Category"
+            [(ngModel)]="filterCategory"
+            (ngModelChange)="onSearch()"
+            [appendTo]="'body'"
+            [clearable]="true">
+            <ng-option [value]="null">All categories</ng-option>
+            <ng-option *ngFor="let c of masterData.category" [value]="c.categoryId">
+              {{ c.description }}
+            </ng-option>
+          </ng-select>
+
+          <ng-select
+            class="asset-list-ng-select"
+            placeholder="State"
+            [(ngModel)]="filterState"
+            (ngModelChange)="onSearch()"
+            [appendTo]="'body'"
+            [clearable]="true">
+            <ng-option [value]="null">All states</ng-option>
+            <ng-option *ngFor="let s of masterData.state" [value]="s.assetStateId">
+              {{ s.assetState }}
+            </ng-option>
+          </ng-select>
+
+          <button type="button" class="btn btn-asset-list-apply" (click)="onSearch()">Apply</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Data table ─────────────────────────────────────────────────────────── -->
+  <div class="asset-list-card card">
+    <div class="card-body p-0">
+
+      <div class="table-responsive" *ngIf="!loading">
+        <table class="table asset-list-table table-hover mb-0">
+          <caption class="d-none">Assets</caption>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Image</th>
+              <th scope="col">Asset</th>
+              <th scope="col">Category</th>
+              <th scope="col">Make</th>
+              <th scope="col">{{ 'MODEL.M-100' | translate }}</th>
+              <th scope="col">{{ 'MANUFACTURER.M-104' | translate }}</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Empty state: paginatedRows comes directly from the server -->
+            <tr *ngIf="paginatedRows.length === 0">
+              <td colspan="9" class="text-center asset-list-empty">No assets found.</td>
+            </tr>
+
+            <!--
+              paginatedRows already contains only the current page –
+              no slice/filter pipe needed here.
+            -->
+            <tr
+              *ngFor="let row of paginatedRows; trackBy: trackByAsset"
+              (dblclick)="goToDetail(row.assetId)"
+              class="asset-list-row">
+
+              <td>
+                <a href="javascript:void(0)" (click)="goToDetail(row.assetId)" class="asset-list-id-link">
+                  {{ row.assetId }}
+                </a>
+              </td>
+              <td>
+                <img *ngIf="getRowImageSrc(row) as imageSrc" [src]="imageSrc" alt="" class="asset-list-thumb" />
+                <span *ngIf="!getRowImageSrc(row) && rowHasAssetImage(row)" class="text-muted small" aria-busy="true">Loading…</span>
+                <ng-container *ngIf="!getRowImageSrc(row) && !rowHasAssetImage(row)">-</ng-container>
+              </td>
+              <td>{{ row.assetName }}</td>
+              <td>{{ row.categoryName }}</td>
+              <td>{{ row.manfacturerName }}</td>
+              <td>{{ row.modelName }}</td>
+              <td>{{ row.serialNumber }}</td>
+              <td>
+                <span class="asset-list-badge" [ngClass]="getStatusClass(row)">
+                  {{ row.stateName || row.assetState || '—' }}
+                </span>
+              </td>
+              <td class="text-end asset-list-actions-cell">
+                <div class="asset-list-row-actions" role="group" aria-label="Row actions" (click)="$event.stopPropagation()">
+                  <button type="button" class="btn asset-list-btn-view" (click)="goToDetail(row.assetId)" title="View" aria-label="View">
+                    <i class="fa fa-eye" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="btn asset-list-btn-edit" (click)="goToEdit(row.assetId)" title="Edit" aria-label="Edit">
+                    <i class="fa fa-edit" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="btn asset-list-btn-delete" (click)="openDelete(row, deleteModal)" title="Delete" aria-label="Delete">
+                    <i class="fa fa-trash-o" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Loading spinner -->
+      <div class="asset-list-loading" *ngIf="loading">
+        <i class="fa fa-spinner fa-spin fa-2x"></i>
+        <span>Loading...</span>
+      </div>
+    </div>
+
+    <!-- ── Pagination footer ───────────────────────────────────────────────── -->
+    <!--
+      totalItems comes from data.totalElements in the server response.
+      Previous/Next call onPageChange() which fetches the next page from the server.
+    -->
+    <div
+      class="asset-list-card-footer card-footer d-flex justify-content-between align-items-center"
+      *ngIf="totalItems > pageSize">
+      <span class="asset-list-pagination-text">{{ paginationRangeText }}</span>
+      <div class="asset-list-pagination">
+        <button
+          type="button"
+          class="btn btn-asset-list-page"
+          [disabled]="currentPage <= 1"
+          (click)="onPageChange(currentPage - 1)">
+          Previous
+        </button>
+        <span class="asset-list-page-info">{{ currentPage }} / {{ totalPages }}</span>
+        <button
+          type="button"
+          class="btn btn-asset-list-page"
+          [disabled]="currentPage >= totalPages"
+          (click)="onPageChange(currentPage + 1)">
+          Next
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Add / Edit modal ───────────────────────────────────────────────────────── -->
+<ng-template #addEditModal let-modal>
+  <div class="modal-header asset-list-modal-header">
+    <h5 class="modal-title">{{ modalTitle }}</h5>
+    <button type="button" class="btn asset-list-modal-close" aria-label="Close"
+      (click)="closeModal(modal)">&times;</button>
+  </div>
+  <div class="modal-body">
+    <form [formGroup]="assetForm" class="form-validation">
+      <div class="row">
+        <div class="col-md-8">
+          <div class="form-group">
+            <label for="assetName">{{ 'AssetState.AS-101' | translate }} <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="assetName" formControlName="assetName"
+              placeholder="{{ 'AssetState.AS-103' | translate }}" />
+            <div *ngIf="formValidAndTouched('assetName')" class="text-danger fs-12">
+              {{ 'CMO.C-104' | translate }}
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="description">{{ 'VENDOR.V-104' | translate }}</label>
+            <input type="text" class="form-control" id="description" formControlName="description"
+              placeholder="{{ 'VENDOR.V-106' | translate }}" />
+          </div>
+          <div class="row">
+            <div class="col-md-6">
+              <div class="form-group">
+                <label>Category <span class="text-danger">*</span></label>
+                <ng-select placeholder="Select" formControlName="category">
+                  <ng-option [value]="null" disabled>Select</ng-option>
+                  <ng-option *ngFor="let c of masterData.category" [value]="c.categoryId">
+                    {{ c.description }}
+                  </ng-option>
+                </ng-select>
+                <div *ngIf="formValidAndTouched('category')" class="text-danger fs-12">
+                  {{ 'CMO.C-104' | translate }}
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group">
+                <label>State <span class="text-danger">*</span></label>
+                <ng-select placeholder="Select" formControlName="assetState">
+                  <ng-option [value]="null" disabled>Select</ng-option>
+                  <ng-option *ngFor="let s of masterData.state" [value]="s.assetStateId">
+                    {{ s.assetState }}
+                  </ng-option>
+                </ng-select>
+                <div *ngIf="formValidAndTouched('assetState')" class="text-danger fs-12">
+                  {{ 'CMO.C-104' | translate }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <div class="form-group">
+            <label class="form-label">Asset Image</label>
+            <div class="uploadImageWrapper">
+              <img [src]="ImageURL" class="rounded-circle asst-img" width="120" height="120" alt="" />
+              <div class="custom-file-upload wid100 text-white text-center mt-2">
+                <label for="file-upload-asset"><i class="fa fa-cloud-upload"></i> Upload Image</label>
+                <input id="file-upload-asset" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                  [disabled]="uploadingImage"
+                  (change)="onFileSelect($event, 'assetImage')" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h6 class="section-label">Asset Purchase</h6>
+      <div class="row">
+        <div class="col-md-4">
+          <div class="form-group">
+            <label>Vendor</label>
+            <ng-select placeholder="Select" formControlName="vendor">
+              <ng-option [value]="null" disabled>Select</ng-option>
+              <ng-option *ngFor="let v of masterData.vendor" [value]="v.vendorId">{{ v.name }}</ng-option>
+            </ng-select>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-group">
+            <label>Manufacturer</label>
+            <ng-select placeholder="Select" formControlName="manufacturer">
+              <ng-option [value]="null" disabled>Select</ng-option>
+              <ng-option *ngFor="let m of masterData.manufacturer" [value]="m.makeCode">{{ m.makeName }}</ng-option>
+            </ng-select>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-group">
+            <label>Model</label>
+            <ng-select placeholder="Select" formControlName="model">
+              <ng-option [value]="null" disabled>Select</ng-option>
+              <ng-option *ngFor="let m of masterData.model" [value]="m.modelId">{{ m.modelName }}</ng-option>
+            </ng-select>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-4">
+          <div class="form-group">
+            <label>{{ 'MANUFACTURER.M-104' | translate }} <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" formControlName="serialNumber"
+              placeholder="{{ 'MANUFACTURER.M-105' | translate }}" />
+            <div *ngIf="formValidAndTouched('serialNumber')" class="text-danger fs-12">
+              {{ 'CMO.C-104' | translate }}
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-group">
+            <label>Purchased Date <span class="text-danger">*</span></label>
+            <input class="form-control" type="text" formControlName="purchasedOn" placeholder="DD-MM-YYYY"
+              #dp="bsDatepicker" bsDatepicker
+              [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" />
+            <div *ngIf="formValidAndTouched('purchasedOn')" class="text-danger fs-12">
+              {{ 'CMO.C-104' | translate }}
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-group">
+            <label>Cost (USD) <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" formControlName="cost" placeholder="0.00" />
+            <div *ngIf="formValidAndTouched('cost')" class="text-danger fs-12">
+              {{ 'CMO.C-104' | translate }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h6 class="section-label">Asset Location</h6>
+      <div class="row">
+        <div class="col-md-4">
+          <div class="form-group">
+            <label>Department <span class="text-danger">*</span></label>
+            <ng-select placeholder="Select" formControlName="department">
+              <ng-option [value]="null" disabled>Select</ng-option>
+              <ng-option *ngFor="let d of masterData.department" [value]="d.departmentId">
+                {{ d.departmentName }}
+              </ng-option>
+            </ng-select>
+            <div *ngIf="formValidAndTouched('department')" class="text-danger fs-12">
+              {{ 'CMO.C-104' | translate }}
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-group">
+            <label>Funding Source <span class="text-danger">*</span></label>
+            <ng-select placeholder="Select" formControlName="fundingSource">
+              <ng-option [value]="null" disabled>Select</ng-option>
+              <ng-option *ngFor="let f of masterData.fundingSource" [value]="f.fundId">{{ f.fundName }}</ng-option>
+            </ng-select>
+            <div *ngIf="formValidAndTouched('fundingSource')" class="text-danger fs-12">
+              {{ 'CMO.C-104' | translate }}
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-group">
+            <label>Assign To</label>
+            <ng-select placeholder="Select" formControlName="assignedTo">
+              <ng-option [value]="null" disabled>Select</ng-option>
+              <ng-option *ngFor="let u of masterData.assignedTo" [value]="u.userId">{{ u.firstName }}</ng-option>
+            </ng-select>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-4">
+          <div class="form-group">
+            <label>Site <span class="text-danger">*</span></label>
+            <ng-select placeholder="Select" formControlName="site" (change)="onChangeLocation('site')">
+              <ng-option [value]="null" disabled>Select</ng-option>
+              <ng-option *ngFor="let s of masterData.site" [value]="s.siteId">{{ s.siteName }}</ng-option>
+            </ng-select>
+            <div *ngIf="formValidAndTouched('site')" class="text-danger fs-12">
+              {{ 'CMO.C-104' | translate }}
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-group">
+            <label>Building <span class="text-danger">*</span></label>
+            <ng-select placeholder="Select" formControlName="building" (change)="onChangeLocation('building')">
+              <ng-option [value]="null" disabled>Select</ng-option>
+              <ng-option *ngFor="let b of masterData.building" [value]="b.buildingId">{{ b.buildingName }}</ng-option>
+            </ng-select>
+            <div *ngIf="formValidAndTouched('building')" class="text-danger fs-12">
+              {{ 'CMO.C-104' | translate }}
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-group">
+            <label>Room</label>
+            <ng-select placeholder="Select" formControlName="room">
+              <ng-option [value]="null" disabled>Select</ng-option>
+              <ng-option *ngFor="let r of masterData?.room" [value]="r.roomId">{{ r.roomName }}</ng-option>
+            </ng-select>
+          </div>
+        </div>
+      </div>
+
+      <h6 class="section-label">Depreciation</h6>
+      <div class="row">
+        <div class="col-md-12">
+          <div class="switch-field">
+            <input id="dep_yes" type="radio" [value]="true" formControlName="depreciation"
+              (change)="setDepreciationYes()" />
+            <label for="dep_yes">Yes</label>
+            <input id="dep_no" type="radio" [value]="false" formControlName="depreciation"
+              (change)="setDepreciationNo()" />
+            <label for="dep_no">No</label>
+          </div>
+        </div>
+      </div>
+
+      <ng-container *ngIf="assetForm.get('depreciation')?.value">
+        <div class="row">
+          <div class="col-md-3">
+            <div class="form-group">
+              <label>Depreciation Method</label>
+              <ng-select placeholder="Select" formControlName="depreciationMethod">
+                <ng-option [value]="null" disabled>Select</ng-option>
+                <ng-option value="Straight Line">Straight Line</ng-option>
+                <ng-option value="Double Declining Balance">Double Declining Balance</ng-option>
+                <ng-option value="150% Declining Balance">150% Declining Balance</ng-option>
+                <ng-option value="Sum of the Year's Digits">Sum of the Year's Digits</ng-option>
+              </ng-select>
+              <div *ngIf="formValidAndTouched('depreciationMethod')" class="text-danger fs-12">
+                {{ 'CMO.C-104' | translate }}
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="form-group">
+              <label>Asset Life (Months)</label>
+              <input type="text" class="form-control" formControlName="assetLife" placeholder="Months" />
+              <div *ngIf="formValidAndTouched('assetLife')" class="text-danger fs-12">
+                {{ 'CMO.C-104' | translate }}
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="form-group">
+              <label>Salvage Value (USD)</label>
+              <input type="text" class="form-control" formControlName="salvageValue" placeholder="0.00" />
+              <div *ngIf="formValidAndTouched('salvageValue')" class="text-danger fs-12">
+                {{ 'CMO.C-104' | translate }}
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="form-group">
+              <label>Date Acquired</label>
+              <input class="form-control" type="text" formControlName="dateAcquired" placeholder="DD-MM-YYYY"
+                #dp2="bsDatepicker" bsDatepicker
+                [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" />
+              <div *ngIf="formValidAndTouched('dateAcquired')" class="text-danger fs-12">
+                {{ 'CMO.C-104' | translate }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+    </form>
+  </div>
+  <div class="modal-footer asset-list-modal-footer">
+    <button type="button" class="btn btn-asset-list-cancel" (click)="closeModal(modal)">Cancel</button>
+    <button type="button" class="btn btn-asset-list-submit" (click)="save()">Save</button>
+  </div>
+</ng-template>
+
+<!-- Delete confirmation -->
+<ng-template #deleteModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title">Assets</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">Are you sure?</p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="deleteRow()" [disabled]="deleting">
+      <span *ngIf="deleting"><i class="fa fa-spinner fa-spin me-1"></i></span>
+      {{ 'CTO.C-127' | translate }}
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+      {{ 'CTO.C-126' | translate }}
+    </button>
+  </div>
+</ng-template>
+<!-- ── Invalid / duplicate rows modal ──────────────────────────────────────── -->
+<ng-template #invalidRowsModal let-modal>
+  <div class="modal-header" style="background:#c00000;">
+    <h5 class="modal-title text-white" id="invalid-assets-modal-title">
+      <i class="fa fa-exclamation-triangle me-2"></i>
+      Invalid / Duplicate Rows ({{ invalidRowsData.length }})
+    </h5>
+    <button type="button" class="btn-close btn-close-white" aria-label="Close"
+      (click)="modal.dismiss()"></button>
+  </div>
+
+  <div class="modal-body p-0">
+    <div class="alert alert-warning m-3 mb-0 py-2">
+      <i class="fa fa-download me-1"></i>
+      An error report Excel file has been downloaded automatically.
+      Fix the issues listed below and re-upload.
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-sm table-bordered table-hover mb-0">
+        <thead class="table-dark">
+          <tr>
+            <th>Asset Name</th>
+            <th>Serial #</th>
+            <th>Category</th>
+            <th>State</th>
+            <th>Site</th>
+            <th>Cost</th>
+            <th>Department</th>
+            <th>Funding Source</th>
+            <th>Building</th>
+            <th>Purchased On</th>
+            <th style="min-width:260px;">Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of invalidRowsData">
+            <td>{{ row.assetName     || '—' }}</td>
+            <td>{{ row.serialNumber  || '—' }}</td>
+            <td>{{ row.category      || '—' }}</td>
+            <td>{{ row.assetState    || '—' }}</td>
+            <td>{{ row.site          || '—' }}</td>
+            <td>{{ row.cost          || '—' }}</td>
+            <td>{{ row.department    || '—' }}</td>
+            <td>{{ row.fundingSource || '—' }}</td>
+            <td>{{ row.building      || '—' }}</td>
+            <td>{{ row.purchasedOn   || '—' }}</td>
+            <td class="text-danger fw-semibold">{{ row.errorReason || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-secondary" (click)="modal.dismiss()">Close</button>
+  </div>
+</ng-template>
+<notifier-container></notifier-container>

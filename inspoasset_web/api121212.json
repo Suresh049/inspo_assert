@@ -1,0 +1,22 @@
+{
+    "code": "0000",
+    "message": "Compliance history retrieved successfully",
+    "data": [
+        {
+            "createdOn": "2026-07-11",
+            "modifiedOn": "2026-07-13",
+            "createdBy": "recopir502@mugstock.com",
+            "modifiedBy": "reshmaadmin@inspowors.com",
+            "versionNo": 0,
+            "complianceId": "COM000",
+            "bidderId": "BDR000",
+            "checkType": "BACKGROUND_CHECK",
+            "checkDate": "2026-07-11T00:00:00.000+00:00",
+            "status": "PASSED",
+            "expiryDate": "2026-08-08T00:00:00.000+00:00",
+            "verifiedBy": "USR041",
+            "verifiedByName": "Ramesh Kumar",
+            "notes": "mn"
+        }
+    ]
+}

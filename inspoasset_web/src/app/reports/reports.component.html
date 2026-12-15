@@ -1,0 +1,283 @@
+<section class="reports-page">
+  <form [formGroup]="reportForm" (ngSubmit)="generateReport()">
+    <header class="reports-header">
+      <div class="reports-header-inner">
+        <div class="reports-title-wrap">
+          <h1 class="reports-title">Reports</h1>
+          <!-- <p class="reports-description mb-0">
+            Generate reports by type and date range. Use optional filters to narrow results, then export to PDF, Excel, or CSV.
+          </p> -->
+        </div>
+
+
+
+        <div class="reports-header-actions">
+          <div class="reports-header-report-type">
+            <label for="reportTypeHeader" class="reports-header-label">Report type <span
+                class="text-danger">*</span></label>
+            <select id="reportTypeHeader" class="form-select reports-header-select" formControlName="reportType">
+              <optgroup *ngFor="let groupKey of getReportGroupKeys()" [label]="groupKey">
+                <option *ngFor="let type of reportTypeGroups[groupKey]" [value]="type.value">{{ type.label }}</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="reports-result-actions">
+            <button type="button" class="btn btn-reports-export btn-reports-export-pdf" (click)="exportReport('pdf')"
+              title="Export to PDF">
+              <i class="fa fa-file-pdf-o" aria-hidden="true"></i> PDF
+            </button>
+            <button type="button" class="btn btn-reports-export btn-reports-export-excel"
+              (click)="exportReport('excel')" title="Export to Excel">
+              <i class="fa fa-file-excel-o" aria-hidden="true"></i> Excel
+            </button>
+            <button type="button" class="btn btn-reports-export btn-reports-export-csv" (click)="exportReport('csv')"
+              title="Export to CSV">
+              <i class="fa fa-file-text-o" aria-hidden="true"></i> CSV
+            </button>
+          </div>
+          <button type="button" class="btn btn-reports-filter" (click)="openFilterDrawer()" title="Filters">
+            <i class="fa fa-filter" aria-hidden="true"></i> Filters
+          </button>
+          <a [routerLink]="['/', langRoute, 'home', 'reports-overview']" class="btn btn-reports-outline">
+            <i class="fa fa-list me-1" aria-hidden="true"></i> All reports
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="reports-generate-bar">
+      <div class="reports-generate-inner">
+        <div class="reports-generate-field">
+          <label for="startDate" class="reports-generate-label">Start date <span class="text-danger">*</span></label>
+          <input type="date" id="startDate" class="form-control reports-input" formControlName="startDate" />
+          <div *ngIf="formValidAndTouched('startDate')" class="invalid-feedback d-block">Start date is required</div>
+        </div>
+        <div class="reports-generate-field">
+          <label for="endDate" class="reports-generate-label">End date <span class="text-danger">*</span></label>
+          <input type="date" id="endDate" class="form-control reports-input" formControlName="endDate" />
+          <div *ngIf="formValidAndTouched('endDate')" class="invalid-feedback d-block">End date is required</div>
+        </div>
+        <div class="reports-generate-actions">
+          <button type="submit" class="btn btn-reports-primary" [disabled]="reportForm.invalid || loading">
+            <span *ngIf="loading" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            {{ loading ? 'Generating...' : 'Generate' }}
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- Right-side filter drawer -->
+    <div class="reports-drawer-overlay" [class.reports-drawer-open]="filterDrawerOpen" (click)="closeFilterDrawer()"
+      role="button" tabindex="0" aria-label="Close filters"></div>
+    <aside class="reports-drawer" [class.reports-drawer-open]="filterDrawerOpen" role="dialog"
+      aria-labelledby="reports-drawer-title" aria-modal="true">
+      <div class="reports-drawer-inner">
+        <div class="reports-drawer-header">
+          <h2 id="reports-drawer-title" class="reports-drawer-title">Optional filters</h2>
+          <button type="button" class="reports-drawer-close" (click)="closeFilterDrawer()" aria-label="Close">
+            <i class="fa fa-times" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="reports-drawer-body">
+          <div class="reports-drawer-fields">
+            <div class="reports-drawer-field">
+              <label for="departmentIdDrawer" class="form-label">Department</label>
+              <input type="text" id="departmentIdDrawer" class="form-control reports-input"
+                formControlName="departmentId" placeholder="Optional" />
+            </div>
+            <div class="reports-drawer-field">
+              <label for="categoryIdDrawer" class="form-label">Category</label>
+              <input type="text" id="categoryIdDrawer" class="form-control reports-input" formControlName="categoryId"
+                placeholder="Optional" />
+            </div>
+            <div class="reports-drawer-field">
+              <label for="siteIdDrawer" class="form-label">Site</label>
+              <input type="text" id="siteIdDrawer" class="form-control reports-input" formControlName="siteId"
+                placeholder="Optional" />
+            </div>
+            <div class="reports-drawer-field">
+              <label for="statusDrawer" class="form-label">Status</label>
+              <input type="text" id="statusDrawer" class="form-control reports-input" formControlName="status"
+                placeholder="Optional" />
+            </div>
+          </div>
+          <p class="reports-drawer-hint">Filters apply when you click Generate on the page.</p>
+        </div>
+      </div>
+    </aside>
+  </form>
+
+  <!-- Report result -->
+  <div class="reports-result-card card" *ngIf="currentReport" id="report-content">
+    <!-- <div class="reports-result-header">
+      <h2 class="reports-result-title">{{ currentReport.title }}</h2>
+    </div> -->
+    <div class="reports-result-body">
+      <!-- Incident Analysis: dashboard summary + count-based pie charts -->
+      <ng-container *ngIf="isIncidentAnalysisReport && incidentDashboard">
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <div class="reports-type-summary-card reports-type-summary-card--scheduled">
+              <span class="reports-type-summary-card-value">{{ incidentDashboard.summary.scheduledTypeCount }}</span>
+              <span class="reports-type-summary-card-label">Scheduled</span>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="reports-type-summary-card reports-type-summary-card--non-scheduled">
+              <span class="reports-type-summary-card-value">{{ incidentDashboard.summary.nonScheduledTypeCount }}</span>
+              <span class="reports-type-summary-card-label">Non-scheduled</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-6 col-md-4 col-xl-2">
+            <div class="reports-dashboard-stat">
+              <span class="reports-dashboard-stat-value">{{ incidentDashboard.summary.totalCount }}</span>
+              <span class="reports-dashboard-stat-label">Total</span>
+            </div>
+          </div>
+          <div class="col-6 col-md-4 col-xl-2">
+            <div class="reports-dashboard-stat">
+              <span class="reports-dashboard-stat-value">{{ incidentDashboard.summary.newCount }}</span>
+              <span class="reports-dashboard-stat-label">New</span>
+            </div>
+          </div>
+          <div class="col-6 col-md-4 col-xl-2">
+            <div class="reports-dashboard-stat">
+              <span class="reports-dashboard-stat-value">{{ incidentDashboard.summary.inProgressCount }}</span>
+              <span class="reports-dashboard-stat-label">In progress</span>
+            </div>
+          </div>
+          <div class="col-6 col-md-4 col-xl-2">
+            <div class="reports-dashboard-stat">
+              <span class="reports-dashboard-stat-value">{{ incidentDashboard.summary.closedCount }}</span>
+              <span class="reports-dashboard-stat-label">Closed</span>
+            </div>
+          </div>
+          <div class="col-6 col-md-4 col-xl-2">
+            <div class="reports-dashboard-stat">
+              <span class="reports-dashboard-stat-value">{{ incidentDashboard.summary.inspectionSourceCount }}</span>
+              <span class="reports-dashboard-stat-label">From inspection</span>
+            </div>
+          </div>
+          <div class="col-6 col-md-4 col-xl-2">
+            <div class="reports-dashboard-stat">
+              <span class="reports-dashboard-stat-value">{{ incidentDashboard.summary.scheduledTypeCount }}</span>
+              <span class="reports-dashboard-stat-label">Scheduled</span>
+            </div>
+          </div>
+          <div class="col-6 col-md-4 col-xl-2">
+            <div class="reports-dashboard-stat">
+              <span class="reports-dashboard-stat-value">{{ incidentDashboard.summary.nonScheduledTypeCount }}</span>
+              <span class="reports-dashboard-stat-label">Non-scheduled</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-4" *ngIf="hasIncidentStatusChartData">
+            <div class="reports-dashboard-chart-wrap">
+              <highcharts-chart
+                [Highcharts]="Highcharts"
+                [options]="incidentStatusChartsData"
+                class="reports-dashboard-chart">
+              </highcharts-chart>
+            </div>
+          </div>
+          <div class="col-md-4" *ngIf="hasIncidentScheduleTypeChartData">
+            <div class="reports-dashboard-chart-wrap">
+              <highcharts-chart
+                [Highcharts]="Highcharts"
+                [options]="incidentScheduleTypeChartsData"
+                class="reports-dashboard-chart">
+              </highcharts-chart>
+            </div>
+          </div>
+          <div class="col-md-4" *ngIf="hasIncidentPriorityChartData">
+            <div class="reports-dashboard-chart-wrap">
+              <highcharts-chart
+                [Highcharts]="Highcharts"
+                [options]="incidentPriorityChartsData"
+                class="reports-dashboard-chart">
+              </highcharts-chart>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- Incident Cost: cost summary + cost-based charts -->
+      <ng-container *ngIf="isIncidentCostReport">
+        <div class="row g-3 mb-3">
+          <div class="col-6 col-md-4 col-xl-2" *ngFor="let stat of incidentCostStatCards">
+            <div class="reports-dashboard-stat reports-dashboard-stat--cost">
+              <span class="reports-dashboard-stat-value">{{ stat.value }}</span>
+              <span class="reports-dashboard-stat-label">{{ stat.label }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-6" *ngIf="hasIncidentCostByTypeChartData">
+            <div class="reports-dashboard-chart-wrap">
+              <highcharts-chart
+                [Highcharts]="Highcharts"
+                [options]="incidentCostByTypeChartsData"
+                class="reports-dashboard-chart">
+              </highcharts-chart>
+            </div>
+          </div>
+          <div class="col-md-6" *ngIf="hasIncidentCostByPriorityChartData">
+            <div class="reports-dashboard-chart-wrap">
+              <highcharts-chart
+                [Highcharts]="Highcharts"
+                [options]="incidentCostByPriorityChartsData"
+                class="reports-dashboard-chart">
+              </highcharts-chart>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- Generic summary cards -->
+      <div class="reports-summary-row row g-3 mb-4" *ngIf="!isIncidentReportType && currentReport.summary && getSummaryKeys().length > 0">
+        <div class="col-6 col-md-4 col-lg-3" *ngFor="let key of getSummaryKeys()">
+          <div class="reports-summary-card">
+            <div class="reports-summary-value">{{ formatSummaryValue(currentReport.summary[key]) }}</div>
+            <div class="reports-summary-label">{{ formatKeyName(key) }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="reports-charts-row row g-3 mb-4" *ngIf="!isIncidentReportType && currentReport.charts && currentReport.charts.length > 0">
+        <div class="col-12 col-lg-6" *ngFor="let chart of currentReport.charts; let i = index">
+          <div class="reports-chart-card">
+            <highcharts-chart [Highcharts]="Highcharts" [options]="getChartOptions('chart-' + i)" class="reports-chart">
+            </highcharts-chart>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data table -->
+      <div class="reports-table-wrap table-responsive" *ngIf="currentReport.data && currentReport.data.length > 0">
+        <table class="table reports-table">
+          <thead>
+            <tr>
+              <th *ngFor="let col of getTableColumns()">{{ formatKeyName(col) }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of currentReport.data" class="reports-table-row">
+              <td *ngFor="let col of getTableColumns()">{{ formatValue(row[col], col) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty state -->
+      <div *ngIf="!currentReport.data || currentReport.data.length === 0" class="reports-empty">
+        <p class="mb-0">No data available for this report.</p>
+      </div>
+    </div>
+  </div>
+</section>

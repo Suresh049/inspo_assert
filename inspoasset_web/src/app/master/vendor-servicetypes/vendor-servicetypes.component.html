@@ -1,0 +1,51 @@
+<app-curdlayout [masterScreen]="masterScreen" [rowData]="rowData" [form]="serviceTypeForm" [new]="new.bind(this)"
+  [save]="save.bind(this)" [view]="view.bind(this)" [update]="update.bind(this)" [delete]="delete.bind(this)" [query]="queryHandler"
+  [setData]="setData.bind(this)" [uploadFile]="uploadFile.bind(this)" [useDropdownActions]="useDropdownActions" [showBackToCategory]="true"
+  [serverSide]="true"
+  [totalItems]="totalRecords"
+  (pageChanged)="onPageChange($event)"
+  (searchChanged)="onSearch($event)">
+  <div *ngIf="isViewMode() && viewRow" class="vendor-view">
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Service Type Name</div>
+      <div class="col-sm-8">{{ viewRow.serviceType }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Description</div>
+      <div class="col-sm-8 view-description-value">{{ viewRow.description || '—' }}</div>
+    </div>
+  </div>
+  <form *ngIf="!isViewMode()" name="serviceTypeForm" class="form-validation" [formGroup]="serviceTypeForm">
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center">
+            <label for="serviceType" class="mb-0">Service Type Name <span class="text-danger">*</span></label>
+            <span class="text-muted fs-12">{{ (serviceTypeForm.get('serviceType')?.value?.length ?? 0) }}/{{ serviceTypeMaxLength }}</span>
+          </div>
+          <input autofocus type="text" [attr.maxlength]="serviceTypeMaxLength" class="form-control" id="serviceType"
+            placeholder="Enter Service Type Name" formControlName="serviceType">
+          <div *ngIf="getError('serviceType', 'Service type name')" class="text-danger fs-12">
+            {{ getError('serviceType', 'Service type name') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center">
+            <label for="description" class="mb-0">Description</label>
+            <span class="text-muted fs-12">{{ getDescriptionLength() }}/{{ descriptionMaxLength }}</span>
+          </div>
+          <textarea [attr.maxlength]="descriptionMaxLength" rows="2" class="form-control description-textarea"
+            id="description" formControlName="description" placeholder="Enter Description"></textarea>
+          <div *ngIf="getError('description', 'Description')" class="text-danger fs-12">
+            {{ getError('description', 'Description') }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</app-curdlayout>

@@ -1,0 +1,155 @@
+<app-curdlayout [masterScreen]="masterScreen" [rowData]="rowData" [form]="contractTypeForm" [new]="new.bind(this)" [save]="save.bind(this)"
+    [view]="view.bind(this)" [query]="queryHandler" [delete]="delete.bind(this)" [update]="update.bind(this)" [setData]="setData.bind(this)" [uploadFile]="uploadFile.bind(this)" [useDropdownActions]="useDropdownActions" [showBackToCategory]="true"
+       [serverSide]="true"
+  [totalItems]="totalRecords"
+  (pageChanged)="onPageChange($event)"
+  (searchChanged)="onSearch($event)">
+    <!-- View mode: label on left, value on right (no inputs) -->
+    <div *ngIf="isViewMode() && viewRow" class="contract-type-view">
+        <div class="row mb-2">
+            <div class="col-sm-4 text-muted">{{ 'Contract Type' | translate }}</div>
+            <div class="col-sm-8">{{ viewRow.contractTypeName }}</div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-sm-4 text-muted">{{ 'Description' | translate }}</div>
+            <div class="col-sm-8 view-description-value">{{ viewRow.description || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-sm-4 text-muted">{{ 'Asset Type' | translate }}</div>
+            <div class="col-sm-8">{{ viewRow.assetType?.assetType || viewRow.assetTypeName || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-sm-4 text-muted">{{ 'Category' | translate }}</div>
+            <div class="col-sm-8">{{ viewRow.categoryName || viewRow.category || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-sm-4 text-muted">{{ 'Validity' | translate }}</div>
+            <div class="col-sm-8">{{ viewRow.validity || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-sm-4 text-muted">{{ 'Renewal Rule' | translate }}</div>
+            <div class="col-sm-8">{{ viewRow.renewalRule || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-sm-4 text-muted">{{ 'Status' | translate }}</div>
+            <div class="col-sm-8">{{ viewRow.status || '—' }}</div>
+        </div>
+    </div>
+    <form *ngIf="!isViewMode()" name="contractTypeForm" class="form-validation" [formGroup]="contractTypeForm">
+        <div class="row">
+            <div class="col-sm-12">
+                <div class="form-group">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <label for="contractTypeName" class="mb-0">{{'Contract Type'|translate}} <span class="text-danger">*</span></label>
+                        <span class="text-muted fs-12">{{ (contractTypeForm.get('contractTypeName')?.value?.length ?? 0) }}/{{ contractTypeNameMaxLength }}</span>
+                    </div>
+                    <input autofocus type="text" [attr.maxlength]="contractTypeNameMaxLength" class="form-control" id="contractTypeName"
+                        placeholder="Enter Contract Type" formControlName="contractTypeName">
+                    <div *ngIf="getError('contractTypeName', 'Contract type')" class="text-danger fs-12">
+                        {{ getError('contractTypeName', 'Contract type') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-12">
+                <div class="form-group">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <label for="description" class="mb-0">{{'Description'|translate}}</label>
+                        <span class="text-muted fs-12">{{ (contractTypeForm.get('description')?.value?.length ?? 0) }}/{{ descriptionMaxLength }}</span>
+                    </div>
+                    <textarea [attr.maxlength]="descriptionMaxLength" rows="2" class="form-control description-textarea"
+                        id="description" formControlName="description" placeholder="{{'Description'|translate}}"></textarea>
+                    <div *ngIf="getError('description', 'Description')" class="text-danger fs-12">
+                        {{ getError('description', 'Description') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-12">
+                <div class="form-group">
+                    <label for="assetTypeId">{{'Asset Type'|translate}} <span class="text-danger">*</span></label>
+                    <ng-select id="assetTypeId" formControlName="assetTypeId" placeholder="Select">
+                        <ng-option *ngFor="let type of assetTypeList" [value]="type.id">
+                            {{ type.assetType }}
+                        </ng-option>
+                    </ng-select>
+                    <div *ngIf="getError('assetTypeId', 'Asset type')" class="text-danger fs-12">
+                        {{ getError('assetTypeId', 'Asset type') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-12">
+                <div class="form-group">
+                    <label for="category">{{'Category'|translate}} <span class="text-danger">*</span></label>
+                    <ng-select  id="category" formControlName="category" [disabled]="!contractTypeForm.get('assetTypeId')?.value">
+                        <ng-option value="" [disabled]="true">{{'CMO.C-137'|translate}}</ng-option>
+                        <ng-option *ngFor="let c of categoryOptions" [value]="getCategoryOptionValue(c)">
+                          {{ getCategoryOptionLabel(c) }}
+                        </ng-option>
+                    </ng-select>
+                    <div *ngIf="getError('category', 'Category')" class="text-danger fs-12">
+                        {{ getError('category', 'Category') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-12">
+                <div class="form-group">
+                    <label for="validity">{{'Validity'|translate}} <span class="text-danger">*</span></label>
+                    <input type="text" placeholder="DD-MM-YYYY" class="form-control" id="validity" #validityInput
+                        formControlName="validity" #dp="bsDatepicker" bsDatepicker
+                        [minDate]="validityMinDate"
+                        [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }">
+                    <div *ngIf="getError('validity', 'Validity')" class="text-danger fs-12">
+                        {{ getError('validity', 'Validity') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+
+        <div class="row">
+            <div class="col-sm-12">
+                <div class="form-group">
+                    <label for="renewalRule">{{'Renewal Rule'|translate}} <span class="text-danger">*</span></label>
+                    <ng-select  id="renewalRule" formControlName="renewalRule" placeholder="Select">
+                        <ng-option value="Renewable">Renewable</ng-option>
+                        <ng-option value="Non-Renewable">Non-Renewable</ng-option>
+                    </ng-select>
+                    <div *ngIf="getError('renewalRule', 'Renewal rule')" class="text-danger fs-12">
+                        {{ getError('renewalRule', 'Renewal rule') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+
+
+        <div class="row">
+            <div class="col-sm-12">
+                <div class="form-group">
+                    <label for="status">{{'Status'|translate}} <span class="text-danger">*</span></label>
+                    <ng-select  id="status" formControlName="status" placeholder="Select">
+                        <ng-option value="Active">Active</ng-option>
+                        <ng-option value="Inactive">Inactive</ng-option>
+                    </ng-select>
+                    <div *ngIf="getError('status', 'Status')" class="text-danger fs-12">
+                        {{ getError('status', 'Status') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </form>
+</app-curdlayout>

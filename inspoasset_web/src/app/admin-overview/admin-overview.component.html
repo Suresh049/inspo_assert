@@ -1,0 +1,52 @@
+<section class="admin-overview-page">
+  <header class="admin-overview-header">
+    <div class="admin-overview-header-inner">
+      <div class="admin-overview-title-wrap">
+        <h1 class="admin-overview-title">Admin</h1>
+        <p class="admin-overview-description mb-0">
+          Manage master data, users, roles, audit logs, and compliance. Choose an area below to open it.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <section *ngFor="let section of overviewSections" class="admin-overview-section">
+    <h2 class="admin-overview-section-title">{{ section.title }}</h2>
+    <div class="admin-overview-grid">
+      <ng-container *ngFor="let item of section.items">
+        <div
+          *ngIf="item.path === 'geographical'; else regularCard"
+          class="admin-overview-card card admin-overview-card--geographical"
+          (click)="openGeographicalDefault()"
+        >
+          <div class="admin-overview-card-body">
+            <h3 class="admin-overview-card-title"><i class="fa fa-globe me-2" aria-hidden="true"></i>{{ item.title }}</h3>
+            <p class="admin-overview-card-description">{{ item.description }}</p>
+            <ul class="admin-overview-geo-list">
+              <li *ngFor="let sub of geographicalTabs">
+                <a
+                  [routerLink]="getGeographicalRoute()"
+                  [queryParams]="{ tab: sub.tab }"
+                  class="admin-overview-geo-link"
+                  (click)="$event.stopPropagation()"
+                >
+                  <span>{{ sub.title }}</span>
+                  <i class="fa fa-arrow-right" aria-hidden="true"></i>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <ng-template #regularCard>
+          <a [routerLink]="getLink(item)" class="admin-overview-card card">
+            <div class="admin-overview-card-body">
+              <h3 class="admin-overview-card-title">{{ item.title }}</h3>
+              <p class="admin-overview-card-description">{{ item.description }}</p>
+              <span class="admin-overview-card-link">Open <i class="fa fa-arrow-right ms-1" aria-hidden="true"></i></span>
+            </div>
+          </a>
+        </ng-template>
+      </ng-container>
+    </div>
+  </section>
+</section>

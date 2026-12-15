@@ -1,0 +1,125 @@
+/* Asset create – full page, same theme as asset-list (#72c052) */
+.asset-create-page {
+  padding: 0 15px 24px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.asset-create-header {
+  border-bottom: 1px solid #eee;
+  margin-bottom: 24px;
+}
+
+.asset-create-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 0 16px;
+}
+
+.asset-create-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: #000000;
+  margin: 0 0 2px 0;
+  line-height: 1.3;
+}
+
+.asset-create-description {
+  font-size: 13px;
+  color: #666;
+  line-height: 1.4;
+}
+
+.asset-create-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-asset-create-back {
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #333;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  &:hover { border-color: #72c052; color: #72c052; }
+}
+
+.btn-asset-create-submit {
+  padding: 8px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: #72c052;
+  border: 1px solid #72c052;
+  border-radius: 6px;
+  &:hover:not(:disabled) { background: #5fa83d; border-color: #5fa83d; color: #fff; }
+  &:disabled { opacity: 0.7; cursor: not-allowed; }
+}
+
+.asset-create-card {
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.asset-create-card .card-body {
+  padding: 24px;
+}
+
+.section-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #555;
+  margin: 16px 0 12px 0;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #eee;
+}
+
+.uploadImageWrapper .asst-img {
+  width: 100px !important;
+  height: 92px !important;
+  object-fit: cover;
+}
+
+/* Make the whole Upload Image button clickable, not just the text */
+.uploadImageWrapper .custom-file-upload label {
+  display: block;
+  width: 100%;
+  margin: -6px -12px;
+  padding: 6px 12px;
+  cursor: pointer;
+  min-height: 2.5em;
+
+  &.disabled {
+    opacity: 0.6;
+    pointer-events: none;
+    cursor: not-allowed;
+  }
+}
+
+.fs-12 { font-size: 12px; }
+
+/* Description textarea: min 2 rows, max 4 rows, vertically resizable */
+.description-textarea {
+  min-height: 4.5em;
+  max-height: 9em;
+  resize: vertical;
+}
+
+.asset-create-loading {
+  padding: 40px 20px;
+  text-align: center;
+  color: #666;
+}
+
+@media (max-width: 768px) {
+  .asset-create-header-inner { padding: 10px 0 12px; }
+  .asset-create-title { font-size: 18px; }
+  .asset-create-header-actions { width: 100%; justify-content: flex-end; }
+}

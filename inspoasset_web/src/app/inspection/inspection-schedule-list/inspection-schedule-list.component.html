@@ -1,0 +1,271 @@
+<section class="inspection-schedule-page">
+  <header class="inspection-schedule-header">
+    <div class="inspection-schedule-header-inner">
+      <div class="inspection-schedule-header-main">
+        <h1 class="inspection-schedule-title">Inspection schedules</h1>
+        <div class="inspection-schedule-header-actions">
+          <div ngbDropdown class="inspection-schedule-menu">
+            <button type="button" class="btn btn-inspection-outline btn-inspection-icon" ngbDropdownToggle aria-label="More options">
+              <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+            </button>
+            <div ngbDropdownMenu class="dropdown-menu-end">
+              <button ngbDropdownItem type="button" (click)="refreshPage()">
+                <i class="fa fa-refresh me-2" aria-hidden="true"></i> Refresh
+              </button>
+            </div>
+          </div>
+          <a [routerLink]="['/', langRoute, 'home', 'inspections']" class="btn btn-inspection-outline">Back to inspection</a>
+          <!-- <button type="button" class="btn btn-inspection-primary" (click)="openCreateScheduleModal(scheduleModal)">Add schedule</button> -->
+        </div>
+      </div>
+      <p class="inspection-schedule-description mb-0">Define recurring schedules by form, site, optional assets and inspector. Generate due inspections from schedules.</p>
+    </div>
+  </header>
+
+  <div *ngIf="loading" class="inspection-schedule-loading text-center py-5 text-muted">Loading...</div>
+
+  <div class="inspection-schedule-card card" *ngIf="!loading">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table inspection-schedule-table table-hover mb-0">
+          <caption class="d-none">Inspection schedules</caption>
+          <thead>
+            <tr>
+              <th scope="col">Schedule ID</th>
+              <th scope="col">Form</th>
+              <th scope="col">Asset(s)</th>
+              <th scope="col">Inspector</th>
+              <th scope="col">Cron Expression</th>
+              <th scope="col">Last run</th>
+              <th scope="col">Next due</th>
+              <th scope="col">Active</th>
+              <th scope="col" class="text-end inspection-schedule-actions-col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of rowData; trackBy: trackBySchedule">
+              <td>{{ row.scheduleId || '—' }}</td>
+              <td>{{ row.formName || row.formId }}</td>
+              <td>{{ scheduleAssetsDisplay(row) }}</td>
+              <td>{{ row.inspectorName || row.inspectorId || '—' }}</td>
+              <td>{{ row.cronExpression || '—' }}</td>
+              <td>{{ row.lastRun ? (row.lastRun | date:'M/d/yy h:mma':'UTC') : '—' }}</td>
+              <td>{{ row.nextDue ? (row.nextDue | date:'M/d/yy h:mma':'UTC') : '—' }}</td>
+              <td>{{ row.active !== false ? 'Yes' : 'No' }}</td>
+              <td class="text-end inspection-schedule-actions-cell">
+                <div class="inspection-schedule-row-actions d-flex align-items-center justify-content-end">
+                  <button type="button" class="btn btn-sm btn-inspection-view" (click)="openViewScheduleModal(row, scheduleModal)">View</button>
+                  <!-- <button type="button" class="btn btn-sm btn-inspection-edit" (click)="openEditScheduleModal(row, scheduleModal)">Edit</button> -->
+                  <button  *ngIf="!isTechnician" type="button" class="btn btn-sm btn-inspection-delete" (click)="openDelete(row, deleteModal)">Delete</button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="rowData.length === 0">
+              <td colspan="9" class="text-center inspection-schedule-empty">No schedules. Add one to generate inspections automatically.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center" *ngIf="totalItems > pageSize">
+      <span>{{ paginationRangeText }}</span>
+      <div class="d-flex align-items-center gap-2">
+        <button
+          type="button"
+          class="btn btn-sm btn-inspection-outline"
+          [disabled]="currentPage <= 1"
+          (click)="onPageChange(currentPage - 1)">
+          Previous
+        </button>
+        <ng-container *ngFor="let p of visiblePageItems">
+          <button
+            *ngIf="p !== '...'; else dotsTpl"
+            type="button"
+            class="btn btn-sm"
+            [ngClass]="p === currentPage ? 'btn-inspection-primary' : 'btn-inspection-outline'"
+            (click)="onPageChange(+p)"
+            [disabled]="p === currentPage">
+            {{ p }}
+          </button>
+          <ng-template #dotsTpl>
+            <span class="px-1 text-muted">...</span>
+          </ng-template>
+        </ng-container>
+        <button
+          type="button"
+          class="btn btn-sm btn-inspection-outline"
+          [disabled]="currentPage >= totalPages"
+          (click)="onPageChange(currentPage + 1)">
+          Next
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <ng-template #scheduleModal let-modal>
+    <div class="modal-header">
+      <h5 class="modal-title" id="schedule-modal-title">
+        {{ isViewMode ? 'View' : (scheduleModalMode === 'edit' ? 'Edit' : 'Create') }} inspection schedule
+      </h5>
+      <button type="button" class="btn-close" (click)="modal.dismiss()" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+      <div *ngIf="isViewMode && viewRow" class="inspection-schedule-view">
+        <div class="row mb-2" *ngIf="viewRow.scheduleId">
+          <div class="col-sm-4 text-muted">Schedule ID</div>
+          <div class="col-sm-8">{{ viewRow.scheduleId }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Form</div>
+          <div class="col-sm-8">{{ viewRow.formName || viewRow.formId || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Site</div>
+          <div class="col-sm-8">{{ viewRow.siteName || viewRow.siteId || 'Any' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Asset(s)</div>
+          <div class="col-sm-8">{{ scheduleAssetsDisplay(viewRow) }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Inspector</div>
+          <div class="col-sm-8">{{ viewRow.inspectorName || viewRow.inspectorId || 'Auto when generated' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Cron Expression</div>
+          <div class="col-sm-8">{{ viewRow.cronExpression || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Last run</div>
+          <div class="col-sm-8">{{ viewRow.lastRun ? (viewRow.lastRun | date:'M/d/yy h:mma':'UTC') : '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Next due</div>
+          <div class="col-sm-8">{{ viewRow.nextDue ? (viewRow.nextDue | date:'M/d/yy h:mma':'UTC') : '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Active</div>
+          <div class="col-sm-8">{{ viewRow.active !== false ? 'Yes' : 'No' }}</div>
+        </div>
+      </div>
+
+      <form *ngIf="!isViewMode" [formGroup]="filterForm" class="inspection-schedule-modal-form">
+        <div class="row g-3 align-items-end">
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-500" for="schedule-modal-formId">Form <span class="text-danger">*</span></label>
+            <select class="form-select inspection-schedule-input" id="schedule-modal-formId" formControlName="formId">
+              <option [ngValue]="null">Select form</option>
+              <option *ngFor="let f of formsForScheduleModal" [ngValue]="f.formId">{{ f.name }}</option>
+            </select>
+            <div *ngIf="getScheduleFormError('formId', 'Form')" class="text-danger fs-12 mt-1">
+              {{ getScheduleFormError('formId', 'Form') }}
+            </div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-500" for="schedule-modal-siteId">Site</label>
+            <select class="form-select inspection-schedule-input" id="schedule-modal-siteId" formControlName="siteId">
+              <option [ngValue]="null">Any</option>
+              <option *ngFor="let s of sitesForScheduleModal" [ngValue]="s.siteId">{{ s.siteName }}</option>
+            </select>
+            <div *ngIf="getScheduleFormError('siteId', 'Site')" class="text-danger fs-12 mt-1">
+              {{ getScheduleFormError('siteId', 'Site') }}
+            </div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-500" for="schedule-modal-assetIds">Asset(s) <span class="text-danger">*</span></label>
+            <ng-select
+              id="schedule-modal-assetIds"
+              class="inspection-schedule-ng-select"
+              formControlName="assetIds"
+              [multiple]="true"
+              [closeOnSelect]="false"
+              [clearable]="true"
+              [appendTo]="'body'"
+              [loading]="assetsLoading"
+              loadingText="Loading assets..."
+              [notFoundText]="assetsLoading ? 'Loading assets...' : 'No assets found'"
+              placeholder="Select assets">
+              <ng-container *ngFor="let a of assetsForScheduleModalOptions">
+                <ng-option *ngIf="assetOptionValue(a)" [value]="assetOptionValue(a)">{{ assetOptionLabel(a) }}</ng-option>
+              </ng-container>
+            </ng-select>
+            <div *ngIf="getScheduleFormError('assetIds', 'Asset(s)')" class="text-danger fs-12 mt-1">
+              {{ getScheduleFormError('assetIds', 'Asset(s)') }}
+            </div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-500" for="schedule-modal-inspectorId">Inspector <span class="text-danger">*</span></label>
+            <select class="form-select inspection-schedule-input" id="schedule-modal-inspectorId" formControlName="inspectorId">
+              <option [ngValue]="null" disabled>Select inspector</option>
+              <option *ngFor="let u of usersForScheduleModal" [ngValue]="u.userId || u.id">{{ u.firstName || u.name || u.userName || u.email || u.userId || u.id }}</option>
+            </select>
+            <div *ngIf="getScheduleFormError('inspectorId', 'Inspector')" class="text-danger fs-12 mt-1">
+              {{ getScheduleFormError('inspectorId', 'Inspector') }}
+            </div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-500" for="schedule-modal-frequency">Frequency <span class="text-danger">*</span></label>
+            <select class="form-select inspection-schedule-input" id="schedule-modal-frequency" formControlName="frequency">
+              <option *ngFor="let x of frequencies" [value]="x.value">{{ x.label }}</option>
+            </select>
+            <div *ngIf="getScheduleFormError('frequency', 'Frequency')" class="text-danger fs-12 mt-1">
+              {{ getScheduleFormError('frequency', 'Frequency') }}
+            </div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-500" for="schedule-modal-startDate">Start date: <span class="text-danger">*</span></label>
+            <input type="date" class="form-control inspection-schedule-input" id="schedule-modal-startDate"
+              formControlName="startDate" [attr.min]="scheduleModalMode === 'edit' ? null : todayMinDateForInput">
+            <div *ngIf="getScheduleFormError('startDate', 'Start date')" class="text-danger fs-12 mt-1">
+              {{ getScheduleFormError('startDate', 'Start date') }}
+            </div>
+          </div>
+          <div class="col-12 col-md-6">
+            <div class="form-check mt-2">
+              <input type="checkbox" class="form-check-input" id="schedule-modal-active" formControlName="active">
+              <label class="form-check-label small" for="schedule-modal-active">Active</label>
+            </div>
+            <p class="text-muted small mb-0 mt-1">When off, this schedule is skipped when generating inspections.</p>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn" [ngClass]="isViewMode ? 'curdlayout-btn-cancel' : 'btn-inspection-reset'"
+        (click)="modal.dismiss()" [disabled]="scheduleModalSaving && !isViewMode">
+        Cancel
+      </button>
+      <button *ngIf="!isViewMode" type="button" class="btn btn-inspection-filter" (click)="saveSchedule(modal)"
+        [disabled]="scheduleModalSaving">
+        <span *ngIf="scheduleModalSaving"><i class="fa fa-spinner fa-spin me-1" aria-hidden="true"></i></span>
+        {{ scheduleModalMode === 'edit' ? 'Save changes' : 'Create schedule' }}
+      </button>
+    </div>
+  </ng-template>
+</section>
+
+<ng-template #deleteModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title" id="modal-basic-title">Delete inspection schedule</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-2">
+      Deleting this schedule will stop all future inspection records from being created for this schedule.
+    </p>
+    <p class="mb-0">Do you want to continue?</p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="deleteScheduleRow()" [disabled]="deleting">
+      <span *ngIf="deleting"><i class="fa fa-spinner fa-spin me-1"></i></span>
+      {{ 'CTO.C-127' | translate }}
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+      {{ 'CTO.C-126' | translate }}
+    </button>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>

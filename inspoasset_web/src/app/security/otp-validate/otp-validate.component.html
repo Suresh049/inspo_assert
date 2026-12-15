@@ -1,0 +1,55 @@
+<div class="container h-p100">
+    <div class="row align-items-center justify-content-md-center h-p100">
+
+        <div class="col-12">
+            <div class="row justify-content-center g-0">
+                <div class="col-lg-5 col-md-5 col-12">
+                    <div class="bg-white rounded10 shadow-lg">
+                        <div class="content-top-agile p-20">
+                            <img src="assets/images/company_logo.svg" style="height: 75px;" alt="Asatrax">
+                        </div>
+                        <div class="p-40 pt-20 pb-10">
+                            <form class="digit-group" data-group-name="digits">
+                                <div class="p-2 text-center">
+                                    <h6>{{'OTP.O-100'|translate}} <br> {{'OTP.O-101'|translate}} </h6>
+
+                                     <div> <span>{{'OTP.O-102'|translate}}</span>&nbsp;<b class="text-primary">{{user?.phoneNo}}</b> <br>
+                                        <p class="text-center fs-12 text-muted">OTP verification in progress please do not close or refresh the page</p>
+                                    </div>
+
+                                     <form name="otpForm" class="form form-validation" [formGroup]="otpForm"  >
+                                    <div id="otp" class="inputs d-flex flex-row justify-content-center mt-2">
+
+                                            <ng-otp-input  (onInputChange)="onOtpChange($event)" allowNumbersOnly="true" [config]="configOtp" (keydown.enter)="validate()" ></ng-otp-input>
+
+                                    </div>
+                                    <div class="mt-3">
+                                        <button autofocus class="btn btn-primary px-4 validate" [disabled]="!otpForm"  (click)="validate()" >{{'OTP.O-103'|translate}}</button>
+                                    </div>
+                                </form>
+                                </div>
+
+                            </form>
+
+                            <div class="text-center">
+
+
+                                <p class="mt-2">{{'OTP.O-105'|translate}}</p>
+                                <p class="mt-1 text-muted" id="resendID">You can resend the code in {{display}}</p>
+                                <p class="mb-5"><button type="submit" class="btn btn-primary" [disabled]="resendDisabled" (click)="resend2()" >{{'OTP.O-104'|translate}}</button></p>
+                            </div>
+
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+    </div>
+</div>
+
+
+
+<notifier-container></notifier-container>

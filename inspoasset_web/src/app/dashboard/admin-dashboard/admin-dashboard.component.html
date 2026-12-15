@@ -1,0 +1,775 @@
+<section class="dashboard-page" [class.dashboard-loading]="dashboardLoading">
+  <!-- Page header -->
+  <header class="dashboard-header">
+    <div class="dashboard-header-inner">
+      <div class="dashboard-title-wrap">
+        <h1 class="dashboard-title">{{ 'AM_DASHBOARD.AD-100' | translate }}</h1>
+        <p class="dashboard-description">{{ 'AM_DASHBOARD.AD-114' | translate }}</p>
+      </div>
+      <div class="dashboard-header-actions d-flex align-items-center gap-2 flex-wrap">
+        <button type="button" class="btn btn-dashboard-refresh" (click)="refreshDashboard()"
+          [disabled]="dashboardLoading" [attr.aria-busy]="dashboardLoading"
+          [attr.aria-label]="'AM_DASHBOARD.AD-116' | translate" [attr.title]="'AM_DASHBOARD.AD-116' | translate">
+          <i class="fa fa-refresh" [class.fa-spin]="dashboardLoading" aria-hidden="true"></i>
+          <span class="d-none d-md-inline ms-1">{{ 'AM_DASHBOARD.AD-116' | translate }}</span>
+        </button>
+        <div class="dropdown">
+          <button type="button" class="btn btn-dashboard-filter" data-bs-toggle="dropdown"
+            [attr.aria-expanded]="widgetDropdownOpen" aria-haspopup="true"
+            [attr.aria-label]="'AM_DASHBOARD.AD-118' | translate" [attr.title]="'AM_DASHBOARD.AD-118' | translate"
+            (click)="widgetDropdownOpen = !widgetDropdownOpen">
+            <i class="fa fa-sliders" aria-hidden="true"></i> {{ 'AM_DASHBOARD.AD-117' | translate }}
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end dashboard-widget-dropdown ps--scrolling-y" role="menu"
+            (click)="$event.stopPropagation()">
+            <li class="dropdown-header py-2 px-3 border-bottom d-flex align-items-center justify-content-between gap-2">
+              <span class="small fw-600">{{ 'AM_DASHBOARD.AD-118' | translate }}</span>
+              <span class="dashboard-screen-widget-count small text-muted" *ngIf="dashboardScreensLoaded">
+                {{ activeScreenWidgetCount }} selected
+              </span>
+            </li>
+            <li class="px-3 py-3 text-muted small" *ngIf="dashboardScreensLoading">
+              <i class="fa fa-spinner fa-spin me-1" aria-hidden="true"></i> Loading screens…
+            </li>
+            <li class="px-3 py-2 border-bottom dashboard-widget-search-wrap"
+              *ngIf="dashboardScreensLoaded && !dashboardScreensLoading && widgetDropdownScreens.length > 0">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text dashboard-widget-search-icon">
+                  <i class="fa fa-search" aria-hidden="true"></i>
+                </span>
+                <input
+                  type="search"
+                  class="form-control dashboard-widget-search-input"
+                  [placeholder]="'AM_DASHBOARD.AD-151' | translate"
+                  [(ngModel)]="widgetSearchText"
+                  name="widgetSearchText"
+                  (click)="$event.stopPropagation()"
+                  [attr.aria-label]="'AM_DASHBOARD.AD-151' | translate" />
+              </div>
+            </li>
+            <li class="px-3 py-2 border-bottom" *ngIf="dashboardScreensLoaded && !dashboardScreensLoading && widgetDropdownScreens.length > 0">
+              <label class="d-flex align-items-center gap-2 mb-0 cursor-pointer dashboard-widget-checkbox-label">
+                <input
+                  type="checkbox"
+                  [checked]="widgetPickerAllSelected"
+                  [indeterminate]="widgetPickerSomeSelected"
+                  [disabled]="widgetPatchSaving || widgetPickerScreens.length === 0"
+                  name="screen_widget_select_all"
+                  (change)="onSelectAllWidgetsToggle($any($event.target).checked)">
+                <span class="small fw-600 flex-grow-1">Select all</span>
+                <i class="fa fa-spinner fa-spin small text-muted" *ngIf="widgetPatchSaving" aria-hidden="true"></i>
+              </label>
+            </li>
+            <li class="px-3 py-2" *ngFor="let screen of widgetPickerScreens; trackBy: trackDashboardScreen">
+              <label class="d-flex align-items-center gap-2 mb-0 cursor-pointer dashboard-widget-checkbox-label">
+                <input
+                  type="checkbox"
+                  [checked]="screen.widgets"
+                  [disabled]="widgetPatchSaving"
+                  [name]="'screen_widget_' + screen.screenId"
+                  (change)="onScreenWidgetToggle(screen, $any($event.target).checked)">
+                <span class="small flex-grow-1">{{ screen.screenName }}</span>
+              </label>
+            </li>
+            <li class="px-3 py-2 text-muted small" *ngIf="dashboardScreensLoaded && !dashboardScreensLoading && widgetDropdownScreens.length > 0 && widgetPickerScreens.length === 0">
+              No matching widgets.
+            </li>
+            <li class="px-3 py-2 text-muted small" *ngIf="dashboardScreensLoaded && !dashboardScreensLoading && widgetDropdownScreens.length === 0">
+              No screens available.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="dashboard-widgets-empty text-center py-4 text-muted small"
+    *ngIf="dashboardScreensLoaded && activeScreenWidgetCount === 0">
+    <p class="mb-0">Select screens from the Widgets menu to display dashboard content.</p>
+  </div>
+
+  <!-- Summary widgets (computed from dashboard data) -->
+  <div class="dashboard-summary-widgets" *ngIf="showAdminModuleSection && computedWidgets.length > 0">
+    <h2 class="dashboard-section-title">{{ 'AM_DASHBOARD.AD-115' | translate }}</h2>
+    <div class="row g-3 dashboard-summary-row">
+      <ng-container *ngFor="let w of computedWidgets; trackBy: trackFilter">
+        <div class="col-xl-2 col-md-4 col-6 dashboard-summary-col" *ngIf="w.show">
+          <div class="dashboard-widget card">
+            <div class="card-body dashboard-widget-body">
+              <div class="dashboard-widget-icon">
+                <app-svg-templates [type]="w.icon" aria-hidden="true"></app-svg-templates>
+              </div>
+              <div class="dashboard-widget-content">
+                <p class="dashboard-widget-label">{{ w.label | translate }}</p>
+                <h2 class="dashboard-widget-value" *ngIf="w.name === 'DEPRECIATION'">{{ w.value | inrFormat }}</h2>
+                <h2 class="dashboard-widget-value" *ngIf="w.name !== 'DEPRECIATION'">{{ w.value }}</h2>
+                <h6 class="dashboard-widget-footer" [attr.title]="w.footer || null">{{ w.footer || ' ' }}</h6>
+              </div>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+    </div>
+  </div>
+
+  <!-- Incident & Inspection reports -->
+  <div class="dashboard-operations-reports" *ngIf="showOperationsReportsSection">
+    <div class="dashboard-operations-reports-header">
+      <h2 class="dashboard-section-title mb-0">Incident &amp; Inspection Reports</h2>
+    </div>
+
+    <div *ngIf="operationsReportsLoading" class="dashboard-operations-loading text-center py-4 text-muted">
+      <i class="fa fa-spinner fa-spin me-2" aria-hidden="true"></i>Loading reports…
+    </div>
+
+    <div class="row g-3" *ngIf="!operationsReportsLoading && (incidentReport || inspectionReport)">
+      <!-- Incident report -->
+      <div class="col-12" *ngIf="showIncidentReportSection && incidentReport">
+        <div class="dashboard-card card dashboard-report-card">
+          <div class="card-header dashboard-report-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div>
+              <h3 class="dashboard-report-title mb-0">{{ incidentReport.title }}</h3>
+              <p class="dashboard-report-subtitle mb-0">{{ incidentReport.subtitle }}</p>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span class="dashboard-report-meta">{{ incidentReport.period }}</span>
+              <button type="button" class="btn btn-dashboard-clear" (click)="navigateToIncidentList()">View all incidents</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <div class="dashboard-type-summary-card dashboard-type-summary-card--scheduled">
+                  <span class="dashboard-type-summary-card-value">{{ incidentReport.summary.scheduledTypeCount }}</span>
+                  <span class="dashboard-type-summary-card-label">Scheduled</span>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="dashboard-type-summary-card dashboard-type-summary-card--non-scheduled">
+                  <span class="dashboard-type-summary-card-value">{{ incidentReport.summary.nonScheduledTypeCount }}</span>
+                  <span class="dashboard-type-summary-card-label">Non-scheduled</span>
+                </div>
+              </div>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ incidentReport.summary.totalCount }}</span>
+                  <span class="dashboard-report-stat-label">Total</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ incidentReport.summary.newCount }}</span>
+                  <span class="dashboard-report-stat-label">New</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ incidentReport.summary.inProgressCount }}</span>
+                  <span class="dashboard-report-stat-label">In progress</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ incidentReport.summary.closedCount }}</span>
+                  <span class="dashboard-report-stat-label">Closed</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ incidentReport.summary.inspectionSourceCount }}</span>
+                  <span class="dashboard-report-stat-label">From inspection</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ incidentReport.summary.scheduledTypeCount }}</span>
+                  <span class="dashboard-report-stat-label">Scheduled</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ incidentReport.summary.nonScheduledTypeCount }}</span>
+                  <span class="dashboard-report-stat-label">Non-scheduled</span>
+                </div>
+              </div>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <div class="dashboard-chart-wrap dashboard-chart-report" *ngIf="hasIncidentStatusChartData">
+                  <highcharts-chart [Highcharts]="incidentStatusCharts" [callbackFunction]="incidentStatusChartCallback"
+                    [options]="incidentStatusChartsData"></highcharts-chart>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="dashboard-chart-wrap dashboard-chart-report" *ngIf="hasIncidentScheduleTypeChartData">
+                  <highcharts-chart [Highcharts]="incidentScheduleTypeCharts" [callbackFunction]="incidentScheduleTypeChartCallback"
+                    [options]="incidentScheduleTypeChartsData"></highcharts-chart>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="dashboard-chart-wrap dashboard-chart-report" *ngIf="hasIncidentPriorityChartData">
+                  <highcharts-chart [Highcharts]="incidentPriorityCharts" [callbackFunction]="incidentPriorityChartCallback"
+                    [options]="incidentPriorityChartsData"></highcharts-chart>
+                </div>
+              </div>
+            </div>
+            <div class="dashboard-report-table-wrap mt-3" *ngIf="hasIncidentReportTable">
+              <h4 class="dashboard-report-table-title">Recent incidents ({{ incidentReport.rows.length }})</h4>
+              <div class="table-responsive">
+                <table class="table table-sm dashboard-report-table mb-0">
+                  <caption class="visually-hidden">Incident list</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Incident ID</th>
+                      <th scope="col">Asset</th>
+                      <th scope="col">Type</th>
+                      <th scope="col">Issue</th>
+                      <th scope="col">Priority</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Inspection</th>
+                      <th scope="col">Assign to</th>
+                      <th scope="col">Created</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let row of incidentReport.rows" class="dashboard-report-row-clickable"
+                      (click)="openIncidentDetails(row)" tabindex="0" role="button"
+                      (keydown.enter)="openIncidentDetails(row)" (keydown.space)="$event.preventDefault(); openIncidentDetails(row)">
+                      <td>{{ row.incidentId }}</td>
+                      <td>{{ displayIncidentAsset(row) }}</td>
+                      <td>{{ formatIncidentTypeLabel(row.incidentType) }}</td>
+                      <td class="dashboard-report-issue-cell">{{ row.issue || '—' }}</td>
+                      <td>{{ formatReportPriority(row.priority) }}</td>
+                      <td><span [ngClass]="getIncidentStatusBadgeClass(row.status)">{{ formatReportLabel(row.status) }}</span></td>
+                      <td>{{ displayIncidentInspectionCell(row) }}</td>
+                      <td>{{ displayIncidentAssignee(row) }}</td>
+                      <td>{{ formatReportDate(row.createdOn) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inspection report -->
+      <div class="col-12" *ngIf="showInspectionReportSection && inspectionReport">
+        <div class="dashboard-card card dashboard-report-card">
+          <div class="card-header dashboard-report-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div>
+              <h3 class="dashboard-report-title mb-0">{{ inspectionReport.title }}</h3>
+              <p class="dashboard-report-subtitle mb-0">{{ inspectionReport.subtitle }}</p>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span class="dashboard-report-meta">{{ inspectionReport.period }}</span>
+              <button type="button" class="btn btn-dashboard-clear" (click)="navigateToInspectionList()">View all inspections</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <div class="dashboard-type-summary-card dashboard-type-summary-card--scheduled">
+                  <span class="dashboard-type-summary-card-value">{{ inspectionReport.summary.scheduledCount }}</span>
+                  <span class="dashboard-type-summary-card-label">Scheduled</span>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="dashboard-type-summary-card dashboard-type-summary-card--non-scheduled">
+                  <span class="dashboard-type-summary-card-value">{{ inspectionReport.summary.nonScheduledCount }}</span>
+                  <span class="dashboard-type-summary-card-label">Non-scheduled</span>
+                </div>
+              </div>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ inspectionReport.summary.totalCount }}</span>
+                  <span class="dashboard-report-stat-label">Total</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ inspectionReport.summary.scheduledCount }}</span>
+                  <span class="dashboard-report-stat-label">Scheduled</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ inspectionReport.summary.nonScheduledCount }}</span>
+                  <span class="dashboard-report-stat-label">Non-scheduled</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ inspectionReport.summary.inProgressCount }}</span>
+                  <span class="dashboard-report-stat-label">In progress</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ inspectionReport.summary.completedCount }}</span>
+                  <span class="dashboard-report-stat-label">Completed</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ inspectionReport.summary.linkedToIncidentCount }}</span>
+                  <span class="dashboard-report-stat-label">From incident</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ inspectionReport.summary.withTicketCreatedCount }}</span>
+                  <span class="dashboard-report-stat-label">Ticket created</span>
+                </div>
+              </div>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <div class="dashboard-chart-wrap dashboard-chart-report" *ngIf="hasInspectionStatusChartData">
+                  <highcharts-chart [Highcharts]="inspectionStatusCharts" [callbackFunction]="inspectionStatusChartCallback"
+                    [options]="inspectionStatusChartsData"></highcharts-chart>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="dashboard-chart-wrap dashboard-chart-report" *ngIf="hasInspectionScheduleTypeChartData">
+                  <highcharts-chart [Highcharts]="inspectionScheduleTypeCharts" [callbackFunction]="inspectionScheduleTypeChartCallback"
+                    [options]="inspectionScheduleTypeChartsData"></highcharts-chart>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="dashboard-chart-wrap dashboard-chart-report" *ngIf="hasInspectionLinkageChartData">
+                  <highcharts-chart [Highcharts]="inspectionLinkageCharts" [callbackFunction]="inspectionLinkageChartCallback"
+                    [options]="inspectionLinkageChartsData"></highcharts-chart>
+                </div>
+              </div>
+            </div>
+            <div class="dashboard-report-table-wrap mt-3" *ngIf="hasInspectionReportTable">
+              <h4 class="dashboard-report-table-title">Recent inspections ({{ inspectionReport.rows.length }})</h4>
+              <div class="table-responsive">
+                <table class="table table-sm dashboard-report-table mb-0">
+                  <caption class="visually-hidden">Inspection list</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Inspection ID</th>
+                      <th scope="col">Incident ID</th>
+                      <th scope="col">Form</th>
+                      <th scope="col">Asset</th>
+                      <th scope="col">Inspector</th>
+                      <th scope="col">Scheduled</th>
+                      <th scope="col">Completed</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Services</th>
+                      <th scope="col">Parts</th>
+                      <th scope="col">Ticket</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let row of inspectionReport.rows" class="dashboard-report-row-clickable"
+                      (click)="openInspectionDetail(row)" tabindex="0" role="button"
+                      (keydown.enter)="openInspectionDetail(row)" (keydown.space)="$event.preventDefault(); openInspectionDetail(row)">
+                      <td>{{ row.inspectionId }}</td>
+                      <td>{{ row.incidentId || '—' }}</td>
+                      <td>{{ displayInspectionFormNames(row) }}</td>
+                      <td>{{ row.assetName || row.assetId || '—' }}</td>
+                      <td>{{ row.inspectorName || row.inspectorId || '—' }}</td>
+                      <td>{{ formatReportDate(row.scheduledDate) }}</td>
+                      <td>{{ formatReportDate(row.completedDate) }}</td>
+                      <td><span [ngClass]="getInspectionStatusBadgeClass(row.status)">{{ formatReportLabel(row.status) }}</span></td>
+                      <td class="dashboard-report-issue-cell">{{ displayInspectionServices(row) }}</td>
+                      <td>{{ displayInspectionSpares(row) }}</td>
+                      <td>{{ row.isIncidentPresent ? 'Yes' : '—' }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="!operationsReportsLoading && showOperationsReportsSection && !incidentReport && !inspectionReport"
+      class="dashboard-operations-empty text-center py-4 text-muted small">
+      <p class="mb-0">No incident or inspection data available.</p>
+    </div>
+  </div>
+
+  <!-- Quality Checklist report (widget: Quality Checking / Quality Checklist) -->
+  <div class="dashboard-quality-reports dashboard-operations-reports" *ngIf="showQualityChecklistReportSection">
+    <div class="dashboard-operations-reports-header">
+      <h2 class="dashboard-section-title mb-0">Quality Checklist Reports</h2>
+    </div>
+
+    <div *ngIf="qualityChecklistReportsLoading" class="dashboard-operations-loading text-center py-4 text-muted">
+      <i class="fa fa-spinner fa-spin me-2" aria-hidden="true"></i>Loading quality checklist report…
+    </div>
+
+    <div class="row g-3" *ngIf="!qualityChecklistReportsLoading && qualityReport">
+      <div class="col-12">
+        <div class="dashboard-card card dashboard-report-card">
+          <div class="card-header dashboard-report-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div>
+              <h3 class="dashboard-report-title mb-0">{{ qualityReport.title }}</h3>
+              <p class="dashboard-report-subtitle mb-0">{{ qualityReport.subtitle }}</p>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span class="dashboard-report-meta">{{ qualityReport.period }}</span>
+              <button type="button" class="btn btn-dashboard-clear" (click)="navigateToQualityInspection()">View quality checklist</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="row g-3 mb-3">
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ qualityReport.summary.totalAcceptedQty }}</span>
+                  <span class="dashboard-report-stat-label">Accepted</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ qualityReport.summary.totalRejectedQty }}</span>
+                  <span class="dashboard-report-stat-label">Rejected</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ qualityReport.summary.totalQuarantineQty }}</span>
+                  <span class="dashboard-report-stat-label">Quarantine</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ qualityReport.summary.totalQty }}</span>
+                  <span class="dashboard-report-stat-label">Total qty</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ qualityReport.summary.productCount }}</span>
+                  <span class="dashboard-report-stat-label">Products</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ qualityReport.summary.passCount }}</span>
+                  <span class="dashboard-report-stat-label">Check point pass</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4 col-xl-2">
+                <div class="dashboard-report-stat">
+                  <span class="dashboard-report-stat-value">{{ qualityReport.summary.failCount }}</span>
+                  <span class="dashboard-report-stat-label">Check point fail</span>
+                </div>
+              </div>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="dashboard-chart-wrap dashboard-chart-report" *ngIf="hasQualityDispositionChartData">
+                  <highcharts-chart [Highcharts]="qualityDispositionCharts" [callbackFunction]="qualityDispositionChartCallback"
+                    [options]="qualityDispositionChartsData"></highcharts-chart>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="dashboard-chart-wrap dashboard-chart-report" *ngIf="hasQualityCheckPointChartData">
+                  <highcharts-chart [Highcharts]="qualityCheckPointCharts" [callbackFunction]="qualityCheckPointChartCallback"
+                    [options]="qualityCheckPointChartsData"></highcharts-chart>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="!qualityChecklistReportsLoading && !qualityReport"
+      class="dashboard-operations-empty text-center py-4 text-muted small">
+      <p class="mb-0">No quality checklist data available.</p>
+    </div>
+  </div>
+
+  <!-- Loading overlay -->
+  <div class="dashboard-loading-overlay" *ngIf="dashboardLoading" aria-live="polite" role="status">
+    <div class="dashboard-loading-content">
+      <i class="fa fa-spinner fa-spin fa-2x mb-2" aria-hidden="true"></i>
+      <span>{{ 'AM_DASHBOARD.AD-119' | translate }}</span>
+    </div>
+  </div>
+
+  <!-- KPI widgets -->
+  <div class="dashboard-widgets" *ngIf="showAdminModuleSection && filterArray && filterArray.length > 0">
+    <div class="row g-3">
+      <ng-container *ngFor="let filter of filterArray; trackBy: trackFilter">
+        <div *ngIf="filter.show" class="col-xl-3 col-md-6 col-6 dashboard-summary-col">
+          <div class="dashboard-widget card">
+            <div class="card-body dashboard-widget-body">
+              <div class="dashboard-widget-icon">
+                <app-svg-templates [type]="filter.icon" aria-hidden="true"></app-svg-templates>
+              </div>
+              <div class="dashboard-widget-content">
+                <p class="dashboard-widget-label">{{ filter?.label }}</p>
+                <h2 class="dashboard-widget-value" *ngIf="filter.name === 'ASSET_VALUE'; else dataF">{{ filter?.value | inrFormat }}</h2>
+                <ng-template #dataF>
+                  <h2 class="dashboard-widget-value">{{ filter?.value }}</h2>
+                </ng-template>
+                <h6 class="dashboard-widget-footer" [attr.title]="filter.footer || null">{{ filter.footer || ' ' }}</h6>
+              </div>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+    </div>
+    <!-- Empty state when all widgets are hidden -->
+    <div class="dashboard-widgets-empty text-center py-4 text-muted small" *ngIf="(filterArray || []).length > 0 && !hasVisibleWidget">
+      <p class="mb-0">{{ 'AM_DASHBOARD.AD-120' | translate }}</p>
+    </div>
+  </div>
+
+  <!-- Module list reports (Bidder, Auction, Cases, etc.) -->
+  <div class="dashboard-module-reports" *ngIf="enabledListModuleKeys.length > 0">
+    <div class="row g-3">
+      <div class="col-12" *ngFor="let moduleKey of enabledListModuleKeys; trackBy: trackModuleReportKey">
+        <ng-container *ngIf="getModuleReport(moduleKey) as report">
+          <div class="dashboard-card card dashboard-report-card">
+            <div class="card-header dashboard-report-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div>
+                <h3 class="dashboard-report-title mb-0">{{ report.title }}</h3>
+                <p class="dashboard-report-subtitle mb-0">{{ report.subtitle }}</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div *ngIf="report.loading" class="text-center py-4 text-muted small">
+                <i class="fa fa-spinner fa-spin me-2" aria-hidden="true"></i>Loading…
+              </div>
+              <ng-container *ngIf="!report.loading && report.loaded">
+                <div class="row g-3 mb-3" *ngIf="report.summary.length">
+                  <div class="col-6 col-md-4 col-xl-2" *ngFor="let stat of report.summary">
+                    <div class="dashboard-report-stat">
+                      <span class="dashboard-report-stat-value">{{ stat.value }}</span>
+                      <span class="dashboard-report-stat-label">{{ stat.label }}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="dashboard-report-table-wrap" *ngIf="report.rows.length">
+                  <h4 class="dashboard-report-table-title">Recent records ({{ report.rows.length }})</h4>
+                  <div class="table-responsive">
+                    <table class="table table-sm dashboard-report-table mb-0">
+                      <caption class="visually-hidden">{{ report.title }} list</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col" *ngFor="let col of report.columns">{{ col.label }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let row of report.rows">
+                          <td *ngFor="let col of report.columns">{{ displayModuleReportCell(row, col.key) }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="dashboard-operations-empty text-center py-4 text-muted small" *ngIf="!report.rows.length">
+                  <p class="mb-0">No records available.</p>
+                </div>
+              </ng-container>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts row 1: Asset summary by state -->
+  <div class="dashboard-charts" *ngIf="showAssetChartsSection">
+    <h2 class="dashboard-section-title">{{ 'AM_DASHBOARD.AD-123' | translate }}</h2>
+    <div class="row g-3">
+      <div class="col-xl-8 col-12">
+        <div class="dashboard-card card">
+          <div class="card-body">
+            <div class="dashboard-chart-wrap dashboard-chart-fixed" *ngIf="hasAssetStateChartData">
+              <highcharts-chart [Highcharts]="assetStateMonthCharts" [callbackFunction]="assetStateCallback"
+                [options]="assetStateMonthChartsData" [update]="true"></highcharts-chart>
+            </div>
+            <div class="dashboard-chart-empty text-center py-5 text-muted small" *ngIf="dashboardDataLoaded && !hasAssetStateChartData">
+              <p class="mb-0">{{ 'AM_DASHBOARD.AD-122' | translate }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-xl-4 col-12">
+        <div class="dashboard-card card">
+          <div class="card-body">
+            <div class="dashboard-table-wrap">
+              <table class="table table-sm dashboard-table" *ngIf="assetType?.length && hasAssetTypeTableData">
+                <caption class="visually-hidden">Asset type summary</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Asset Type</th>
+                    <th scope="col" class="text-end">Sum</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let asset of assetType">
+                    <td>{{ asset }}</td>
+                    <td class="text-end">{{ getAssetValue(asset) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="dashboard-table-empty text-center py-4 text-muted small" *ngIf="dashboardDataLoaded && (!assetType?.length || !hasAssetTypeTableData)">
+                <p class="mb-0">{{ 'AM_DASHBOARD.AD-121' | translate }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts row 2 -->
+  <div class="dashboard-charts" *ngIf="showAdminModuleSection">
+    <h2 class="dashboard-section-title">{{ 'AM_DASHBOARD.AD-124' | translate }}</h2>
+    <div class="row g-3">
+      <div class="col-xl-4 col-12">
+        <div class="dashboard-card card">
+          <div class="card-body">
+            <div class="dashboard-chart-wrap dashboard-chart-fixed" *ngIf="hasVendorChartData">
+              <highcharts-chart [Highcharts]="vendorPieCharts" [callbackFunction]="vendorCallback"
+                [options]="vendorPieChartsData"></highcharts-chart>
+            </div>
+            <div class="dashboard-chart-empty text-center py-5 text-muted small" *ngIf="dashboardDataLoaded && !hasVendorChartData">
+              <p class="mb-0">{{ 'AM_DASHBOARD.AD-122' | translate }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-xl-4 col-12">
+        <div class="dashboard-card card">
+          <div class="card-body">
+            <div class="dashboard-chart-wrap dashboard-chart-fixed" *ngIf="hasDepartmentChartData">
+              <highcharts-chart [Highcharts]="departmentSemiCharts" [callbackFunction]="departmentCallback"
+                [options]="departmentSemiChartsData"></highcharts-chart>
+            </div>
+            <div class="dashboard-chart-empty text-center py-5 text-muted small" *ngIf="dashboardDataLoaded && !hasDepartmentChartData">
+              <p class="mb-0">{{ 'AM_DASHBOARD.AD-122' | translate }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-xl-4 col-12">
+        <div class="dashboard-card card">
+          <div class="card-body">
+            <div class="dashboard-chart-wrap dashboard-chart-fixed" *ngIf="hasManufacturerChartData">
+              <highcharts-chart [Highcharts]="manufacturerPieCharts" [callbackFunction]="manufacturerCallback"
+                [options]="manufacturerPieChartsData"></highcharts-chart>
+            </div>
+            <div class="dashboard-chart-empty text-center py-5 text-muted small" *ngIf="dashboardDataLoaded && !hasManufacturerChartData">
+              <p class="mb-0">{{ 'AM_DASHBOARD.AD-122' | translate }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts row 3: Contract / insurance (widget-selected) -->
+  <div class="dashboard-charts" *ngIf="showContractInsuranceChartsSection">
+    <h2 class="dashboard-section-title">{{ contractInsuranceSectionTitle }}</h2>
+    <div class="dashboard-compliance-charts-row g-3">
+      <div class="dashboard-compliance-chart-col" *ngIf="showContractChartCard">
+        <div class="dashboard-card card dashboard-compliance-chart-card h-100">
+          <div class="card-body">
+            <div class="dashboard-chart-wrap dashboard-chart-compliance-pie" *ngIf="hasContractChartData">
+              <highcharts-chart [Highcharts]="contractStatusCharts" [callbackFunction]="contractChartCallback"
+                [options]="contractStatusChartsData" [update]="true"></highcharts-chart>
+            </div>
+            <div class="dashboard-chart-empty text-center py-4 text-muted small" *ngIf="widgetChartsLoaded && !hasContractChartData">
+              <p class="mb-0">{{ 'AM_DASHBOARD.AD-122' | translate }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="dashboard-compliance-chart-col" *ngIf="showInsuranceChartCard">
+        <div class="dashboard-card card dashboard-compliance-chart-card h-100">
+          <div class="card-body">
+            <div class="dashboard-chart-wrap dashboard-chart-compliance-pie" *ngIf="hasInsuranceChartData">
+              <highcharts-chart [Highcharts]="insuranceStatusCharts" [callbackFunction]="insuranceChartCallback"
+                [options]="insuranceStatusChartsData" [update]="true"></highcharts-chart>
+            </div>
+            <div class="dashboard-chart-empty text-center py-4 text-muted small" *ngIf="widgetChartsLoaded && !hasInsuranceChartData">
+              <p class="mb-0">{{ 'AM_DASHBOARD.AD-122' | translate }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Asset by type -->
+  <div class="dashboard-charts" *ngIf="showAssetTypeChartCard">
+    <h2 class="dashboard-section-title">Asset by type</h2>
+    <div class="dashboard-compliance-charts-row g-3">
+      <div class="dashboard-compliance-chart-col">
+        <div class="dashboard-card card dashboard-compliance-chart-card h-100">
+          <div class="card-body">
+            <div class="dashboard-chart-wrap dashboard-chart-compliance-pie" *ngIf="hasAssetTypeChartData">
+              <highcharts-chart [Highcharts]="assetTypeCharts" [callbackFunction]="assetTypeChartCallback"
+                [options]="assetTypeChartsData" [update]="true"></highcharts-chart>
+            </div>
+            <div class="dashboard-chart-empty text-center py-4 text-muted small" *ngIf="widgetChartsLoaded && !hasAssetTypeChartData">
+              <p class="mb-0">{{ 'AM_DASHBOARD.AD-122' | translate }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts row 4: Depreciation, site-wise, location-wise -->
+  <div class="dashboard-charts" *ngIf="showAssetChartsSection">
+    <h2 class="dashboard-section-title">{{ 'AM_DASHBOARD.AD-150' | translate }}</h2>
+    <div class="row g-3">
+      <div class="col-xl-4 col-12">
+        <div class="dashboard-card card">
+          <div class="card-body">
+            <div class="dashboard-chart-wrap dashboard-chart-compliance-pie" *ngIf="hasDepreciationChartData">
+              <highcharts-chart [Highcharts]="depreciationBreakdownCharts" [callbackFunction]="depreciationChartCallback"
+                [options]="depreciationBreakdownChartsData" [update]="true"></highcharts-chart>
+            </div>
+            <div class="dashboard-chart-empty text-center py-5 text-muted small" *ngIf="widgetChartsLoaded && !hasDepreciationChartData">
+              <p class="mb-0">{{ 'AM_DASHBOARD.AD-122' | translate }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-xl-4 col-12">
+        <div class="dashboard-card card">
+          <div class="card-body">
+            <div class="dashboard-chart-wrap dashboard-chart-fixed" *ngIf="hasSiteWiseChartData">
+              <highcharts-chart [Highcharts]="siteWiseCharts" [callbackFunction]="siteWiseChartCallback"
+                [options]="siteWiseChartsData"></highcharts-chart>
+            </div>
+            <div class="dashboard-chart-empty text-center py-5 text-muted small" *ngIf="widgetChartsLoaded && !hasSiteWiseChartData">
+              <p class="mb-0">{{ 'AM_DASHBOARD.AD-122' | translate }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-xl-4 col-12">
+        <div class="dashboard-card card">
+          <div class="card-body">
+            <div class="dashboard-chart-wrap dashboard-chart-fixed" *ngIf="hasLocationWiseChartData">
+              <highcharts-chart [Highcharts]="locationWiseCharts" [callbackFunction]="locationWiseChartCallback"
+                [options]="locationWiseChartsData"></highcharts-chart>
+            </div>
+            <div class="dashboard-chart-empty text-center py-5 text-muted small" *ngIf="widgetChartsLoaded && !hasLocationWiseChartData">
+              <p class="mb-0">{{ 'AM_DASHBOARD.AD-122' | translate }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

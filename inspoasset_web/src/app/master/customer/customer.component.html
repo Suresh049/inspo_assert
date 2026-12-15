@@ -1,0 +1,359 @@
+<section class="customer-page">
+
+  <!-- ── Header ────────────────────────────────────────────────── -->
+  <header class="customer-header">
+    <div class="customer-header-inner">
+      <div class="customer-title-wrap">
+        <h1 class="customer-title">Customer</h1>
+        <p class="customer-description mb-0">Manage customer records</p>
+      </div>
+
+      <!-- Header stats: centered, clickable filters like complaint page -->
+      <div class="customer-header-stats">
+        <div
+          class="customer-header-stat"
+          (click)="onStatusCardClick('')"
+          [class.is-active]="statusFilter === ''"
+          title="Show all customers">
+          <div class="customer-header-stat-icon"><i class="fa fa-list"></i></div>
+          <div class="customer-header-stat-content">
+            <span class="customer-header-stat-value">{{ count?.activeCount ?? 0 }}</span>
+            <span class="customer-header-stat-label">Total</span>
+          </div>
+        </div>
+        <!-- <div
+          class="customer-header-stat"
+          (click)="onStatusCardClick('ACTIVE')"
+          [class.is-active]="statusFilter === 'ACTIVE'"
+          title="Filter by active">
+          <div class="customer-header-stat-icon customer-header-stat-icon-active">
+            <i class="fa fa-check-circle"></i>
+          </div>
+          <div class="customer-header-stat-content">
+            <span class="customer-header-stat-value">{{ count?.activeCount ?? 0 }}</span>
+            <span class="customer-header-stat-label">Active</span>
+          </div>
+        </div> -->
+        <!-- <div
+          class="customer-header-stat"
+          (click)="onStatusCardClick('INACTIVE')"
+          [class.is-active]="statusFilter === 'INACTIVE'"
+          title="Filter by inactive">
+          <div class="customer-header-stat-icon customer-header-stat-icon-inactive">
+            <i class="fa fa-pause-circle"></i>
+          </div>
+          <div class="customer-header-stat-content">
+            <span class="customer-header-stat-value">{{ count?.inactiveCount ?? 0 }}</span>
+            <span class="customer-header-stat-label">Inactive</span>
+          </div>
+        </div> -->
+        <!-- <div
+          class="customer-header-stat"
+          (click)="onStatusCardClick('BLOCKED')"
+          [class.is-active]="statusFilter === 'BLOCKED'"
+          title="Filter by blocked">
+          <div class="customer-header-stat-icon customer-header-stat-icon-blocked">
+            <i class="fa fa-ban"></i>
+          </div>
+          <div class="customer-header-stat-content">
+            <span class="customer-header-stat-value">{{ count?.blockedCount ?? 0 }}</span>
+            <span class="customer-header-stat-label">Blocked</span>
+          </div>
+        </div> -->
+      </div>
+
+      <div class="customer-header-actions">
+        <div ngbDropdown class="customer-menu">
+          <button type="button" class="btn btn-customer-outline btn-customer-icon"
+            ngbDropdownToggle aria-label="More options">
+            <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+          </button>
+          <div ngbDropdownMenu class="dropdown-menu-end">
+            <button ngbDropdownItem type="button" (click)="exportCustomers()">
+              <i class="fa fa-file-excel-o me-2" aria-hidden="true"></i> Export
+            </button>
+            <div class="dropdown-divider" role="separator"></div>
+            <button ngbDropdownItem type="button" (click)="refreshPage()">
+              <i class="fa fa-refresh me-2" aria-hidden="true"></i> Refresh
+            </button>
+          </div>
+        </div>
+
+         <button type="button" class="btn btn-customer-add" (click)="callSapApi()">
+          <i class="fa fa-plus me-1"></i> Sync Customer
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Filter Bar ─────────────────────────────────────────────── -->
+  <div class="card mb-3 customer-filter-card">
+    <div class="card-body">
+      <div class="customer-filter-grid">
+
+        <!-- Search -->
+        <div class="customer-filter-group customer-filter-search">
+          <label class="customer-filter-label">Search</label>
+          <div class="input-group">
+            <span class="input-group-text customer-filter-icon">
+              <i class="fa fa-search"></i>
+            </span>
+            <input
+              type="search"
+              class="form-control customer-filter-input"
+              placeholder="Code,Name..."
+              [(ngModel)]="searchText"
+              name="searchText"
+              (input)="onSearch()" />
+          </div>
+        </div>
+
+        <!-- Date From -->
+        <!-- <div class="customer-filter-group">
+          <label class="customer-filter-label" for="filter-from">From</label>
+          <input id="filter-from" type="date" class="form-control customer-filter-input"
+            [(ngModel)]="startDate" name="startDate" (change)="onDateOrStatusChange()" />
+        </div> -->
+
+        <!-- Date To -->
+        <!-- <div class="customer-filter-group">
+          <label class="customer-filter-label" for="filter-to">To</label>
+          <input id="filter-to" type="date" class="form-control customer-filter-input"
+            [(ngModel)]="endDate" name="endDate" [min]="startDate" (change)="onDateOrStatusChange()" />
+        </div> -->
+
+        <!-- Status -->
+        <!-- <div class="customer-filter-group">
+          <label class="customer-filter-label" for="filter-status">Status</label>
+          <select id="filter-status" class="form-select customer-filter-input"
+            [(ngModel)]="statusFilter" name="statusFilter" (change)="onDateOrStatusChange()">
+            <option value="">All statuses</option>
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+            <option value="BLOCKED">Blocked</option>
+          </select>
+        </div> -->
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Table ──────────────────────────────────────────────────── -->
+  <div class="customer-card card">
+    <div class="card-body p-0">
+      <div class="customer-table-wrap">
+        <table class="table customer-table table-hover mb-0">
+          <caption class="d-none">List of customers</caption>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Code</th>
+              <th scope="col">Name</th>
+              <!-- <th scope="col">Phone</th>
+              <th scope="col">City</th>
+              <th scope="col">Country</th>
+              <th scope="col">Status</th>
+              <th scope="col">Created</th> -->
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngIf="customers && customers.length > 0; else noCustomers">
+              <tr *ngFor="let item of customers">
+                <td class="customer-id-cell">{{ item.id ??  '—' }}</td>
+                <td class="customer-name-cell">{{ item.cardCode }}</td>
+                <td>{{ item.cardName }}</td>
+                <!-- <td>{{ item.phone || '—' }}</td>
+                <td>{{ item.city || '—' }}</td>
+                <td>{{ item.country || '—' }}</td>
+                <td>
+                  <span class="customer-badge" [ngClass]="statusBadgeClass(item.status)">
+                    {{ item.status }}
+                  </span>
+                </td> -->
+                <!-- <td>{{ (item.createdAt ?? item.createdOn) | date:'dd MMM yyyy' }}</td> -->
+              </tr>
+            </ng-container>
+            <ng-template #noCustomers>
+              <tr>
+                <td colspan="8" class="text-center py-5 text-muted">No customers found.</td>
+              </tr>
+            </ng-template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Pagination ─────────────────────────────────────────────── -->
+  <div class="card-footer d-flex justify-content-between align-items-center"
+    *ngIf="totalItems > pageSize">
+    <span>{{ paginationRangeText }}</span>
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="btn btn-sm btn-outline-secondary"
+        [disabled]="currentPage <= 1" (click)="changePage(currentPage - 1)">Previous</button>
+      <span>{{ currentPage }} / {{ totalPages }}</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary"
+        [disabled]="currentPage >= totalPages" (click)="changePage(currentPage + 1)">Next</button>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!-- Modal: Add / Edit Customer                                     -->
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!-- <div id="customerModal" class="modal customer-modal fade hide" tabindex="-1" role="dialog"
+  aria-labelledby="customer-modal-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+    <div class="modal-content customer-modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title" id="customer-modal-title">
+          {{ editMode ? 'Edit Customer' : 'New Customer' }}
+        </h5>
+        <button type="button" class="btn-close" aria-label="Close" (click)="closeModal()"></button>
+      </div>
+
+      <form class="modal-body" [formGroup]="customerForm" (ngSubmit)="saveForm()" novalidate>
+        <div class="row g-3">
+
+          <div class="col-12 col-md-6">
+            <label for="c-firstName" class="form-label small fw-500">
+              First Name <span class="text-danger" aria-hidden="true">*</span>
+            </label>
+            <input id="c-firstName" type="text" class="form-control customer-list-input"
+              formControlName="firstName" placeholder="John"
+              [class.is-invalid]="formValidAndTouched('firstName')" />
+            <div *ngIf="getFieldError('firstName', 'First Name')" class="text-danger fs-12 mt-1">
+              {{ getFieldError('firstName', 'First Name') }}
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label for="c-lastName" class="form-label small fw-500">
+              Last Name <span class="text-danger" aria-hidden="true">*</span>
+            </label>
+            <input id="c-lastName" type="text" class="form-control customer-list-input"
+              formControlName="lastName" placeholder="Doe"
+              [class.is-invalid]="formValidAndTouched('lastName')" />
+            <div *ngIf="getFieldError('lastName', 'Last Name')" class="text-danger fs-12 mt-1">
+              {{ getFieldError('lastName', 'Last Name') }}
+            </div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="c-email" class="form-label small fw-500">
+              Email <span class="text-danger" aria-hidden="true">*</span>
+            </label>
+            <input id="c-email" type="email" class="form-control customer-list-input"
+              formControlName="email" placeholder="john@example.com"
+              [class.is-invalid]="formValidAndTouched('email')" />
+            <div *ngIf="getFieldError('email', 'Email')" class="text-danger fs-12 mt-1">
+              {{ getFieldError('email', 'Email') }}
+            </div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="c-phone" class="form-label small fw-500">Phone</label>
+            <input id="c-phone" type="tel" class="form-control customer-list-input"
+              formControlName="phone" placeholder="+919876543210"
+              [class.is-invalid]="formValidAndTouched('phone')" />
+            <div *ngIf="getFieldError('phone', 'Phone')" class="text-danger fs-12 mt-1">
+              {{ getFieldError('phone', 'Phone') }}
+            </div>
+          </div>
+
+          <div class="col-12">
+            <label for="c-address" class="form-label small fw-500">Address</label>
+            <input id="c-address" type="text" class="form-control customer-list-input"
+              formControlName="address" placeholder="Street address"
+              [class.is-invalid]="formValidAndTouched('address')" />
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label for="c-city" class="form-label small fw-500">City</label>
+            <input id="c-city" type="text" class="form-control customer-list-input"
+              formControlName="city" placeholder="Chennai" />
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label for="c-state" class="form-label small fw-500">State</label>
+            <input id="c-state" type="text" class="form-control customer-list-input"
+              formControlName="state" placeholder="Tamil Nadu" />
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label for="c-pin" class="form-label small fw-500">PIN Code</label>
+            <input id="c-pin" type="text" class="form-control customer-list-input"
+              formControlName="pinCode" placeholder="600001" maxlength="6"
+              [class.is-invalid]="formValidAndTouched('pinCode')" />
+            <div *ngIf="getFieldError('pinCode', 'PIN Code')" class="text-danger fs-12 mt-1">
+              {{ getFieldError('pinCode', 'PIN Code') }}
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label for="c-country" class="form-label small fw-500">Country</label>
+            <input id="c-country" type="text" class="form-control customer-list-input"
+              formControlName="country" placeholder="India" />
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label for="c-status" class="form-label small fw-500">
+              Status <span class="text-danger" aria-hidden="true">*</span>
+            </label>
+            <select id="c-status" class="form-select customer-list-input"
+              formControlName="status"
+              [class.is-invalid]="formValidAndTouched('status')">
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+              <option value="BLOCKED">Blocked</option>
+            </select>
+            <div *ngIf="getFieldError('status', 'Status')" class="text-danger fs-12 mt-1">
+              {{ getFieldError('status', 'Status') }}
+            </div>
+          </div>
+
+        </div>
+      </form>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-customer-reset" (click)="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-customer-primary" (click)="saveForm()">
+          {{ editMode ? 'Update' : 'Submit' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div> -->
+
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!-- Delete Confirmation Modal                                      -->
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!-- <ng-template #deleteModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title" id="modal-basic-title">Delete Customer</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">
+      Are you sure you want to delete
+      <strong>{{ rowToDelete?.firstName }} {{ rowToDelete?.lastName }}</strong>?
+    </p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm"
+      (click)="deleteRow()" [disabled]="deleting">
+      <span *ngIf="deleting"><i class="fa fa-spinner fa-spin me-1"></i></span>
+      Delete
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+      Cancel
+    </button>
+  </div>
+</ng-template> -->
+
+<notifier-container></notifier-container>

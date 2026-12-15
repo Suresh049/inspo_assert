@@ -1,0 +1,44 @@
+<div class="container h-p100">
+    <div class="row align-items-center justify-content-md-center h-p100">
+
+        <div class="col-12">
+            <div class="row justify-content-center g-0">
+                <div class="col-lg-5 col-md-5 col-12">
+                    <div class="bg-white rounded10 shadow-lg">
+                        <div class="content-top-agile p-20 pb-0">
+                            <img src="assets/images/company_logo.svg" style="height: 75px;" alt="Asatrax">
+
+                        </div>
+                        <div class="p-40 pt-30 pb-30">
+                            <form class="digit-group" data-group-name="digits">
+                                <div class="NotifyImg">
+                                    <img src="../../../assets/images/time-expiry.svg" alt="">
+
+                                </div>
+
+                                <div class="p-2 text-center">
+                                    <h3 class="pb-10">{{'MAIL.M-100'|translate}}</h3>
+                                    <h6 class="pb-10" *ngIf="response != '2222' && response != '3333'">Look like the verification link has expired, we can send the link again.</h6>
+                                    <h6 class="pb-10" *ngIf="response == '2222' || response != '3333'">You have already created your password successfully.</h6>
+
+                                    <h6 class="pb-10" *ngIf="response != '2222' || response == '3333'">Your password reset link expired after 24 hours from when its triggered. Kindly resend the verification link by using forgot password.</h6>
+
+                                    <div class="btn-forget">
+                                        <div class="login" *ngIf="response == '2222' || response == '3333'">
+                                            <a [routerLink]="['/en/login']"><button type="button" class="btn btn-sm btn-primary">Back to Login</button></a>
+                                        </div>
+                                        <div class="forgot" *ngIf="response != '2222' || response == '3333'">
+                                            <a [routerLink]="['/en/forgot-password']"><button type="button" class="btn btn-sm btn-default">Forgot Password?</button></a>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<notifier-container></notifier-container>

@@ -1,0 +1,53 @@
+<app-curdlayout [masterScreen]="masterScreen" [rowData]="rowData" [form]="assetStateForm" [new]="new.bind(this)" [save]="save.bind(this)"
+    [view]="view.bind(this)" [query]="queryHandler" [delete]="delete.bind(this)" [update]="update.bind(this)" [setData]="setData.bind(this)" [uploadFile]="uploadFile.bind(this)" [useDropdownActions]="useDropdownActions" [showBackToCategory]="true"
+    [serverSide]="true"
+  [totalItems]="totalRecords"
+  (pageChanged)="onPageChange($event)"
+  (searchChanged)="onSearch($event)">
+    <div *ngIf="isViewMode() && viewRow" class="asset-state-view">
+        <div class="row mb-2">
+            <div class="col-sm-4 text-muted">Asset State ID</div>
+            <div class="col-sm-8">{{ viewRow.assetStateId || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-sm-4 text-muted">Asset State</div>
+            <div class="col-sm-8">{{ viewRow.assetState || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-sm-4 text-muted">Description</div>
+            <div class="col-sm-8 view-description-value">{{ viewRow.assetStateDescription || '—' }}</div>
+        </div>
+    </div>
+
+    <form *ngIf="!isViewMode()" name="assetStateForm" class="form-validation" [formGroup]="assetStateForm">
+
+        <div class="col-sm-12">
+            <div class="form-group">
+                <div class="d-flex justify-content-between align-items-center">
+                    <label for="assetState" class="mb-0">{{'CMO.C-148'|translate}} <span class="text-danger">*</span></label>
+                    <span class="text-muted fs-12">{{ (assetStateForm.get('assetState')?.value?.length ?? 0) }}/{{ assetStateMaxLength }}</span>
+                </div>
+                <input type="text" [attr.maxlength]="assetStateMaxLength" class="form-control" id="assetState"
+                    placeholder="{{'CLASSIFICATION.C-102'|translate}}" formControlName="assetState">
+                <div *ngIf="getError('assetState', 'Asset state')" class="text-danger fs-12">
+                    {{ getError('assetState', 'Asset state') }}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-12">
+            <div class="form-group">
+                <div class="d-flex justify-content-between align-items-center">
+                    <label for="assetStateDescription" class="mb-0">{{'Description'|translate}}</label>
+                    <span class="text-muted fs-12">{{ (assetStateForm.get('assetStateDescription')?.value?.length ?? 0) }}/{{ descriptionMaxLength }}</span>
+                </div>
+                <textarea [attr.maxlength]="descriptionMaxLength" rows="2" class="form-control description-textarea"
+                    id="assetStateDescription" formControlName="assetStateDescription"
+                    placeholder="{{'Description'|translate}}"></textarea>
+                <div *ngIf="getError('assetStateDescription', 'Description')" class="text-danger fs-12">
+                    {{ getError('assetStateDescription', 'Description') }}
+                </div>
+            </div>
+        </div>
+    </form>
+</app-curdlayout>

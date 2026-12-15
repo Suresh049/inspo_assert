@@ -1,0 +1,339 @@
+<section class="auction-detail-page" *ngIf="auctionData">
+  <header class="auction-detail-header">
+    <div class="auction-detail-header-inner">
+      <div class="auction-detail-title-wrap">
+        <h1 class="auction-detail-title">Auction details</h1>
+        <p class="auction-detail-description mb-0">{{ auctionData?.auctionNumber }} · {{ auctionData?.auctionName }}</p>
+      </div>
+      <div class="auction-detail-header-actions">
+        <button type="button" class="btn btn-auction-detail-add" (click)="openLotModal()" [disabled]="!canAddLot()"
+          [title]="canAddLot() ? 'Add lot' : 'Add lot is available only for scheduled or in-progress auctions'">
+          <i class="fa fa-plus"></i> Add lot
+        </button>
+        <button type="button" class="btn btn-auction-detail-complete" (click)="openCompleteAuctionModal(completeAuctionModal)"
+          *ngIf="auctionData.status !== 'COMPLETED'">
+          <i class="fa fa-check"></i> Complete auction
+        </button>
+        <button type="button" class="btn btn-auction-detail-back" (click)="goBack()"><i class="fa fa-arrow-left"></i> Back to list</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="auction-detail-card card">
+        <div class="card-header auction-detail-card-header">
+          <h2 class="auction-detail-card-title mb-0">Auction info</h2>
+        </div>
+        <div class="card-body">
+          <dl class="auction-detail-dl">
+            <div class="auction-detail-dl-row"><dt>Auction number</dt><dd>{{ auctionData?.auctionNumber || '—' }}</dd></div>
+            <div class="auction-detail-dl-row"><dt>Auction name</dt><dd>{{ auctionData?.auctionName || '—' }}</dd></div>
+            <div class="auction-detail-dl-row"><dt>Location</dt><dd>{{ auctionData?.location || '—' }}</dd></div>
+            <div class="auction-detail-dl-row"><dt>Status</dt><dd><span class="auction-detail-badge" [ngClass]="getAuctionStatusClass(auctionData?.status)">{{ auctionData?.status || '—' }}</span></dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="auction-detail-card card">
+        <div class="card-header auction-detail-card-header">
+          <h2 class="auction-detail-card-title mb-0">Schedule</h2>
+        </div>
+        <div class="card-body">
+          <dl class="auction-detail-dl">
+            <div class="auction-detail-dl-row"><dt>Scheduled date</dt><dd>{{ auctionData?.scheduledDate | dateFormat }}</dd></div>
+            <div class="auction-detail-dl-row"><dt>Start time</dt><dd>{{ auctionData?.startTime || '—' }}</dd></div>
+            <div class="auction-detail-dl-row"><dt>End time</dt><dd>{{ auctionData?.endTime || '—' }}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="auction-detail-card card">
+        <div class="card-header auction-detail-card-header">
+          <h2 class="auction-detail-card-title mb-0">Notes</h2>
+        </div>
+        <div class="card-body">
+          <dl class="auction-detail-dl">
+            <div class="auction-detail-dl-row"><dt>Notes</dt><dd>{{ auctionData?.notes || '—' }}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="auction-detail-card card mt-4">
+    <div class="card-header auction-detail-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <h2 class="auction-detail-card-title mb-0">Auction lots</h2>
+      <button type="button" class="btn btn-auction-detail-add" (click)="openLotModal()" [disabled]="!canAddLot()"
+        [title]="canAddLot() ? 'Add lot' : 'Add lot is available only for scheduled or in-progress auctions'">
+        + Add lot
+      </button>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table auction-detail-table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Lot number</th>
+              <th>Asset</th>
+              <th>Starting bid</th>
+              <th>Reserve price</th>
+              <th>Current bid</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let lot of lotsList">
+              <td>{{ lot.lotNumber }}</td>
+              <td>{{ getAssetName(lot.assetId) }}</td>
+              <td>{{ lot.startingBid ? (lot.startingBid | currency) : '—' }}</td>
+              <td>{{ lot.reservePrice ? (lot.reservePrice | currency) : '—' }}</td>
+              <td>{{ lot.currentBid ? (lot.currentBid | currency) : '—' }}</td>
+              <td><span class="auction-detail-badge" [ngClass]="getLotStatusClass(lot.status)">{{ lot.status }}</span></td>
+              <td class="text-end">
+                <div class="auction-detail-actions btn-group btn-group-sm">
+                  <button type="button" class="btn btn-auction-detail-bid" (click)="openBidModal(lot)" *ngIf="canPlaceBid(lot)" title="Place bid"><i class="fa fa-gavel"></i> Bid</button>
+                  <button type="button" class="btn btn-auction-detail-view" (click)="viewBids(lot)" title="View bids"><i class="fa fa-list"></i> Bids</button>
+                  <button type="button" class="btn btn-auction-detail-edit" (click)="editLot(lot)" *ngIf="auctionData.status !== 'COMPLETED'" title="Edit"><i class="fa fa-edit"></i></button>
+                  <button type="button" class="btn btn-auction-detail-delete" (click)="deleteLot(lot)" *ngIf="auctionData.status !== 'COMPLETED'" title="Delete"><i class="fa fa-trash"></i></button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="lotsList.length === 0"><td colspan="7" class="text-center auction-detail-empty">No lots added yet</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Lot Form Modal -->
+<ng-template #lotModal let-modal>
+  <div class="modal-header auction-detail-modal-header">
+    <h4 class="modal-title">{{ lotForm.value.lotId ? 'Edit lot' : 'Add lot' }}</h4>
+    <button type="button" class="btn auction-detail-modal-close" (click)="closeLotModal()" aria-label="Close">&times;</button>
+  </div>
+  <div class="modal-body">
+    <form [formGroup]="lotForm">
+      <div class="row">
+        <div class="col-sm-6">
+          <div class="form-group">
+            <label>Lot Number <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" formControlName="lotNumber" placeholder="Enter lot number">
+            <div *ngIf="lotForm.controls['lotNumber'].invalid && lotForm.controls['lotNumber'].touched"
+              class="text-danger fs-12">
+              Lot number is required
+            </div>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="form-group">
+            <label>Asset <span class="text-danger">*</span></label>
+            <ng-select formControlName="assetId" placeholder="Select Asset">
+              <ng-option *ngFor="let asset of availableAssets" [value]="asset.assetId">
+                {{asset.assetName}} ({{asset.assetId}})
+              </ng-option>
+            </ng-select>
+            <div *ngIf="lotForm.controls['assetId'].invalid && lotForm.controls['assetId'].touched"
+              class="text-danger fs-12">
+              Asset is required
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-sm-4">
+          <div class="form-group">
+            <label>Starting Bid <span class="text-danger">*</span></label>
+            <input type="number" class="form-control" formControlName="startingBid" placeholder="0.00" step="0.01">
+            <div *ngIf="getLotFieldError('startingBid', 'Starting bid')" class="text-danger fs-12">
+              {{ getLotFieldError('startingBid', 'Starting bid') }}
+            </div>
+          </div>
+        </div>
+        <div class="col-sm-4">
+          <div class="form-group">
+            <label>Reserve Price</label>
+            <input type="number" class="form-control" formControlName="reservePrice" placeholder="0.00" step="0.01">
+            <div *ngIf="getLotFieldError('reservePrice', 'Reserve price')" class="text-danger fs-12">
+              {{ getLotFieldError('reservePrice', 'Reserve price') }}
+            </div>
+          </div>
+        </div>
+        <div class="col-sm-4">
+          <div class="form-group">
+            <label>Status <span class="text-danger">*</span></label>
+            <select class="form-control" formControlName="status">
+              <option *ngFor="let status of lotStatuses" [value]="status.value">{{status.label}}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-sm-12">
+          <div class="form-group">
+            <label>Description</label>
+            <textarea class="form-control" formControlName="description" rows="3" placeholder="Enter description"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-sm-12">
+          <div class="form-group">
+            <label>Notes</label>
+            <textarea class="form-control" formControlName="notes" rows="2" placeholder="Enter notes"></textarea>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+  <div class="modal-footer auction-detail-modal-footer">
+    <button type="button" class="btn btn-auction-detail-cancel" (click)="closeLotModal()">Cancel</button>
+    <button type="button" class="btn btn-auction-detail-submit" (click)="submitLot()">
+      {{ lotForm.value.lotId ? 'Update' : 'Add' }} lot
+    </button>
+  </div>
+</ng-template>
+
+<!-- Bid Form Modal -->
+<ng-template #bidModal let-modal>
+  <div class="modal-header auction-detail-modal-header">
+    <h4 class="modal-title">Place bid – Lot {{ selectedLotForBid?.lotNumber }}</h4>
+    <button type="button" class="btn auction-detail-modal-close" (click)="closeBidModal()" aria-label="Close">&times;</button>
+  </div>
+  <div class="modal-body">
+    <div class="alert alert-info" *ngIf="selectedLotForBid">
+      <strong>Lot:</strong> {{getAssetName(selectedLotForBid?.assetId)}}<br>
+      <strong>Starting Bid:</strong> {{selectedLotForBid?.startingBid | currency}}<br>
+      <strong>Current Bid:</strong> {{selectedLotForBid?.currentBid | currency }}<br>
+      <strong>Reserve Price:</strong> {{selectedLotForBid?.reservePrice | currency }}
+    </div>
+    <form [formGroup]="bidForm">
+      <div class="row">
+        <div class="col-sm-12">
+          <div class="form-group">
+            <label>Bidder <span class="text-danger">*</span></label>
+            <ng-select formControlName="bidderId" placeholder="Select Bidder">
+              <ng-option *ngFor="let bidder of availableBidders" [value]="bidder.bidderId"
+                [disabled]="bidder.status !== 'ACTIVE' || bidder.complianceStatus !== 'COMPLIANT'">
+                {{bidder.firstName}} {{bidder.lastName}} ({{bidder.bidderNumber}})
+                <span *ngIf="bidder.status !== 'ACTIVE' || bidder.complianceStatus !== 'COMPLIANT'" class="text-danger">
+                  - Not Eligible
+                </span>
+              </ng-option>
+            </ng-select>
+            <div *ngIf="bidForm.controls['bidderId'].invalid && bidForm.controls['bidderId'].touched"
+              class="text-danger fs-12">
+              Bidder is required
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-sm-12">
+          <div class="form-group">
+            <label>Bid Amount <span class="text-danger">*</span></label>
+            <input type="number" class="form-control" formControlName="bidAmount" 
+              placeholder="0.00" step="0.01" [min]="minimumBidAmount ?? null">
+            <small class="form-text text-muted" *ngIf="minimumBidAmount != null">
+              Minimum bid: {{ minimumBidAmount | currency }}
+            </small>
+            <div *ngIf="getBidAmountError()" class="text-danger fs-12">
+              {{ getBidAmountError() }}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-sm-12">
+          <div class="form-group">
+            <label>Notes</label>
+            <textarea class="form-control" formControlName="notes" rows="2" placeholder="Enter notes "></textarea>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+  <div class="modal-footer auction-detail-modal-footer">
+    <button type="button" class="btn btn-auction-detail-cancel" (click)="closeBidModal()">Cancel</button>
+    <button type="button" class="btn btn-auction-detail-submit" (click)="submitBid()" [disabled]="bidForm.invalid">Place bid</button>
+  </div>
+</ng-template>
+
+<!-- View Bids Modal -->
+<ng-template #bidsModal let-modal>
+  <div class="modal-header auction-detail-modal-header">
+    <h4 class="modal-title">Bids for lot {{ selectedLotForBid?.lotNumber }}</h4>
+    <button type="button" class="btn auction-detail-modal-close" (click)="closeBidsModal()" aria-label="Close">&times;</button>
+  </div>
+  <div class="modal-body">
+    <div class="alert alert-info mb-3" *ngIf="selectedLotForBid">
+      <strong>Asset:</strong> {{getAssetName(selectedLotForBid?.assetId)}}<br>
+      <strong>Starting Bid:</strong> {{selectedLotForBid?.startingBid | currency}}<br>
+      <strong>Current Bid:</strong> {{selectedLotForBid?.currentBid | currency }}
+    </div>
+    <div class="table-responsive">
+      <table class="table table-striped table-bordered">
+        <thead>
+          <tr>
+            <th>Bidder</th>
+            <th>Bid Amount</th>
+            <th>Bid Time</th>
+            <th>Status</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let bid of bidsForLot">
+            <td>{{getBidderName(bid.bidderId)}}</td>
+            <td>{{bid.bidAmount | currency}}</td>
+            <td>{{bid.bidTime | dateFormat}}</td>
+            <td>
+              <span class="badge" [ngClass]="{
+                'badge-success': bid.status === 'WINNING',
+                'badge-primary': bid.status === 'ACTIVE',
+                'badge-secondary': bid.status === 'OUTBID',
+                'badge-warning': bid.status === 'WITHDRAWN'
+              }">
+                {{bid.status}}
+              </span>
+            </td>
+            <td>{{bid.notes || '-'}}</td>
+          </tr>
+          <tr *ngIf="bidsForLot.length === 0">
+            <td colspan="5" class="text-center">No bids placed yet</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="modal-footer auction-detail-modal-footer">
+    <button type="button" class="btn btn-auction-detail-cancel" (click)="closeBidsModal()">Close</button>
+  </div>
+</ng-template>
+
+<ng-template #completeAuctionModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title" id="auction-complete-modal-title">Auction</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">Are you sure you want to complete this auction?</p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="completeAuction()" [disabled]="completingAuction">
+      <span *ngIf="completingAuction"><i class="fa fa-spinner fa-spin me-1"></i></span>
+      {{ 'CTO.C-127' | translate }}
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()" [disabled]="completingAuction">
+      {{ 'CTO.C-126' | translate }}
+    </button>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>

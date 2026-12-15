@@ -1,0 +1,202 @@
+<app-curdlayout
+  [masterScreen]="masterScreen"
+  [rowData]="rowData"
+  [form]="userForm"
+  [new]="newHandler"
+  [save]="saveHandler"
+  [view]="viewHandler"
+  [query]="queryHandler"
+  [delete]="deleteHandler"
+  [update]="updateHandler"
+  [setData]="setDataHandler"
+  [uploadFile]="uploadFile"
+  [class]="this"
+  [useDropdownActions]="useDropdownActions"
+  [showBackToCategory]="true"
+  [serverSide]="true"
+  [totalItems]="totalRecords"
+  (pageChanged)="onPageChange($event)"
+  (searchChanged)="onSearch($event)">
+
+  <div *ngIf="isViewMode() && viewRow" class="user-view">
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">First Name</div>
+      <div class="col-sm-8">{{ viewRow.firstName || '—' }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Last Name</div>
+      <div class="col-sm-8">{{ viewRow.lastName || '—' }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Email</div>
+      <div class="col-sm-8">{{ viewRow.email || '—' }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Phone No</div>
+      <div class="col-sm-8">{{ viewRow.phoneNo || '—' }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Role</div>
+      <div class="col-sm-8">{{ viewRow.roleName || '—' }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Status</div>
+      <div class="col-sm-8">{{ viewRow.status || '—' }}</div>
+    </div>
+  </div>
+
+  <form *ngIf="!isViewMode()" name="userForm" class="form-validation user-form" [formGroup]="userForm">
+    <div class="row g-3">
+
+      <!-- First Name -->
+      <div class="col-12 col-md-6">
+        <div class="d-flex justify-content-between align-items-center">
+          <label for="firstName" class="form-label user-form-label mb-0">
+            {{ 'USER.U-100' | translate }} <span class="text-danger">*</span>
+          </label>
+          <span class="small text-muted">{{ getControlLength('firstName') }}/{{ firstNameMaxLength }}</span>
+        </div>
+        <div class="input-group user-input-group">
+          <span class="input-group-text user-input-addon">
+            <em class="fa fa-user-o" aria-hidden="true"></em>
+          </span>
+          <input
+            type="text"
+            class="form-control user-input"
+            id="firstName"
+            [placeholder]="'USER.U-100' | translate"
+            [attr.maxlength]="firstNameMaxLength"
+            formControlName="firstName"
+            required>
+        </div>
+        <div *ngIf="getError('firstName', 'First Name')" class="text-danger fs-12">
+          {{ getError('firstName', 'First Name') }}
+        </div>
+      </div>
+
+      <!-- Last Name -->
+      <div class="col-12 col-md-6">
+        <div class="d-flex justify-content-between align-items-center">
+          <label for="lastName" class="form-label user-form-label mb-0">
+            {{ 'USER.U-103' | translate }} <span class="text-danger">*</span>
+          </label>
+          <span class="small text-muted">{{ getControlLength('lastName') }}/{{ lastNameMaxLength }}</span>
+        </div>
+        <div class="input-group user-input-group">
+          <span class="input-group-text user-input-addon">
+            <em class="fa fa-user-o" aria-hidden="true"></em>
+          </span>
+          <input
+            type="text"
+            class="form-control user-input"
+            id="lastName"
+            [placeholder]="'USER.U-103' | translate"
+            formControlName="lastName"
+            [attr.maxlength]="lastNameMaxLength"
+            required>
+        </div>
+        <div *ngIf="getError('lastName', 'Last Name')" class="text-danger fs-12">
+          {{ getError('lastName', 'Last Name') }}
+        </div>
+      </div>
+
+      <!-- Email -->
+      <div class="col-12 col-md-6">
+        <div class="d-flex justify-content-between align-items-center">
+          <label for="email" class="form-label user-form-label mb-0">
+            {{ 'LOGIN.L-106' | translate }} <span class="text-danger">*</span>
+          </label>
+          <span class="small text-muted">{{ getControlLength('email') }}/{{ emailMaxLength }}</span>
+        </div>
+        <div class="input-group user-input-group">
+          <span class="input-group-text user-input-addon">
+            <em class="ti ti-email" aria-hidden="true"></em>
+          </span>
+          <input
+            type="email"
+            class="form-control user-input"
+            id="email"
+            [placeholder]="'HOME.H-126' | translate"
+            formControlName="email"
+            [attr.maxlength]="emailMaxLength"
+            required
+            (keypress)="onEmailKeypress($event)"
+            (input)="onEmailInput()">
+        </div>
+        <div *ngIf="getError('email', 'Email')" class="text-danger fs-12">
+          {{ getError('email', 'Email') }}
+        </div>
+      </div>
+
+      <!-- Phone -->
+      <div class="col-12 col-md-6">
+        <div class="d-flex justify-content-between align-items-center">
+          <label for="phoneNo" class="form-label user-form-label mb-0">
+            {{ 'USER.U-113' | translate }}
+          </label>
+          <span class="small text-muted">{{ getControlLength('phoneNo') }}/{{ phoneMaxLength }}</span>
+        </div>
+        <div class="input-group user-input-group">
+          <span class="input-group-text user-input-addon">
+            <em class="ti-mobile" aria-hidden="true"></em>
+          </span>
+          <input
+            type="text"
+            class="form-control user-input"
+            id="phoneNo"
+            [placeholder]="'USER.U-114' | translate"
+            formControlName="phoneNo"
+            [attr.maxlength]="phoneMaxLength"
+            (keypress)="onPhoneKeypress($event)"
+            (input)="onPhoneInput()">
+        </div>
+        <div *ngIf="getError('phoneNo', 'Phone No')" class="text-danger fs-12">
+          {{ getError('phoneNo', 'Phone No') }}
+        </div>
+      </div>
+
+      <!-- Role -->
+      <div class="col-12 col-md-6">
+        <label for="roleId" class="form-label user-form-label">
+          {{ 'USER.U-117' | translate }} <span class="text-danger">*</span>
+        </label>
+        <div class="input-group user-input-group flex-no-wrap">
+          <span class="input-group-text user-input-addon">
+            <em class="ti-settings" aria-hidden="true"></em>
+          </span>
+          <select
+            class="form-select user-input w-100"
+            id="roleId"
+            formControlName="roleId">
+            <option [value]="null" disabled>Select Role</option>
+            <option *ngFor="let role of roles" [value]="role.roleId">
+              {{ role.roleName }}
+            </option>
+          </select>
+        </div>
+        <div class="invalid-feedback d-block"
+          *ngIf="userForm.controls['roleId'].invalid &&
+                 (userForm.controls['roleId'].dirty || userForm.controls['roleId'].touched)">
+          <span *ngIf="userForm.controls['roleId'].errors?.['required']">
+            {{ 'CMO.C-104' | translate }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Status -->
+      <div class="col-12 col-md-6">
+        <label for="status" class="form-label user-form-label">
+          {{ 'USER.U-119' | translate }} <span class="text-danger">*</span>
+        </label>
+        <ng-select id="status" formControlName="status">
+          <ng-option value="Active">{{ 'USER.U-120' | translate }}</ng-option>
+          <ng-option value="Inactive">{{ 'USER.U-121' | translate }}</ng-option>
+        </ng-select>
+        <div class="invalid-feedback d-block" *ngIf="getError('status', 'Status')">
+          {{ getError('status', 'Status') }}
+        </div>
+      </div>
+
+    </div>
+  </form>
+</app-curdlayout>

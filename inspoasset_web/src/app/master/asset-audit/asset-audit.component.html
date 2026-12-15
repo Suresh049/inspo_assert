@@ -1,0 +1,411 @@
+<section class="asset-audit-page">
+  <header class="asset-audit-header">
+    <div class="asset-audit-header-inner">
+      <div class="asset-audit-title-wrap">
+        <h1 class="asset-audit-title">Asset Audit</h1>
+        <p class="asset-audit-description mb-0">
+          View and manage audit campaigns. Create new audits or edit existing ones.
+        </p>
+      </div>
+      <div class="asset-audit-header-actions">
+        <div ngbDropdown class="asset-audit-menu">
+          <button type="button" class="btn btn-asset-audit-outline btn-asset-audit-icon" ngbDropdownToggle aria-label="More options">
+            <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+          </button>
+          <div ngbDropdownMenu class="dropdown-menu-end">
+            <button ngbDropdownItem type="button" (click)="exportAssetAudits()">
+              <i class="fa fa-file-excel-o me-2" aria-hidden="true"></i> Export
+            </button>
+            <div class="dropdown-divider" role="separator"></div>
+            <button ngbDropdownItem type="button" (click)="onRefresh()">
+              <i class="fa fa-refresh me-2" aria-hidden="true"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <a [routerLink]="['/', langRoute, 'home', 'create-audit', 'add']" class="btn btn-asset-audit-primary">
+          <i class="fa fa-plus me-1" aria-hidden="true"></i> New audit
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <div class="asset-audit-card card">
+    <div class="asset-audit-card-header">
+      <h2 class="asset-audit-card-title">Audit campaigns</h2>
+      <!-- Search: fires onSearch() which debounces and calls the API -->
+      <input
+        type="search"
+        class="form-control"
+        placeholder="Search..."
+        [(ngModel)]="searchText"
+        name="searchText"
+        (input)="onSearch()"
+        (search)="onSearch()"
+        aria-label="Search audits" />
+    </div>
+
+    <div class="asset-audit-card-body">
+      <table class="table asset-audit-table">
+        <caption class="visually-hidden">{{ 'V_ONBOARD.v-325' | translate }}</caption>
+        <thead>
+          <tr>
+            <th>S.No</th>
+            <th>Audit Name</th>
+            <th>Audit By</th>
+            <th>Start Date</th>
+            <th>End Date</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Data rows: paginatedRows already contains only the current page from the server -->
+          <ng-container *ngIf="paginatedRows.length > 0; else noItems">
+            <tr *ngFor="let c of paginatedRows; let i = index" class="asset-audit-row">
+              <!-- Serial number accounts for current page offset -->
+              <td>{{ (currentPage - 1) * pageSize + i + 1 }}</td>
+              <td>{{ c.auditName }}</td>
+              <td>{{ c.auditByName }}</td>
+              <td>{{ c.startDate | dateFormat }}</td>
+              <td>{{ c.endDate | dateFormat }}</td>
+              <td>
+                <span
+                  class="asset-audit-status"
+                  [ngStyle]="{ background: getAuditStatusColor(c.auditStatus) }">
+                  {{ c.auditStatus }}
+                </span>
+              </td>
+              <td class="text-end asset-audit-actions-cell">
+                <div class="asset-audit-row-actions" role="group" aria-label="Row actions" (click)="$event.stopPropagation()">
+                  <a
+                    [routerLink]="['/', langRoute, 'home', 'audit-details', c.auditId]"
+                    class="btn asset-audit-btn-view"
+                    title="View">View</a>
+                  <a
+                    [routerLink]="['/', langRoute, 'home', 'create-audit', c.auditId]"
+                    class="btn asset-audit-btn-edit"
+                    title="Edit">Edit</a>
+                  <button
+                    type="button"
+                    class="btn asset-audit-btn-delete"
+                    title="Delete"
+                    [disabled]="isAuditCancelled(c)"
+                    (click)="openDelete(c, deleteModal)">Delete</button>
+                </div>
+              </td>
+            </tr>
+          </ng-container>
+
+          <ng-template #noItems>
+            <tr>
+              <td colspan="7" class="asset-audit-empty">No records to display.</td>
+            </tr>
+          </ng-template>
+        </tbody>
+      </table>
+
+      <!-- Pagination footer: shown only when there is more than one page -->
+      <div
+        class="asset-audit-pagination card-footer d-flex justify-content-between align-items-center"
+        *ngIf="totalItems > pageSize">
+        <span>{{ paginationRangeText }}</span>
+        <div class="d-flex align-items-center gap-2">
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary"
+            [disabled]="currentPage <= 1"
+            (click)="onPageChange(currentPage - 1)">
+            Previous
+          </button>
+          <span>{{ currentPage }} / {{ totalPages }}</span>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary"
+            [disabled]="currentPage >= totalPages"
+            (click)="onPageChange(currentPage + 1)">
+            Next
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Create modal ───────────────────────────────────────────────────────── -->
+<div id="appointmentModel" class="modal asset-audit-modal hide"
+  role="dialog" aria-labelledby="modal-create-title">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content asset-audit-modal-content">
+      <div class="asset-audit-modal-header">
+        <h4 class="asset-audit-modal-title" id="modal-create-title">Asset Audit</h4>
+        <button type="button" class="btn asset-audit-modal-close" aria-label="Close" (click)="closeModal()">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="asset-audit-modal-body">
+        <form [formGroup]="assetAuditForm" class="asset-audit-form">
+          <div class="row g-3">
+
+            <div class="col-12">
+              <label class="form-label">Audit Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control asset-audit-input"
+                placeholder="Enter audit name" formControlName="auditName" />
+              <div *ngIf="formValidAndTouched('auditName')" class="invalid-feedback d-block">
+                <span *ngIf="assetAuditForm.controls['auditName']?.errors?.['required']">
+                  {{ 'CMO.C-104' | translate }}
+                </span>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label for="auditBy" class="form-label">Audit By <span class="text-danger">*</span></label>
+              <input type="text" id="auditBy" class="form-control asset-audit-input"
+                placeholder="Enter audit by" formControlName="auditBy" />
+              <div *ngIf="formValidAndTouched('auditBy')" class="invalid-feedback d-block">
+                <span *ngIf="assetAuditForm.controls['auditBy']?.errors?.['required']">
+                  {{ 'CMO.C-104' | translate }}
+                </span>
+              </div>
+            </div>
+
+            <div class="col-sm-6">
+              <label for="startDate" class="form-label">Start Date <span class="text-danger">*</span></label>
+              <input class="form-control asset-audit-input" type="text" id="startDate"
+                placeholder="DD-MM-YYYY" formControlName="startDate"
+                bsDatepicker [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" />
+              <div *ngIf="formValidAndTouched('startDate')" class="invalid-feedback d-block">
+                <span *ngIf="assetAuditForm.controls['startDate']?.errors?.['required']">
+                  {{ 'CMO.C-104' | translate }}
+                </span>
+              </div>
+            </div>
+
+            <div class="col-sm-6">
+              <label for="endDate" class="form-label">End Date <span class="text-danger">*</span></label>
+              <input class="form-control asset-audit-input" type="text" id="endDate"
+                placeholder="DD-MM-YYYY" formControlName="endDate"
+                bsDatepicker
+                [minDate]="assetAuditForm.get('startDate')?.value"
+                [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" />
+              <div *ngIf="formValidAndTouched('endDate')" class="invalid-feedback d-block">
+                <span *ngIf="assetAuditForm.controls['endDate']?.errors?.['required']">
+                  {{ 'CMO.C-104' | translate }}
+                </span>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label for="site" class="form-label">Site <span class="text-danger">*</span></label>
+              <ng-select id="site" placeholder="Select Site"
+                formControlName="site" (change)="queryBuildingBySite()" class="asset-audit-input">
+                <ng-option [value]="null" [disabled]="true">Select</ng-option>
+                <ng-option *ngFor="let s of masterData?.site" [value]="s.siteId">
+                  {{ s.siteName }}
+                </ng-option>
+              </ng-select>
+              <div *ngIf="formValidAndTouched('site')" class="invalid-feedback d-block">
+                <span *ngIf="assetAuditForm.controls['site']?.errors?.['required']">
+                  {{ 'CMO.C-104' | translate }}
+                </span>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label for="building" class="form-label">Building <span class="text-danger">*</span></label>
+              <ng-select id="building" placeholder="Select Building"
+                formControlName="building" class="asset-audit-input">
+                <ng-option [value]="null" [disabled]="true">Select</ng-option>
+                <ng-option *ngFor="let b of masterData?.building" [value]="b.buildingId">
+                  {{ b.buildingName }}
+                </ng-option>
+              </ng-select>
+              <div *ngIf="formValidAndTouched('building')" class="invalid-feedback d-block">
+                <span *ngIf="assetAuditForm.controls['building']?.errors?.['required']">
+                  {{ 'CMO.C-104' | translate }}
+                </span>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label for="department" class="form-label">Department <span class="text-danger">*</span></label>
+              <ng-select id="department" placeholder="Select Department"
+                formControlName="department" class="asset-audit-input">
+                <ng-option [value]="null" [disabled]="true">Select</ng-option>
+                <ng-option *ngFor="let d of masterData?.department" [value]="d.departmentId">
+                  {{ d.departmentName }}
+                </ng-option>
+              </ng-select>
+              <div *ngIf="formValidAndTouched('department')" class="invalid-feedback d-block">
+                <span *ngIf="assetAuditForm.controls['department']?.errors?.['required']">
+                  {{ 'CMO.C-104' | translate }}
+                </span>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label for="category" class="form-label">Category <span class="text-danger">*</span></label>
+              <ng-select id="category" placeholder="Select Category"
+                formControlName="category" class="asset-audit-input">
+                <ng-option [value]="null" [disabled]="true">Select</ng-option>
+                <ng-option *ngFor="let cat of masterData?.category" [value]="cat.categoryId">
+                  {{ cat.description }}
+                </ng-option>
+              </ng-select>
+              <div *ngIf="formValidAndTouched('category')" class="invalid-feedback d-block">
+                <span *ngIf="assetAuditForm.controls['category']?.errors?.['required']">
+                  {{ 'CMO.C-104' | translate }}
+                </span>
+              </div>
+            </div>
+
+            <div class="col-12 asset-audit-form-actions">
+              <button type="button" class="btn btn-asset-audit-outline" (click)="cancel()">Cancel</button>
+              <button type="button" class="btn btn-asset-audit-primary" (click)="submitAssetAudit()">Save</button>
+            </div>
+
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Update modal ───────────────────────────────────────────────────────── -->
+<div id="updateForm" class="modal asset-audit-modal hide"
+  role="dialog" aria-labelledby="modal-update-title">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content asset-audit-modal-content">
+      <div class="asset-audit-modal-header">
+        <h4 class="asset-audit-modal-title" id="modal-update-title">Asset Audit</h4>
+        <button type="button" class="btn asset-audit-modal-close" aria-label="Close"
+          (click)="closeModalUpdateForm()">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="asset-audit-modal-body">
+        <form [formGroup]="assetAuditForm" class="asset-audit-form">
+          <div class="row g-3">
+
+            <div class="col-12">
+              <label class="form-label">Audit Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control asset-audit-input"
+                placeholder="Enter audit name" formControlName="auditName" />
+              <div *ngIf="formValidAndTouched('auditName')" class="invalid-feedback d-block">
+                <span *ngIf="assetAuditForm.controls['auditName']?.errors?.['required']">
+                  {{ 'CMO.C-104' | translate }}
+                </span>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label for="auditByUp" class="form-label">Audit By <span class="text-danger">*</span></label>
+              <input type="text" id="auditByUp" class="form-control asset-audit-input"
+                placeholder="Enter audit by" formControlName="auditBy" />
+              <div *ngIf="formValidAndTouched('auditBy')" class="invalid-feedback d-block">
+                <span *ngIf="assetAuditForm.controls['auditBy']?.errors?.['required']">
+                  {{ 'CMO.C-104' | translate }}
+                </span>
+              </div>
+            </div>
+
+            <div class="col-sm-6">
+              <label for="startDateUp" class="form-label">Start Date</label>
+              <input class="form-control asset-audit-input" type="text" id="startDateUp"
+                placeholder="DD-MM-YYYY" readonly formControlName="startDate"
+                bsDatepicker [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" />
+            </div>
+
+            <div class="col-sm-6">
+              <label for="endDateUp" class="form-label">End Date</label>
+              <input class="form-control asset-audit-input" type="text" id="endDateUp"
+                placeholder="DD-MM-YYYY" readonly formControlName="endDate"
+                bsDatepicker [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" />
+            </div>
+
+            <div class="col-12">
+              <label for="extendDate" class="form-label">Extended Date</label>
+              <input class="form-control asset-audit-input" type="text" id="extendDate"
+                placeholder="DD-MM-YYYY" formControlName="extendDate"
+                bsDatepicker [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" />
+            </div>
+
+            <div class="col-12">
+              <label for="siteUp" class="form-label">Site</label>
+              <ng-select id="siteUp" placeholder="Select Site"
+                formControlName="site" (change)="queryBuildingBySite()"
+                [readonly]="true" class="asset-audit-input">
+                <ng-option [value]="null" [disabled]="true">Select</ng-option>
+                <ng-option *ngFor="let s of siteData" [value]="s.branchId">
+                  {{ s.branchName }}
+                </ng-option>
+              </ng-select>
+            </div>
+
+            <div class="col-12">
+              <label for="buildingUp" class="form-label">Building</label>
+              <ng-select id="buildingUp" placeholder="Select Building"
+                formControlName="building" [readonly]="true" class="asset-audit-input">
+                <ng-option [value]="null" [disabled]="true">Select</ng-option>
+                <ng-option *ngFor="let b of buildingsData" [value]="b.buildingId">
+                  {{ b.buildingName }}
+                </ng-option>
+              </ng-select>
+            </div>
+
+            <div class="col-12">
+              <label for="departmentUp" class="form-label">Department</label>
+              <ng-select id="departmentUp" placeholder="Select Department"
+                formControlName="department" [readonly]="true" class="asset-audit-input">
+                <ng-option [value]="null" [disabled]="true">Select</ng-option>
+                <ng-option *ngFor="let d of departments" [value]="d.departmentId">
+                  {{ d.departmentName }}
+                </ng-option>
+              </ng-select>
+            </div>
+
+            <div class="col-12">
+              <label for="categoryUp" class="form-label">Category</label>
+              <ng-select id="categoryUp" placeholder="Select Category"
+                formControlName="category" class="asset-audit-input">
+                <ng-option [value]="null" [disabled]="true">Select</ng-option>
+                <ng-option *ngFor="let c of catergoryData" [value]="c.id">
+                  {{ c.description }}
+                </ng-option>
+              </ng-select>
+            </div>
+
+            <div class="col-12 asset-audit-form-actions">
+              <button type="button" class="btn btn-asset-audit-outline" (click)="cancelUpdateForm()">Cancel</button>
+              <button type="button" class="btn btn-asset-audit-primary" (click)="updateAssetAudit()">Save</button>
+            </div>
+
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirmation (cancels audit via cancelAudit API) -->
+<ng-template #deleteModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title">Asset audit</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">Are you sure you want to cancel this audit?</p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="deleteRow()" [disabled]="deleting">
+      <span *ngIf="deleting"><i class="fa fa-spinner fa-spin me-1"></i></span>
+      {{ 'CTO.C-127' | translate }}
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+      {{ 'CTO.C-126' | translate }}
+    </button>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>

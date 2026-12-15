@@ -1,0 +1,90 @@
+<div class="userAccountWrap">
+    <div class="image-part-left uan-bg2">
+        <div class="image-content-part">
+            <img src="assets/images/asatrax-img/asatrax-leftReg-img.svg" alt="">
+            <h2 class="HeadingUA">Join our community by creating an account. 
+              </h2>
+              <p class="stepTitle">Registration is quick and easy! Fill out the form on the right to get started.</p>
+            
+          </div>
+    </div>
+    <div class="content-part-right">
+        <div class="ucCont align-ct-start">
+
+            <img class="AsatraxLogo" src="assets/images/company_logo.svg" alt="Asatrax">
+
+            <h2 class="rightHeaderTitle mb-0">Sign Up </h2>
+            <p class="pt-0 fw-600 mb-30 fs-12 text-primary">(* 30 days free trial. No credit card required.)</p>
+            <form id="loginForm" class="formCustomUA" [formGroup]="registerFormGroup" (ngSubmit)="onSubmit()">
+
+
+
+
+                <div class="form-group">
+                    <label>Organization Name</label>
+                    <input type="email" formControlName="orgName" class="form-control"
+                        placeholder="Enter your organization name">
+                    <div class="error-msg" *ngIf="submit && !registerFormGroup.get('orgName')?.valid">
+                        Organization Name is required.
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Email address</label>
+                    <input type="email" formControlName="email" class="form-control"
+                        placeholder="Enter your email address">
+                    <div class="error-msg" *ngIf="submit && !registerFormGroup.get('email')?.valid">
+                        EmailId is required.
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div class="d-flex justify-content-between mg-b-5">
+                        <label class="mg-b-0-f">Phone</label>
+                    </div>
+                    <input type="phoneNo" class="form-control" formControlName="phoneNo"
+                        placeholder="Enter your phoneNo">
+                    <div class="error-msg" *ngIf="submit && !registerFormGroup.get('phoneNo')?.valid">
+                        Phone is required.
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Firstname</label>
+                    <input type="text" class="form-control" formControlName="firstName"
+                        placeholder="Enter your firstname">
+
+                    <div class="error-msg" *ngIf="submit && !registerFormGroup.get('firstName')?.valid">
+                        FirstName is required.
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Lastname</label>
+                    <input type="text" formControlName="lastName" class="form-control"
+                        placeholder="Enter your lastname">
+
+                    <div class="error-msg" *ngIf="submit && !registerFormGroup.get('lastName')?.valid">
+                        LastName is required.
+                    </div>
+                </div>
+                <div class="form-group tx-12 mt-4 mb-4">
+                    <input type="checkbox">
+                    By clicking <strong>Create an account</strong> below, you agree to our <a href="#">terms of service</a> and
+                     <a href="#">privacy statement</a>.
+                </div><!-- form-group -->
+                <div class="fcCustomActions">
+                    <a routerLink="/en/login" class="psw">Back to Login?</a>
+                    <button class="uaActionBtn">
+                        Sign Up
+                    </button>
+
+                </div>
+
+
+            </form>
+
+        </div>
+    </div>
+</div>
+<notifier-container></notifier-container>

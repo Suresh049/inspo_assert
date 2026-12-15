@@ -1,0 +1,65 @@
+1. get http://localhost:9090/rest/api/v1/caseDocuments/CAS031
+response
+ {
+    "code": "0000",
+    "message": "Success",
+    "data": [
+        {
+            "createdOn": null,
+            "modifiedOn": null,
+            "createdBy": null,
+            "modifiedBy": null,
+            "versionNo": null,
+            "docId": "fdfa3bf6-d256-4e5e-9b02-cd6444ac2ca0",
+            "caseId": "CAS031",
+            "fileId": "1cccbafc-8e7b-447d-bc10-35770d287261",
+            "fileName": "Screenshot (1).png",
+            "fileType": "image/png",
+            "fileUrl": "/download/1cccbafc-8e7b-447d-bc10-35770d287261",
+            "filePath": "C:\\Asset\\uploads\\1cccbafc-8e7b-447d-bc10-35770d287261_Screenshot (1).png",
+            "fileSize": 323681,
+            "uploadedDate": "2026-07-13T13:59:16.972+00:00",
+            "description": "vino",
+            "id": "fdfa3bf6-d256-4e5e-9b02-cd6444ac2ca0",
+            "new": false
+        }
+    ]
+}
+
+2.post http://localhost:9090/rest/api/v1/caseDocuments/upload/CAS031
+response
+ {
+    "code": "0000",
+    "message": "Documents uploaded and mapped successfully",
+    "data": [
+        {
+            "createdOn": null,
+            "modifiedOn": null,
+            "createdBy": null,
+            "modifiedBy": null,
+            "versionNo": null,
+            "docId": "fdfa3bf6-d256-4e5e-9b02-cd6444ac2ca0",
+            "caseId": "CAS031",
+            "fileId": "1cccbafc-8e7b-447d-bc10-35770d287261",
+            "fileName": "Screenshot (1).png",
+            "fileType": "image/png",
+            "fileUrl": "/download/1cccbafc-8e7b-447d-bc10-35770d287261",
+            "filePath": "C:\\Asset\\uploads\\1cccbafc-8e7b-447d-bc10-35770d287261_Screenshot (1).png",
+            "fileSize": 323681,
+            "uploadedDate": "2026-07-13T13:59:16.972+00:00",
+            "description": "vino",
+            "id": "fdfa3bf6-d256-4e5e-9b02-cd6444ac2ca0",
+            "new": false
+        }
+    ]
+}
+
+delete http://localhost:9090/rest/api/v1/caseDocuments/1cccbafc-8e7b-447d-bc10-35770d287261 
+response
+{
+  "code": "0000",
+    "message": "Document deleted successfully",
+    "data": "1cccbafc-8e7b-447d-bc10-35770d287261"
+}  
+
+this 3 api used for case upload documents

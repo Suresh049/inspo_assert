@@ -1,0 +1,96 @@
+<app-curdlayout [masterScreen]="masterScreen" [rowData]="rowData" [form]="departmentForm" [new]="new.bind(this)" [save]="save.bind(this)"
+    [view]="view.bind(this)" [query]="queryHandler" [uploadFile]="uploadFile.bind(this)" [delete]="delete.bind(this)" [update]="update.bind(this)" [setData]="setData.bind(this)" [useDropdownActions]="useDropdownActions"
+    [showBackToCategory]="true"
+     [serverSide]="true"
+  [totalItems]="totalRecords"
+  (pageChanged)="onPageChange($event)"
+  (searchChanged)="onSearch($event)"
+>
+    <!-- View mode: label on left, value on right (no inputs) -->
+    <div *ngIf="isViewMode() && viewRow" class="department-view">
+        <div class="row mb-2">
+            <div class="col-sm-4 text-muted">Department Name</div>
+            <div class="col-sm-8">{{ viewRow.departmentName || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-sm-4 text-muted">Priority</div>
+            <div class="col-sm-8">{{ viewRow.impact || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-sm-4 text-muted">Description</div>
+            <div class="col-sm-8 view-description-value">{{ viewRow.description || '—' }}</div>
+        </div>
+    </div>
+
+    <form *ngIf="!isViewMode()" name="departmentForm" class="form-validation" [formGroup]="departmentForm">
+
+
+        <div class="row">
+            <div class="col-sm-12">
+                <div class="form-group">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <label for="departmentName" class="mb-0">{{'DEPARTMENT.D-100'|translate}} <span class="text-danger">*</span></label>
+                        <span class="text-muted fs-12">{{ (departmentForm.get('departmentName')?.value?.length ?? 0) }}/{{ departmentNameMaxLength }}</span>
+                    </div>
+                    <input autofocus type="text" [attr.maxlength]="departmentNameMaxLength" class="form-control"
+                        id="departmentName" placeholder="Enter Department Name" formControlName="departmentName">
+                    <div *ngIf="getError('departmentName', 'Department name')" class="text-danger fs-12">
+                        {{ getError('departmentName', 'Department name') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+<!--
+        <div class="row">
+            <div class="col-sm-12">
+                <div class="form-group">
+                    <label for="siteId">{{'DEPARTMENT.D-100'|translate}}</label>
+                    <input autofocus type="text" placeholder=" {{'DEPARTMENT.D-106'|translate}}" class="form-control"
+                        id="siteId" formControlName="departmentName" (keypress)="alphaAndNumber($event)" maxlength="30">
+                    <div *ngIf=" departmentForm.controls['siteId'].invalid && (departmentForm.controls['siteId'].dirty || departmentForm.controls['siteId'].touched )"
+                        class="text-danger fs-12">
+                        <div *ngIf="departmentForm.controls['siteId']?.errors?.['required']">
+                            {{'CMO.C-104'|translate}}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div> -->
+
+        <div class="row">
+            <div class="col-sm-12">
+                <div class="form-group">
+                    <label for="impact">{{'DEPARTMENT.D-109'|translate}} <span class="text-danger">*</span></label>
+                    <ng-select  id="impact" formControlName="impact" placeholder="{{'DEPARTMENT.D-106'|translate}}">
+                        <ng-option value="" disabled>Select</ng-option>
+                        <ng-option value="High">High</ng-option>
+                        <ng-option value="Medium">Medium</ng-option>
+                        <ng-option value="Low">Low</ng-option>
+                    </ng-select>
+                    <div *ngIf="getError('impact', 'Priority')" class="text-danger fs-12">
+                        {{ getError('impact', 'Priority') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-12">
+                <div class="form-group">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <label for="description" class="mb-0">{{'DEPARTMENTS.D-104'|translate}}</label>
+                        <span class="text-muted fs-12">{{ (departmentForm.get('description')?.value?.length ?? 0) }}/{{ descriptionMaxLength }}</span>
+                    </div>
+                    <textarea [attr.maxlength]="descriptionMaxLength" rows="2" class="form-control description-textarea"
+                        id="description" formControlName="description" placeholder="{{'DEPARTMENT.D-104'|translate}}"></textarea>
+                    <div *ngIf="getError('description', 'Description')" class="text-danger fs-12">
+                        {{ getError('description', 'Description') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+    </form>
+</app-curdlayout>

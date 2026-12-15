@@ -1,0 +1,386 @@
+/* Vendor Service list – theme #72c052 / #000000 */
+.vendorservice-page {
+  padding: 0 15px 20px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.vendorservice-header {
+  border-bottom: 1px solid #eee;
+  margin-bottom: 20px;
+}
+
+.vendorservice-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 0 16px;
+}
+
+.vendorservice-title-wrap { min-width: 0; }
+
+.vendorservice-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: #000000;
+  margin: 0 0 2px 0;
+  line-height: 1.3;
+}
+
+.vendorservice-description {
+  font-size: 13px;
+  color: #666;
+  line-height: 1.4;
+}
+
+.btn-vendorservice-primary {
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: #72c052;
+  border: 1px solid #72c052;
+  border-radius: 6px;
+  transition: background 0.2s, border-color 0.2s;
+  &:hover { background: #5fa83d; border-color: #5fa83d; color: #fff; }
+  &:focus { box-shadow: 0 0 0 3px rgba(114, 192, 82, 0.3); outline: 0; }
+}
+
+.vendorservice-card {
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.vendorservice-table {
+  font-size: 14px;
+  thead th {
+    font-weight: 600;
+    color: #333;
+    background: #fafafa;
+    border-bottom: 1px solid #eee;
+    padding: 12px 16px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  tbody td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #f0f0f0;
+    vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: rgba(114, 192, 82, 0.04); }
+}
+
+.vendorservice-actions-cell {
+  width: 1%;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.vendorservice-row-actions {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.vendorservice-row-actions .btn {
+  flex-shrink: 0;
+}
+
+.vendorservice-btn-view {
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #72c052;
+  background: #fff;
+  border: 1px solid #72c052;
+  border-radius: 6px;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  &:hover {
+    background: rgba(114, 192, 82, 0.08);
+    color: #5fa83d;
+    border-color: #5fa83d;
+  }
+}
+
+.vendorservice-btn-edit {
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #495057;
+  background: #fff;
+  border: 1px solid #adb5bd;
+  border-radius: 6px;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+  &:hover {
+    border-color: #6c757d;
+    color: #343a40;
+    background: #f8f9fa;
+  }
+}
+
+/* Active / Inactive toggle – same theme as asset detail service tab (#72c052) */
+.vendorservice-status-switch {
+  $vs-green: #72c052;
+  $vs-green-hover: #5fa847;
+  $vs-track-off: #e8e8e8;
+  $vs-border-off: #c8c8c8;
+  $thumb-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-3.5 -3.5 7 7'%3E%3Ccircle r='3' fill='%23ffffff'/%3E%3C/svg%3E");
+
+  padding-left: 3em;
+  min-height: 1.45em;
+
+  .form-check-input {
+    width: 2.75em;
+    height: 1.35em;
+    margin-top: 0.1rem;
+    margin-left: -3em;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    border-radius: 2rem;
+    border: 2px solid $vs-border-off;
+    background-color: $vs-track-off;
+    background-image: $thumb-svg;
+    background-repeat: no-repeat;
+    background-position: 0.18em center;
+    background-size: 0.95em 0.95em;
+    transition: background-position 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .form-check-input:checked {
+    background-color: $vs-green;
+    border-color: $vs-green;
+    background-image: $thumb-svg;
+    background-position: calc(100% - 0.18em) center;
+  }
+
+  .form-check-input:hover:not(:disabled):not(:checked) {
+    border-color: #b5b5b5;
+    background-color: #dfdfdf;
+  }
+
+  .form-check-input:hover:not(:disabled):checked {
+    background-color: $vs-green-hover;
+    border-color: $vs-green-hover;
+  }
+
+  .form-check-input:focus {
+    outline: 0;
+    box-shadow: 0 0 0 0.2rem rgba(114, 192, 82, 0.25);
+  }
+
+  .form-check-input:checked:focus {
+    border-color: $vs-green-hover;
+    box-shadow: 0 0 0 0.2rem rgba(114, 192, 82, 0.25);
+  }
+
+  .form-check-input:not(:checked):focus {
+    border-color: #9a9a9a;
+    box-shadow: 0 0 0 0.12rem rgba(0, 0, 0, 0.08);
+  }
+
+  .form-check-input:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  /* Last control in Actions row: no extra offset for absent label */
+  &.vendorservice-status-switch--inline {
+    padding-left: 0;
+    min-height: auto;
+    display: flex;
+    align-items: center;
+
+    .form-check-input {
+      margin-left: 0;
+    }
+  }
+}
+
+.vendorservice-view-modal-header {
+  border-bottom: 1px solid #eee;
+  padding: 16px 20px;
+  background: #fafafa;
+  align-items: center;
+}
+
+.vendorservice-view-modal-footer {
+  border-top: 1px solid #eee;
+  background: #fafafa;
+  padding: 12px 20px;
+}
+
+.vendorservice-view .text-muted {
+  color: #6c757d !important;
+}
+
+.vendorservice-view .col-sm-8 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.vendorservice-empty {
+  padding: 48px 16px !important;
+  color: #666;
+  font-size: 14px;
+}
+
+/* Modal */
+.vendorservice-modal .modal-dialog { max-width: 720px; }
+
+.vendorservice-modal.show { display: block; background: rgba(0, 0, 0, 0.5); }
+.vendorservice-modal.hide { display: none; }
+
+.vendorservice-modal-content {
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.vendorservice-modal-header {
+  border-bottom: 1px solid #eee;
+  padding: 16px 20px;
+  background: #fafafa;
+  border-radius: 8px 8px 0 0;
+}
+
+.vendorservice-modal-header .modal-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #000000;
+  margin: 0;
+}
+
+.vendorservice-modal-close {
+  background: transparent;
+  border: 0;
+  font-size: 24px;
+  line-height: 1;
+  color: #666;
+  padding: 0 4px;
+  opacity: 0.8;
+  &:hover { color: #000; opacity: 1; }
+}
+
+.vendorservice-modal .modal-body { padding: 20px; }
+
+/* Same vertical rhythm for every column so validation text does not stagger rows */
+.vendorservice-form-grid {
+  align-items: flex-start;
+}
+
+.vendorservice-field-error {
+  min-height: 1.375rem;
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  color: #dc3545;
+}
+
+/* Native inputs: single border from Bootstrap; theme focus only */
+.vendorservice-modal .form-control.vendorservice-input {
+  font-size: 14px;
+  border-radius: 6px;
+  &:focus {
+    border-color: #72c052;
+    box-shadow: 0 0 0 2px rgba(114, 192, 82, 0.2);
+    outline: 0;
+  }
+}
+
+/* Description: at least two lines tall, grows with content (height set in TS). */
+.vendorservice-modal .vendorservice-description-input {
+  line-height: 1.5;
+  min-height: calc(1.5em * 2 + 0.75rem * 2);
+  overflow-y: hidden;
+  resize: none;
+}
+
+/*
+ * ng-select: host must not draw a box (that doubled with .ng-select-container).
+ * One border on the inner container only, aligned with .form-control height.
+ */
+.vendorservice-modal .modal-body {
+  ::ng-deep ng-select.vendorservice-input {
+    border: none !important;
+    padding: 0 !important;
+    margin: 0;
+    background: transparent;
+    box-shadow: none !important;
+    outline: none !important;
+
+    .ng-select-container {
+      min-height: 38px;
+      border: 1px solid #ced4da;
+      border-radius: 6px;
+      font-size: 14px;
+      align-items: center;
+      transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    }
+
+    &.ng-select-focused:not(.ng-select-opened) .ng-select-container,
+    &.ng-select-opened .ng-select-container {
+      border-color: #72c052;
+      box-shadow: 0 0 0 2px rgba(114, 192, 82, 0.2);
+    }
+
+    &.ng-invalid.ng-touched .ng-select-container {
+      border-color: #dc3545;
+    }
+
+    .ng-value-container {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    .ng-input > input {
+      box-sizing: border-box;
+    }
+  }
+}
+
+.vendorservice-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 20px;
+  border-top: 1px solid #eee;
+  background: #fafafa;
+  border-radius: 0 0 8px 8px;
+}
+
+.btn-vendorservice-cancel {
+  padding: 8px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  &:hover { border-color: #72c052; color: #72c052; }
+}
+
+.btn-vendorservice-submit {
+  padding: 8px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: #72c052;
+  border: 1px solid #72c052;
+  border-radius: 6px;
+  &:hover { background: #5fa83d; border-color: #5fa83d; color: #fff; }
+}
+
+@media (max-width: 768px) {
+  .vendorservice-header-inner { padding: 12px 0 14px; }
+  .vendorservice-title { font-size: 18px; }
+}

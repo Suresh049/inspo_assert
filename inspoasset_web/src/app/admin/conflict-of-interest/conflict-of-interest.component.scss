@@ -1,0 +1,354 @@
+$coi-primary: #72c052;
+$coi-text: #000000;
+
+.coi-page {
+  padding: 0 1.5rem 1.5rem 1.5rem;
+  box-sizing: border-box;
+}
+
+.coi-header {
+  margin-bottom: 1.5rem;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.coi-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.coi-title-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.coi-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: $coi-text;
+  margin: 0 0 0.25rem 0;
+}
+
+.coi-description {
+  font-size: 0.875rem;
+  color: #6c757d;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.coi-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.coi-btn-primary {
+  background: $coi-primary;
+  border-color: $coi-primary;
+  color: #fff;
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  font-weight: 500;
+  &:hover {
+    background: darken($coi-primary, 8%);
+    border-color: darken($coi-primary, 8%);
+    color: #fff;
+  }
+}
+
+.coi-btn-apply {
+  min-width: 110px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.coi-btn-outline {
+  border: 1px solid #dee2e6;
+  background: #fff;
+  color: $coi-text;
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  text-decoration: none;
+  font-weight: 500;
+  &:hover {
+    background: #f8f9fa;
+    border-color: $coi-primary;
+    color: $coi-text;
+  }
+}
+
+.coi-btn-icon {
+  width: 2.5rem;
+  padding: 0.5rem 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.coi-form-card {
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid #e9ecef;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.coi-section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: $coi-text;
+  margin: 0 0 1rem 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.coi-input {
+  border-radius: 6px;
+  border-color: #dee2e6;
+  &:focus {
+    border-color: $coi-primary;
+    box-shadow: 0 0 0 0.2rem rgba(114, 192, 82, 0.25);
+  }
+}
+
+.coi-input.coi-select-placeholder {
+  color: #9ca3af;
+}
+
+.coi-input option {
+  color: $coi-text;
+}
+
+.coi-form-actions {
+  padding-top: 0.5rem;
+  border-top: 1px solid #e9ecef;
+  margin-top: 0.5rem;
+}
+
+// New Declaration / Review / Detail modals (popup design)
+.coi-modal-content {
+  border: 1px solid #e8e8e8;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+}
+
+.coi-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: #fafafa;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.coi-modal-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: $coi-text;
+  margin: 0;
+}
+
+.coi-modal-close {
+  background: transparent;
+  border: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: #6c757d;
+  padding: 0 0.25rem;
+  opacity: 0.85;
+  cursor: pointer;
+  &:hover {
+    color: $coi-text;
+    opacity: 1;
+  }
+}
+
+.coi-modal-body {
+  padding: 1.25rem 1.25rem 1rem;
+  max-height: 70vh;
+  overflow-y: auto;
+
+  .form-label .text-danger {
+    color: #dc3545 !important;
+  }
+}
+
+.coi-detail-modal-body {
+  max-height: none;
+  overflow-y: visible;
+}
+
+.view-description-value {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.coi-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  background: #fafafa;
+  border-top: 1px solid #e9ecef;
+}
+
+.coi-filters-bar {
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.coi-search {
+  width: 100%;
+  max-width: 260px;
+  padding-right: 2rem;
+}
+
+.coi-search-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 260px;
+}
+
+.coi-search-clear {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: #9ca3af;
+  padding: 0;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    color: #6b7280;
+  }
+}
+
+.coi-filter-actions {
+  align-items: center;
+}
+
+.coi-filters-bar .coi-input {
+  height: 38px;
+}
+
+.coi-filters-bar .coi-btn-apply {
+  height: 38px;
+  white-space: nowrap;
+}
+
+.coi-card {
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid #e9ecef;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.coi-card-body {
+  padding: 0;
+}
+
+.coi-table {
+  margin: 0;
+  font-size: 0.9rem;
+  th {
+    font-weight: 600;
+    color: $coi-text;
+    border-bottom: 1px solid #dee2e6;
+    padding: 0.75rem 1rem;
+    background: #f8f9fa;
+  }
+  td {
+    padding: 0.75rem 1rem;
+    vertical-align: middle;
+    border-bottom: 1px solid #f0f0f0;
+  }
+}
+
+.coi-table-row:hover {
+  background-color: rgba(114, 192, 82, 0.06);
+}
+
+.coi-badge {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  border-radius: 4px;
+}
+
+.badge-warning {
+  background: #eab308;
+  color: #000;
+}
+
+.badge-success {
+  background: #22c55e;
+  color: #fff;
+}
+
+.badge-danger {
+  background: #ef4444;
+  color: #fff;
+}
+
+.badge-info {
+  background: #0ea5e9;
+  color: #fff;
+}
+
+.badge-secondary {
+  background: #6c757d;
+  color: #fff;
+}
+
+.coi-btn-view,
+.coi-btn-review {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.875rem;
+  border-radius: 5px;
+  margin-right: 0.25rem;
+  border: 1px solid #dee2e6;
+  background: #fff;
+  color: $coi-text;
+  &:hover {
+    background: rgba(114, 192, 82, 0.1);
+    border-color: $coi-primary;
+  }
+}
+
+.coi-btn-review {
+  border-color: #eab308;
+  color: #92400e;
+  &:hover {
+    background: #fef3c7;
+    border-color: #ca8a04;
+  }
+}
+
+.coi-empty {
+  padding: 2rem 1rem !important;
+  text-align: center;
+  color: #6c757d;
+}
+
+.coi-pagination {
+  padding: 1rem 1.25rem;
+  border-top: 1px solid #e9ecef;
+}
+
+// NgbModal injects template into .modal-content; coi-modal-* scopes our popup layout

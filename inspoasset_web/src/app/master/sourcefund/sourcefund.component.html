@@ -1,0 +1,64 @@
+<app-curdlayout [masterScreen]="masterScreen" [rowData]="rowData" [form]="sourcefundform" [new]="new.bind(this)" [save]="saveHandler.bind(this)" [view]="view.bind(this)"
+  [query]="queryHandler" [delete]="delete.bind(this)" [update]="updateHandler.bind(this)" [setData]="setData.bind(this)" [uploadFile]="uploadFile.bind(this)" [class]="this" [useDropdownActions]="useDropdownActions" [showBackToCategory]="true"
+  [serverSide]="true"
+  [totalItems]="totalRecords"
+  (pageChanged)="onPageChange($event)"
+  (searchChanged)="onSearch($event)">
+  <div *ngIf="isViewMode() && viewRow" class="vendor-view">
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Cost Center</div>
+      <div class="col-sm-8">{{ viewRow.fundName }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Responsible User</div>
+      <div class="col-sm-8">{{ viewRow.owner }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Description</div>
+      <div class="col-sm-8 view-description-value">{{ viewRow.description || '—' }}</div>
+    </div>
+  </div>
+  <form *ngIf="!isViewMode()" name="sourcefundform" class="form-validation" [formGroup]="sourcefundform">
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label for="fundName" class="mb-0">Cost Center <span class="text-danger">*</span></label>
+            <span class="text-muted fs-12">{{ (sourcefundform.get('fundName')?.value?.length || 0) }}/{{ fundNameMaxLength }}</span>
+          </div>
+          <input type="text" class="form-control" id="fundName" placeholder="Enter source of fund"
+            formControlName="fundName" [attr.maxlength]="fundNameMaxLength">
+          <div *ngIf="getError('fundName', 'Cost Center')" class="text-danger fs-12 mt-1">{{ getError('fundName', 'Cost Center') }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12 mg">
+        <div class="form-group margin">
+          <label for="owner">Responsible User <span class="text-danger">*</span></label>
+          <ng-select id="owner" placeholder="Select" formControlName="owner">
+            <ng-option value="null" disabled="true" [defaultSelected]="true">Select</ng-option>
+            <ng-option *ngFor="let user of users" value="{{user['userId']}}">{{user['firstName']}}</ng-option>
+          </ng-select>
+          <div *ngIf="getError('owner', 'User')" class="text-danger fs-12 mt-1">{{ getError('owner', 'User') }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label for="description" class="mb-0">Description</label>
+            <span class="text-muted fs-12">{{ (sourcefundform.get('description')?.value?.length || 0) }}/{{ descriptionMaxLength }}</span>
+          </div>
+          <textarea class="form-control description-textarea" id="description" rows="2"
+            placeholder="{{'VENDOR.V-106'|translate}}" formControlName="description"
+            [attr.maxlength]="descriptionMaxLength"></textarea>
+          <div *ngIf="getError('description', 'Description')" class="text-danger fs-12 mt-1">{{ getError('description', 'Description') }}</div>
+        </div>
+      </div>
+    </div>
+  </form>
+</app-curdlayout>

@@ -1,0 +1,30 @@
+<section class="reports-overview-page">
+  <header class="reports-overview-header">
+    <div class="reports-overview-header-inner">
+      <div class="reports-overview-title-wrap">
+        <h1 class="reports-overview-title">Reports</h1>
+        <p class="reports-overview-description mb-0">
+          Choose a report below to open it with date range and filters. All reports can be generated from the report page.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <div class="reports-overview-groups">
+    <div *ngFor="let group of reportGroups" class="reports-overview-group card">
+      <h2 class="reports-overview-group-title">{{ group.groupName }}</h2>
+      <ul class="reports-overview-list">
+        <li *ngFor="let item of group.reports" class="reports-overview-list-item">
+          <a
+            [routerLink]="['/', langRoute, 'home', 'reports']"
+            [queryParams]="{ reportType: item.reportType }"
+            class="reports-overview-link">
+            <i class="fa fa-file-text-o reports-overview-link-icon" aria-hidden="true"></i>
+            <span>{{ item.label }}</span>
+            <i class="fa fa-arrow-right reports-overview-link-arrow" aria-hidden="true"></i>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>

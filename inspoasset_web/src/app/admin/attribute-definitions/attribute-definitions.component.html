@@ -1,0 +1,354 @@
+<section class="attr-def-page">
+  <header class="attr-def-header">
+    <div class="attr-def-header-inner">
+      <div class="attr-def-title-wrap">
+        <h1 class="attr-def-title">Attribute definitions</h1>
+        <p class="attr-def-description mb-0">Manage asset attribute definitions by category and data type.</p>
+      </div>
+      <div class="attr-def-header-actions">
+        <div ngbDropdown class="attr-def-menu">
+          <button type="button" class="btn attr-def-btn-outline attr-def-btn-icon" ngbDropdownToggle aria-label="More options">
+            <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+          </button>
+          <div ngbDropdownMenu class="dropdown-menu-end">
+            <button ngbDropdownItem type="button" (click)="downloadExcel()">
+              <i class="fa fa-file-excel-o me-2" aria-hidden="true"></i> Export
+            </button>
+            <div class="dropdown-divider" role="separator"></div>
+            <button ngbDropdownItem type="button" (click)="refreshPage()">
+              <i class="fa fa-refresh me-2" aria-hidden="true"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <a [routerLink]="['/', langRoute, 'home', 'admin-overview']" class="btn attr-def-btn-outline">Back to Category</a>
+        <button type="button" class="btn attr-def-btn-primary" (click)="openAdd(modalForm)">
+          <i class="fa fa-plus me-1" aria-hidden="true"></i> Add definition
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Filters -->
+  <div class="attr-def-filters card mb-3">
+    <div class="card-body">
+      <div class="row g-3 align-items-end">
+        <!-- Server-side search -->
+        <div class="col-12 col-md-6 col-lg">
+          <label class="form-label small fw-500">Search</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="fa fa-search"></i></span>
+            <input type="search" class="form-control" placeholder="Search..."
+              [(ngModel)]="searchText" (ngModelChange)="onSearchTextChange($event)" />
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-lg">
+          <label class="form-label small fw-500">Asset type</label>
+          <select class="form-select" [(ngModel)]="filterAssetTypeId" (ngModelChange)="onFilterAssetTypeChange($event)">
+            <option value="">All asset types</option>
+            <option *ngFor="let t of assetTypes" [value]="t.id">{{ t.assetType }}</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-6 col-lg">
+          <label class="form-label small fw-500">Category</label>
+          <select class="form-select" [(ngModel)]="filterCategoryId" (ngModelChange)="onFilterCategoryChange($event)"
+            [disabled]="!filterAssetTypeId">
+            <option value="">All categories</option>
+            <option *ngFor="let c of filterCategories" [value]="c.categoryId">{{ c.description || c.categoryId }}</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-6 col-lg">
+          <label class="form-label small fw-500">Status</label>
+          <select class="form-select" [(ngModel)]="filterStatus" (ngModelChange)="onFilterStatusChange($event)">
+            <option value="">All</option>
+            <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-6 col-lg-auto d-flex align-items-end gap-2">
+          <button type="button" class="btn attr-def-btn-reset attr-def-btn-apply" (click)="resetFilters()" [disabled]="loading">
+            <i class="fa fa-undo me-1" aria-hidden="true"></i> Reset
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="attr-def-card card position-relative" [class.attr-def-loading]="loading">
+    <div class="attr-def-loading-overlay" *ngIf="loading" aria-live="polite" role="status">
+      <div class="attr-def-loading-content">
+        <i class="fa fa-spinner fa-spin fa-2x mb-2" aria-hidden="true"></i>
+        <span>Loading…</span>
+      </div>
+    </div>
+
+    <!-- Page size selector -->
+    <div class="d-flex align-items-center justify-content-between px-3 pt-3 pb-2">
+      <span class="text-muted small">
+        Showing {{ list.length === 0 ? 0 : (currentPage - 1) * pageSize + 1 }}–{{ (currentPage - 1) * pageSize + list.length }}
+        of {{ totalElements }} records
+      </span>
+      <div class="d-flex align-items-center gap-2">
+        <label class="form-label mb-0 small text-muted">Rows per page</label>
+        <select class="form-select form-select-sm" style="width:auto"
+          [ngModel]="pageSize" (ngModelChange)="onPageSizeChange($event)">
+          <option [value]="10">10</option>
+          <option [value]="25">25</option>
+          <option [value]="50">50</option>
+          <option [value]="100">100</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table attr-def-table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Attribute ID</th>
+            <th>Display name</th>
+            <th>Data type</th>
+            <th>Asset type</th>
+            <th>Category</th>
+            <th>Required</th>
+            <th>Order</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of list">
+            <td>{{ row.attributeCode || '—' }}</td>
+            <td>{{ row.displayName || '—' }}</td>
+            <td><span class="attr-def-badge attr-def-badge-type">{{ row.dataType || '—' }}</span></td>
+            <td>{{ assetTypeName(row) }}</td>
+            <td>{{ categoryName(row.categoryId) }}</td>
+            <td>{{ row.isRequired ? 'Yes' : 'No' }}</td>
+            <td>{{ row.sortOrder ?? '—' }}</td>
+            <td>
+              <span class="attr-def-badge"
+                [ngClass]="row.status === 'ACTIVE' ? 'attr-def-badge-active' : 'attr-def-badge-deprecated'">
+                {{ row.status || '—' }}
+              </span>
+            </td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm attr-def-row-actions">
+                <button type="button" class="btn attr-def-btn-view" (click)="openView(row, modalForm)" title="View">View</button>
+                <button type="button" class="btn attr-def-btn-edit" (click)="openEdit(row, modalForm)" title="Edit">Edit</button>
+                <button type="button" class="btn attr-def-btn-delete" (click)="openDelete(row, deleteModal)" title="Delete">Delete</button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="!loading && list.length === 0">
+            <td colspan="9" class="text-center text-muted py-4">No attribute definitions found.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination controls -->
+    <div class="card-footer d-flex align-items-center justify-content-between" *ngIf="totalPages > 1">
+      <span class="text-muted small">Page {{ currentPage }} of {{ totalPages }}</span>
+      <nav aria-label="Attribute definitions pagination">
+        <ul class="pagination pagination-sm mb-0">
+          <li class="page-item" [class.disabled]="currentPage === 1">
+            <button class="page-link" (click)="goToPage(1)" [disabled]="currentPage === 1" aria-label="First">
+              <i class="fa fa-angle-double-left"></i>
+            </button>
+          </li>
+          <li class="page-item" [class.disabled]="currentPage === 1">
+            <button class="page-link" (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1" aria-label="Previous">
+              <i class="fa fa-angle-left"></i>
+            </button>
+          </li>
+          <ng-container *ngFor="let p of pages">
+            <!-- Show first, last, current ±1, and ellipsis gaps -->
+            <ng-container *ngIf="p === 1 || p === totalPages || (p >= currentPage - 1 && p <= currentPage + 1)">
+              <li class="page-item" [class.active]="p === currentPage">
+                <button class="page-link" (click)="goToPage(p)">{{ p }}</button>
+              </li>
+            </ng-container>
+            <ng-container *ngIf="(p === currentPage - 2 && p > 1) || (p === currentPage + 2 && p < totalPages)">
+              <li class="page-item disabled"><span class="page-link">…</span></li>
+            </ng-container>
+          </ng-container>
+          <li class="page-item" [class.disabled]="currentPage === totalPages">
+            <button class="page-link" (click)="goToPage(currentPage + 1)" [disabled]="currentPage === totalPages" aria-label="Next">
+              <i class="fa fa-angle-right"></i>
+            </button>
+          </li>
+          <li class="page-item" [class.disabled]="currentPage === totalPages">
+            <button class="page-link" (click)="goToPage(totalPages)" [disabled]="currentPage === totalPages" aria-label="Last">
+              <i class="fa fa-angle-double-right"></i>
+            </button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Add/Edit modal -->
+  <ng-template #modalForm let-modal>
+    <div class="modal-header">
+      <h5 class="modal-title">{{ isViewMode ? 'View' : (selectedRow ? 'Edit' : 'Add') }} attribute definition</h5>
+      <button type="button" class="btn-close" (click)="modal.dismiss()" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+      <div *ngIf="isViewMode && viewRow" class="attr-def-view">
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Attribute ID</div>
+          <div class="col-sm-8">{{ viewRow.attributeCode || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Display name</div>
+          <div class="col-sm-8">{{ viewRow.displayName || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Description</div>
+          <div class="col-sm-8">{{ viewRow.description || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Data type</div>
+          <div class="col-sm-8">{{ viewRow.dataType || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Asset type</div>
+          <div class="col-sm-8">{{ assetTypeName(viewRow) }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Category</div>
+          <div class="col-sm-8">{{ categoryName(viewRow.categoryId) }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Required</div>
+          <div class="col-sm-8">{{ viewRow.isRequired ? 'Yes' : 'No' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Sort order</div>
+          <div class="col-sm-8">{{ viewRow.sortOrder ?? '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Status</div>
+          <div class="col-sm-8">{{ viewRow.status || '—' }}</div>
+        </div>
+      </div>
+      <form *ngIf="!isViewMode" [formGroup]="form" class="attr-def-form">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label mb-0">Display name <span class="text-danger">*</span></label>
+              <span class="text-muted fs-12">{{ (form.get('displayName')?.value?.length || 0) }}/{{ displayNameMaxLength }}</span>
+            </div>
+            <input type="text" class="form-control" formControlName="displayName" placeholder="e.g. Weight (kg)"
+              [attr.maxlength]="displayNameMaxLength">
+            <div *ngIf="getError('displayName', 'Display name')" class="text-danger fs-12">
+              {{ getError('displayName', 'Display name') }}
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label mb-0">Description</label>
+              <span class="text-muted fs-12">{{ (form.get('description')?.value?.length || 0) }}/{{ descriptionMaxLength }}</span>
+            </div>
+            <textarea class="form-control" formControlName="description" rows="2" placeholder="Optional"
+              [attr.maxlength]="descriptionMaxLength"></textarea>
+            <div *ngIf="getError('description', 'Description')" class="text-danger fs-12">
+              {{ getError('description', 'Description') }}
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Asset type <span class="text-danger">*</span></label>
+            <select class="form-select" formControlName="assetTypeId">
+              <option [ngValue]="null">— Select asset type —</option>
+              <option *ngFor="let t of assetTypes" [value]="t.id">{{ t.assetType }}</option>
+            </select>
+            <div *ngIf="getError('assetTypeId', 'Asset type')" class="text-danger fs-12">
+              {{ getError('assetTypeId', 'Asset type') }}
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Category <span class="text-danger">*</span></label>
+            <select class="form-select" formControlName="categoryId" [disabled]="!form.get('assetTypeId')?.value">
+              <option [ngValue]="null">— Select category —</option>
+              <option *ngFor="let c of formCategories" [value]="c.categoryId">{{ c.description || c.categoryId }}</option>
+            </select>
+            <div *ngIf="getError('categoryId', 'Category')" class="text-danger fs-12">
+              {{ getError('categoryId', 'Category') }}
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Data type <span class="text-danger">*</span></label>
+            <select class="form-select" formControlName="dataType">
+              <option *ngFor="let t of dataTypes" [value]="t">{{ t }}</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label mb-0">Unit</label>
+              <span class="text-muted fs-12">{{ (form.get('unit')?.value?.length || 0) }}/{{ unitMaxLength }}</span>
+            </div>
+            <input type="text" class="form-control" formControlName="unit" placeholder="e.g. kg"
+              [attr.maxlength]="unitMaxLength">
+            <div *ngIf="getError('unit', 'Unit')" class="text-danger fs-12">
+              {{ getError('unit', 'Unit') }}
+            </div>
+          </div>
+          <div class="col-12" *ngIf="form.get('dataType')?.value === 'LIST'">
+            <label class="form-label">Allowed values (comma or semicolon separated)</label>
+            <input type="text" class="form-control" formControlName="allowedValues" placeholder="e.g. Option A; Option B">
+          </div>
+          <div class="col-md-4">
+            <div class="form-check mt-4">
+              <input class="form-check-input single-required-checkbox" type="checkbox" formControlName="isRequired" id="attrReq">
+              <label class="form-check-label single-required-checkbox-label" for="attrReq">Required</label>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Sort order <span class="text-danger">*</span></label>
+            <input type="number" class="form-control" formControlName="sortOrder" min="0"
+  (keydown)="preventNegativeKey($event)">
+<div *ngIf="getError('sortOrder', 'Sort order')" class="text-danger fs-12">
+  {{ getError('sortOrder', 'Sort order') }}
+</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Status <span class="text-danger">*</span></label>
+            <select class="form-select" formControlName="status">
+              <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+            </select>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn" [ngClass]="isViewMode ? 'curdlayout-btn-cancel' : 'attr-def-btn-cancel'" (click)="modal.dismiss()">
+        {{ isViewMode ? 'Cancel' : 'Cancel' }}
+      </button>
+      <button *ngIf="!isViewMode" type="button" class="btn attr-def-btn-save" (click)="save(modal)" [disabled]="saving">
+        <span *ngIf="saving"><i class="fa fa-spinner fa-spin me-1"></i></span>
+        {{ selectedRow ? 'Update' : 'Create' }}
+      </button>
+    </div>
+  </ng-template>
+
+  <!-- Delete modal -->
+  <ng-template #deleteModal let-modal>
+    <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+      <h5 class="modal-title">Attribute definitions</h5>
+      <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+    <div class="modal-body curdlayout-modal-body">
+      <p class="mb-0">Are you sure?</p>
+    </div>
+    <div class="modal-footer curdlayout-modal-footer">
+      <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="deleteRow()">
+        {{ 'CTO.C-127' | translate }}
+      </button>
+      <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+        {{ 'CTO.C-126' | translate }}
+      </button>
+    </div>
+  </ng-template>
+</section>
+
+<notifier-container></notifier-container>

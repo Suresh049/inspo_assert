@@ -1,0 +1,97 @@
+<section class="robot-detail-page">
+  <header class="robot-detail-header" *ngIf="robot">
+    <div class="robot-detail-header-main">
+      <button type="button" class="robot-detail-back" (click)="goBack()" title="Back to robots" aria-label="Back to robots">
+        <i class="fa fa-arrow-left" aria-hidden="true"></i>
+      </button>
+      <div class="robot-detail-heading-block">
+        <h1 class="robot-detail-title">{{ robot.assetName }}</h1>
+        <div class="robot-detail-meta">
+          <span class="robot-detail-status" [ngClass]="'robot-detail-status--' + getStatusTone()">{{ statusLabel }}</span>
+          <span class="robot-detail-id">ID: {{ robot.assetId }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="robot-detail-actions">
+      <button type="button" class="robot-detail-btn robot-detail-btn--primary" (click)="goToEdit()" title="Edit asset">
+        <i class="fa fa-pencil me-2" aria-hidden="true"></i>Edit asset
+      </button>
+      <button type="button" class="robot-detail-btn robot-detail-btn--primary" (click)="goToFullAsset()" title="View full asset record">
+        <i class="fa fa-sitemap me-2" aria-hidden="true"></i>View full asset
+      </button>
+    </div>
+  </header>
+
+  <div *ngIf="!robot && assetId" class="robot-detail-not-found card">
+    <div class="card-body text-center py-5">
+      <p class="robot-detail-not-found-title mb-1">Robot not found</p>
+      <p class="robot-detail-not-found-hint text-muted small mb-3">No robot matches ID <strong>{{ assetId }}</strong>.</p>
+      <button type="button" class="robot-detail-btn robot-detail-btn--primary" (click)="goBack()">Back to list</button>
+    </div>
+  </div>
+
+  <ng-container *ngIf="robot">
+    <div class="row g-3 robot-detail-grid">
+      <div class="col-lg-6">
+        <div class="robot-detail-card card h-100">
+          <div class="robot-detail-card-header card-header">Monitoring</div>
+          <div class="card-body robot-detail-card-body">
+            <dl class="robot-detail-dl">
+              <div class="robot-detail-dl-row">
+                <dt>Status</dt>
+                <dd>{{ statusLabel }}</dd>
+              </div>
+              <div class="robot-detail-dl-row">
+                <dt>Current location</dt>
+                <dd>{{ robot.currentLocation || '—' }}</dd>
+              </div>
+              <div class="robot-detail-dl-row">
+                <dt>Last seen</dt>
+                <dd>{{ robot.lastSeen | date:'medium' }}</dd>
+              </div>
+              <div class="robot-detail-dl-row" *ngIf="robot.batteryLevel != null">
+                <dt>Battery</dt>
+                <dd>{{ robot.batteryLevel }}%</dd>
+              </div>
+              <div class="robot-detail-dl-row" *ngIf="robot.firmwareVersion">
+                <dt>Firmware</dt>
+                <dd>{{ robot.firmwareVersion }}</dd>
+              </div>
+            </dl>
+
+            <div class="robot-detail-battery-wrap" *ngIf="robot.batteryLevel != null">
+              <span class="robot-detail-battery-label">Battery level</span>
+              <div class="robot-detail-battery-track" role="progressbar" [attr.aria-valuenow]="batteryPercent" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'Battery ' + batteryPercent + ' percent'">
+                <div class="robot-detail-battery-fill" [style.width.%]="batteryPercent">
+                  <span class="robot-detail-battery-pct">{{ batteryPercent }}%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="robot-detail-card card h-100">
+          <div class="robot-detail-card-header card-header">Activity / Alerts</div>
+          <div class="card-body robot-detail-card-body">
+            <p class="robot-detail-placeholder-note mb-3">Mock activity (backend later).</p>
+            <ul class="robot-detail-activity-list list-unstyled mb-0">
+              <li *ngFor="let line of mockActivityLines">{{ line }}</li>
+              <li *ngIf="robot.batteryLevel != null && robot.batteryLevel < 25" class="robot-detail-alert-low">
+                Battery low at {{ robot.batteryLevel }}%
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="robot-detail-card card robot-detail-map-card">
+      <div class="robot-detail-card-header card-header">Map view</div>
+      <div class="card-body robot-detail-map-placeholder">
+        <p class="mb-0">Map (geo with backend). Location and live tracking will appear here when backend provides coordinates.</p>
+      </div>
+    </div>
+  </ng-container>
+</section>

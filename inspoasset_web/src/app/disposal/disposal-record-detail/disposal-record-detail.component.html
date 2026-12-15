@@ -1,0 +1,279 @@
+<div class="container-fluid" *ngIf="disposalRecordData">
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h4>Disposal Record: {{disposalRecordData.disposalId}}</h4>
+          <div>
+            <button class="btn btn-sm btn-primary mr-2" (click)="openOutcomeModal()" 
+              *ngIf="disposalRecordData.disposalStatus !== 'COMPLETED'">
+              <i class="fa fa-check"></i> Record Outcome
+            </button>
+            <button class="btn btn-sm btn-success mr-2" (click)="completeDisposal()" 
+              *ngIf="disposalRecordData.disposalStatus !== 'COMPLETED'">
+              <i class="fa fa-check-circle"></i> Complete Disposal
+            </button>
+            <button class="btn btn-sm btn-info mr-2" (click)="generateCertificate()" 
+              *ngIf="disposalRecordData.disposalStatus === 'COMPLETED' && !certificate">
+              <i class="fa fa-certificate"></i> Generate Certificate
+            </button>
+            <button class="btn btn-sm btn-secondary" (click)="goBack()">
+              <i class="fa fa-arrow-left"></i> Back
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <!-- Disposal Record Information -->
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <div class="table-responsive">
+                <table class="table mt-3 with-border mrg-13">
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Disposal ID</th>
+                      <th class="bb-2 even-bg-color">{{disposalRecordData?.disposalId || '-'}}</th>
+                    </tr>
+                  </thead>
+                </table>
+                <table class="table mt-3 with-border mrg-13">
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Asset ID</th>
+                      <th class="bb-2 even-bg-color">{{disposalRecordData?.assetId || '-'}}</th>
+                    </tr>
+                  </thead>
+                </table>
+                <table class="table mt-3 with-border mrg-13">
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Disposal Date</th>
+                      <th class="bb-2 even-bg-color">{{disposalRecordData?.disposalDate | dateFormat}}</th>
+                    </tr>
+                  </thead>
+                </table>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="table-responsive">
+                <table class="table mt-3 with-border mrg-13">
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Status</th>
+                      <th class="bb-2 even-bg-color">
+                        <span [class]="'badge ' + getStatusBadgeClass(disposalRecordData?.disposalStatus)">
+                          {{disposalRecordData?.disposalStatus || '-'}}
+                        </span>
+                      </th>
+                    </tr>
+                  </thead>
+                </table>
+                <table class="table mt-3 with-border mrg-13">
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Estimated Value</th>
+                      <th class="bb-2 even-bg-color">{{disposalRecordData?.estimatedValue | currency:'USD':'symbol':'1.2-2'}}</th>
+                    </tr>
+                  </thead>
+                </table>
+                <table class="table mt-3 with-border mrg-13">
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Recovered Value</th>
+                      <th class="bb-2 even-bg-color">{{disposalRecordData?.recoveredValue | currency:'USD':'symbol':'1.2-2'}}</th>
+                    </tr>
+                  </thead>
+                </table>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="table-responsive">
+                <table class="table mt-3 with-border mrg-13">
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Variance</th>
+                      <th class="bb-2 even-bg-color">{{disposalRecordData?.variance | currency:'USD':'symbol':'1.2-2'}}</th>
+                    </tr>
+                  </thead>
+                </table>
+                <table class="table mt-3 with-border mrg-13">
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Disposed To</th>
+                      <th class="bb-2 even-bg-color">{{disposalRecordData?.disposedTo || '-'}}</th>
+                    </tr>
+                  </thead>
+                </table>
+                <table class="table mt-3 with-border mrg-13">
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Certification Number</th>
+                      <th class="bb-2 even-bg-color">{{disposalRecordData?.certificationNumber || '-'}}</th>
+                    </tr>
+                  </thead>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Notes Section -->
+          <div class="row" *ngIf="disposalRecordData.notes">
+            <div class="col-12">
+              <div class="card">
+                <div class="card-header">
+                  <h5>Notes</h5>
+                </div>
+                <div class="card-body">
+                  <p>{{disposalRecordData.notes}}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Certificate Section -->
+          <div class="row" *ngIf="certificate">
+            <div class="col-12">
+              <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                  <h5>Certificate</h5>
+                  <button class="btn btn-sm btn-primary" (click)="showCertificateModal = true">
+                    <i class="fa fa-eye"></i> View Certificate
+                  </button>
+                </div>
+                <div class="card-body">
+                  <div class="row">
+                    <div class="col-md-6">
+                      <p><strong>Certificate Number:</strong> {{certificate.certificateNumber}}</p>
+                      <p><strong>Type:</strong> {{certificate.certificateType}}</p>
+                      <p><strong>Issued Date:</strong> {{certificate.issuedDate | dateFormat}}</p>
+                    </div>
+                    <div class="col-md-6">
+                      <p><strong>Issued By:</strong> {{certificate.issuedBy}}</p>
+                      <p><strong>Status:</strong> 
+                        <span [class]="'badge ' + (certificate.status === 'ISSUED' ? 'badge-success' : 'badge-secondary')">
+                          {{certificate.status}}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container-fluid" *ngIf="!disposalRecordData && !loading">
+  <div class="row">
+    <div class="col-12">
+      <div class="alert alert-warning">
+        Disposal record not found.
+      </div>
+      <button class="btn btn-secondary" (click)="goBack()">Go Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- Outcome Recording Modal -->
+<div id="outcomeModal" class="modal fade" [class.show]="showOutcomeModal" *ngIf="showOutcomeModal" style="display: block; background: rgba(0,0,0,0.5);">
+  <div class="modal-dialog modal-md">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title">Record Disposal Outcome</h4>
+        <button type="button" class="btn btn-danger" (click)="closeOutcomeModal()">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form [formGroup]="outcomeForm" class="form">
+          <div class="row">
+            <div class="col-sm-12">
+              <div class="form-group">
+                <label>Recovered Value <span class="text-danger">*</span></label>
+                <input type="number" step="0.01" class="form-control" formControlName="recoveredValue">
+                <div *ngIf="outcomeForm.controls['recoveredValue'].invalid && outcomeForm.controls['recoveredValue'].touched"
+                  class="text-danger fs-12">
+                  <div *ngIf="outcomeForm.controls['recoveredValue']?.errors?.['required']">
+                    Recovered value is required
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-sm-12">
+              <div class="form-group">
+                <label>Disposed To <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" formControlName="disposedTo" maxlength="500">
+                <div *ngIf="outcomeForm.controls['disposedTo'].invalid && outcomeForm.controls['disposedTo'].touched"
+                  class="text-danger fs-12">
+                  <div *ngIf="outcomeForm.controls['disposedTo']?.errors?.['required']">
+                    Disposed to is required
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-sm-12">
+              <div class="form-group">
+                <label>Notes</label>
+                <textarea class="form-control" formControlName="notes" rows="3" maxlength="2000"></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="btnWrapper mt-200">
+            <button class="btn btn-md btn-default me-4" (click)="closeOutcomeModal()">Cancel</button>
+            <button class="btn btn-md btn-primary" (click)="submitOutcome()">Submit</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Certificate View Modal -->
+<div id="certificateModal" class="modal fade" [class.show]="showCertificateModal" *ngIf="showCertificateModal && certificate" style="display: block; background: rgba(0,0,0,0.5);">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title">Disposal Certificate</h4>
+        <button type="button" class="btn btn-danger" (click)="closeCertificateModal()">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="certificate-content">
+          <h3 class="text-center mb-4">DISPOSAL CERTIFICATE</h3>
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <p><strong>Certificate Number:</strong> {{certificate.certificateNumber}}</p>
+              <p><strong>Type:</strong> {{certificate.certificateType}}</p>
+            </div>
+            <div class="col-md-6">
+              <p><strong>Issued Date:</strong> {{certificate.issuedDate | dateFormat}}</p>
+              <p><strong>Issued By:</strong> {{certificate.issuedBy}}</p>
+            </div>
+          </div>
+          <div class="row mb-3">
+            <div class="col-12">
+              <p><strong>Disposal ID:</strong> {{disposalRecordData?.disposalId}}</p>
+              <p><strong>Asset ID:</strong> {{disposalRecordData?.assetId}}</p>
+            </div>
+          </div>
+          <div class="row" *ngIf="certificate.notes">
+            <div class="col-12">
+              <p><strong>Notes:</strong></p>
+              <p>{{certificate.notes}}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeCertificateModal()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>

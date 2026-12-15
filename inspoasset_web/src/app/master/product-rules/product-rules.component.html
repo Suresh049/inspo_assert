@@ -1,0 +1,529 @@
+<section class="pr-page">
+
+  <!-- ── Header ─────────────────────────────────────────────────────────── -->
+  <header class="pr-header">
+    <div class="pr-header-inner">
+      <div class="pr-title-wrap">
+        <h1 class="pr-title">Product Rules</h1>
+        <p class="pr-desc mb-0">Manage product inspection rules and thresholds.</p>
+      </div>
+
+      <div class="pr-header-stats">
+        <div class="pr-header-stat">
+          <div class="pr-header-stat-icon pr-header-stat-icon-numeric">
+            <i class="fa fa-calculator"></i>
+          </div>
+          <div class="pr-header-stat-content">
+            <span class="pr-header-stat-value">{{ count?.numericCount || 0 }}</span>
+            <span class="pr-header-stat-label">Numeric</span>
+          </div>
+        </div>
+        <div class="pr-header-stat">
+          <div class="pr-header-stat-icon pr-header-stat-icon-visual">
+            <i class="fa fa-eye"></i>
+          </div>
+          <div class="pr-header-stat-content">
+            <span class="pr-header-stat-value">{{ count?.visualCount || 0 }}</span>
+            <span class="pr-header-stat-label">Visual</span>
+          </div>
+        </div>
+        <div class="pr-header-stat">
+          <div class="pr-header-stat-icon pr-header-stat-icon-prod">
+            <i class="fa fa-cube"></i>
+          </div>
+          <div class="pr-header-stat-content">
+            <span class="pr-header-stat-value">{{ count?.productCount || 0 }}</span>
+            <span class="pr-header-stat-label">Products</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pr-header-actions">
+        <div class="dropdown" ngbDropdown>
+          <button type="button" class="btn pr-btn-outline pr-btn-more"
+            id="prActionsMenu" ngbDropdownToggle title="More actions">
+            <i class="fa fa-ellipsis-v"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end pr-dropdown-menu"
+            ngbDropdownMenu aria-labelledby="prActionsMenu">
+            <li>
+              <button type="button" class="dropdown-item" (click)="exportRules()">
+                <i class="fa fa-file-excel-o me-2"></i>Export
+              </button>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <button type="button" class="dropdown-item" (click)="refreshPage()">
+                <i class="fa fa-refresh me-2"></i>Refresh
+              </button>
+            </li>
+          </ul>
+        </div>
+        <button type="button" class="btn pr-btn-primary" (click)="openNew()" title="New Rule">
+          <i class="fa fa-plus me-1"></i> Add
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Filter bar ─────────────────────────────────────────────────────── -->
+  <div class="pr-filter-card card">
+    <div class="card-body">
+      <div class="pr-filter-row">
+
+        <!-- Text search -->
+        <div class="pr-filter-search">
+          <div class="input-group">
+            <span class="input-group-text"><i class="fa fa-search"></i></span>
+            <input
+              type="search"
+              class="form-control pr-input"
+              placeholder="Search product code, checkpoint..."
+              [(ngModel)]="searchText"
+              (input)="onSearch()"
+              (search)="onSearch()" />
+          </div>
+        </div>
+
+        <!-- ✅ Product filter dropdown with search -->
+        <!-- <div class="pr-filter-product">
+          <ng-select
+            class="pr-ng-select-filter"
+            placeholder="Filter by product"
+            [(ngModel)]="selectedFilterProduct"
+            (ngModelChange)="onProductFilterChange($event)"
+            [items]="products"
+            bindLabel="productName"
+            bindValue="productCode"
+            [searchable]="true"
+            [clearable]="true"
+            appendTo="body">
+            <ng-template ng-label-tmp let-item="item">
+              <strong>{{ item.productCode }}</strong>
+              <span class="ms-1 text-muted">— {{ item.productName }}</span>
+            </ng-template>
+            <ng-template ng-option-tmp let-item="item">
+              <div class="pr-select-option">
+                <span class="pr-option-code">{{ item.productCode }}</span>
+                <span class="pr-option-name ms-2">{{ item.productName }}</span>
+              </div>
+            </ng-template>
+          </ng-select>
+        </div> -->
+
+        <div class="pr-filter-selects">
+          <button type="button" class="btn pr-btn-clear-filter" (click)="clearFilters()">Clear</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Data table ─────────────────────────────────────────────────────── -->
+  <div class="pr-table-card card">
+    <div class="card-body p-0">
+      <div class="table-responsive" *ngIf="!loading">
+        <table class="table pr-table table-hover mb-0">
+          <caption class="d-none">Product rules list</caption>
+          <thead>
+            <tr>
+              <th scope="col">Product Code</th>
+              <th scope="col">Product Name</th>
+              <th scope="col">Check Points</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="rules.length === 0">
+              <td colspan="10" class="text-center pr-empty">No product rules found.</td>
+            </tr>
+            <tr *ngFor="let item of rules" class="pr-row" (dblclick)="openView(item.productCode)">
+
+              <td>
+                <div class="pr-product-info">
+                  <span class="pr-code-tag">{{ item.productCode }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="pr-cp-info">
+                  <!-- <span class="pr-code-tag">{{ item.productName }}</span> -->
+                    <span >{{ item.productName }}</span>
+                </div>
+              </td>
+
+              <td>
+                <div class="pr-cp-info">
+                  <span class="pr-code-tag">{{ item.checkPointSize }}</span>
+                </div>
+              </td>
+              <td class="text-end pr-actions-cell">
+                <div class="pr-row-actions" (click)="$event.stopPropagation()">
+                  <button type="button" class="btn pr-btn-view"
+                    (click)="openView(item.productCode)" title="View">View</button>
+                  <button type="button" class="btn pr-btn-row-edit"
+                    (click)="openEdit(item.productCode)" title="Edit">Edit</button>
+                  <button type="button" class="btn pr-btn-delete-row"
+                    (click)="openDelete(item.productCode, deleteModal)" title="Delete">Delete</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pr-loading" *ngIf="loading">
+        <i class="fa fa-spinner fa-spin fa-2x"></i>
+        <span>Loading...</span>
+      </div>
+    </div>
+
+    <div class="pr-card-footer card-footer d-flex justify-content-between align-items-center"
+      *ngIf="totalItems > pageSize">
+      <span class="pr-pagination-text">{{ paginationRangeText }}</span>
+      <div class="pr-pagination">
+        <button type="button" class="btn pr-btn-page"
+          [disabled]="currentPage <= 1"
+          (click)="changePage(currentPage - 1)">Previous</button>
+        <span class="pr-page-info">{{ currentPage }} / {{ totalPages }}</span>
+        <button type="button" class="btn pr-btn-page"
+          [disabled]="currentPage >= totalPages"
+          (click)="changePage(currentPage + 1)">Next</button>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- Modal: Add / Edit Rules                                    -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div id="productRulesModal"
+  class="modal pr-modal fade hide"
+  tabindex="-1" role="dialog"
+  aria-labelledby="pr-modal-title"
+  aria-hidden="true">
+
+  <div class="modal-dialog modal-dialog-centered modal-xl" role="document">
+    <div class="modal-content pr-modal-content">
+
+      <!-- ✅ form wraps header + body + footer -->
+      <form [formGroup]="rulesForm" (ngSubmit)="saveForm()" novalidate>
+
+        <!-- Modal header -->
+        <div class="modal-header">
+          <h5 class="modal-title" id="pr-modal-title">
+            {{ viewMode ? 'View Product Rules' : editMode ? 'Edit Product Rules' : 'New Product Rules' }}
+            <span class="pr-view-badge" *ngIf="viewMode"><i class="fa fa-eye"></i> Read Only</span>
+          </h5>
+          <button type="button" class="btn-close" aria-label="Close"
+            (click)="closeModal()"></button>
+        </div>
+
+        <!-- Modal body -->
+        <div class="modal-body">
+          <div class="row g-3">
+
+            <!-- ── Product ──────────────────────────────────────── -->
+            <div class="col-12 col-md-6">
+              <label for="r-product" class="form-label small fw-500">
+                Product <span class="text-danger" *ngIf="!viewMode">*</span>
+              </label>
+              <!-- ✅ Product dropdown: searchable, full label display -->
+              <ng-select
+                id="r-product"
+                class="pr-ng-select"
+                formControlName="productCode"
+                placeholder="Search or select product"
+                [items]="products"
+                bindLabel="productName"
+                bindValue="productCode"
+                [searchable]="true"
+                [searchFn]="productSearchFn"
+                [clearable]="true"
+                [class.is-invalid]="formValidAndTouched('productCode')">
+                <ng-template ng-label-tmp let-item="item">
+                  <strong>{{ item.productCode }}</strong>
+                  <span class="ms-1 text-muted">— {{ item.productName }}</span>
+                </ng-template>
+                <ng-template ng-option-tmp let-item="item" let-search="searchTerm">
+                  <div class="pr-select-option">
+                    <span class="pr-option-code">{{ item.productCode }}</span>
+                    <span class="pr-option-name ms-2">{{ item.productName }}</span>
+                  </div>
+                </ng-template>
+              </ng-select>
+              <div *ngIf="formValidAndTouched('productCode')"
+                class="text-danger fs-12 mt-1">
+                Product is required.
+              </div>
+            </div>
+
+            <!-- ── Check Points Table ───────────────────────────── -->
+            <div class="col-12">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <label class="form-label small fw-500 mb-0">
+                  Check Points <span class="text-danger" *ngIf="!viewMode">*</span>
+                </label>
+                <button type="button" class="btn pr-btn-add-row"
+                  *ngIf="!viewMode"
+                  (click)="addCheckpointRow()">
+                  <i class="fa fa-plus me-1"></i> Add
+                </button>
+              </div>
+
+              <div class="table-responsive pr-cp-table-wrap">
+                <table class="table table-bordered pr-cp-table align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th class="pr-cpt-seq text-center">#</th>
+                      <th class="pr-cpt-cp">
+                        Checkpoint <span class="text-danger" *ngIf="!viewMode">*</span>
+                      </th>
+
+                      <!-- ✅ Inspection Type column — always shown, read-only -->
+                      <th class="pr-cpt-type">Inspection Type</th>
+
+                      <!-- ✅ Numeric columns — shown only if any row is numeric -->
+                      <th class="pr-cpt-num" *ngIf="hasAnyNumeric">Floor</th>
+                      <th class="pr-cpt-num" *ngIf="hasAnyNumeric">Standard</th>
+                      <th class="pr-cpt-num" *ngIf="hasAnyNumeric">Ceiling</th>
+                      <th class="pr-cpt-unit" *ngIf="hasAnyNumeric">Unit</th>
+
+                      <th class="pr-cpt-remark">Remark</th>
+                      <th class="pr-cpt-action" *ngIf="!viewMode">Action</th>
+                    </tr>
+                  </thead>
+
+                  <tbody formArrayName="checkPoints">
+                    <tr
+                      *ngFor="let row of checkPointControls; let i = index"
+                      [formGroupName]="i"
+                      [class.table-danger]="row.invalid && row.touched">
+
+                      <!-- # -->
+                      <td class="pr-cpt-seq text-center text-muted">{{ i + 1 }}</td>
+
+                      <!-- ✅ Checkpoint — uses getAvailableCheckpoints(i) to exclude
+                           checkpoints already selected in other rows.
+                           When a row is removed, its checkpoint becomes available again
+                           because the set of selected codes shrinks. -->
+                      <td class="pr-cpt-cp">
+                        <ng-select
+                          class="pr-ng-select pr-cp-select"
+                          formControlName="checkPoint"
+                          placeholder="Select check point"
+                          [searchable]="true"
+                          [clearable]="false"
+                          appendTo="body"
+                          [class.is-invalid]="rowFieldInvalid(i, 'checkPoint')">
+                          <ng-template ng-label-tmp let-item="item">
+                            <ng-container *ngIf="resolveCheckPoint(item) as cp">
+                              <strong>{{ cp.code }}</strong>
+                              <span class="ms-1 text-muted">— {{ cp.name }}</span>
+                            </ng-container>
+                          </ng-template>
+                          <ng-container *ngFor="let cp of checkPoints">
+                            <ng-option *ngIf="isCheckPointOptionVisible(cp.code)" [value]="cp.code">
+                              <span class="pr-option-code">{{ cp.code }}</span>
+                              <span class="pr-option-name ms-2">{{ cp.name }}</span>
+                            </ng-option>
+                          </ng-container>
+                        </ng-select>
+                        <div *ngIf="rowFieldInvalid(i, 'checkPoint')"
+                          class="text-danger fs-12 mt-1">Required.</div>
+                      </td>
+
+                      <!-- ✅ Inspection Type — read-only, auto-filled -->
+                      <td class="pr-cpt-type">
+                        <input
+                          type="text"
+                          class="form-control pr-list-input pr-readonly-input"
+                          formControlName="inspectionType"
+                          readonly
+                          tabindex="-1"
+                          [placeholder]="'—'" />
+                      </td>
+
+                      <!-- ✅ Floor — shown only if hasAnyNumeric; required only if this row is numeric -->
+                      <td class="pr-cpt-num" *ngIf="hasAnyNumeric">
+                        <ng-container *ngIf="isRowNumeric(i); else visualDash">
+                          <input
+                            type="number"
+                            class="form-control pr-list-input pr-num-input"
+                            formControlName="floorValue"
+                            placeholder="0.000"
+                            min="0"
+                            step="0.001"
+                            [class.is-invalid]="rowFieldInvalid(i, 'floorValue')" />
+                          <div *ngIf="rowFieldInvalid(i, 'floorValue')"
+                            class="text-danger fs-12 mt-1">Required.</div>
+                        </ng-container>
+                        <ng-template #visualDash>
+                          <span class="text-muted d-block text-center">—</span>
+                        </ng-template>
+                      </td>
+
+                      <!-- ✅ Standard -->
+                      <td class="pr-cpt-num" *ngIf="hasAnyNumeric">
+                        <ng-container *ngIf="isRowNumeric(i); else visualDashStd">
+                          <input
+                            type="number"
+                            class="form-control pr-list-input pr-num-input pr-std-input"
+                            formControlName="standardValue"
+                            placeholder="0.000"
+                            min="0"
+                            step="0.001"
+                            [class.is-invalid]="rowFieldInvalid(i, 'standardValue')" />
+                          <div *ngIf="rowFieldInvalid(i, 'standardValue')"
+                            class="text-danger fs-12 mt-1">Required.</div>
+                        </ng-container>
+                        <ng-template #visualDashStd>
+                          <span class="text-muted d-block text-center">—</span>
+                        </ng-template>
+                      </td>
+
+                      <!-- ✅ Ceiling — with ceiling > floor error -->
+                      <td class="pr-cpt-num" *ngIf="hasAnyNumeric">
+                        <ng-container *ngIf="isRowNumeric(i); else visualDashCeil">
+                          <input
+                            type="number"
+                            class="form-control pr-list-input pr-num-input"
+                            formControlName="ceilingValue"
+                            placeholder="0.000"
+                            min="0"
+                            step="0.001"
+                            [class.is-invalid]="rowFieldInvalid(i, 'ceilingValue') || rowCeilingError(i)" />
+                          <div *ngIf="rowFieldInvalid(i, 'ceilingValue')"
+                            class="text-danger fs-12 mt-1">Required.</div>
+                          <div *ngIf="!rowFieldInvalid(i, 'ceilingValue') && rowCeilingError(i)"
+                            class="text-danger fs-12 mt-1">
+                            Ceiling must be &gt; Floor.
+                          </div>
+                        </ng-container>
+                        <ng-template #visualDashCeil>
+                          <span class="text-muted d-block text-center">—</span>
+                        </ng-template>
+                      </td>
+
+                      <!-- ✅ Unit — read-only, auto-filled -->
+                      <td class="pr-cpt-unit" *ngIf="hasAnyNumeric">
+                        <ng-container *ngIf="isRowNumeric(i); else visualDashUnit">
+                          <input
+                            type="text"
+                            class="form-control pr-list-input pr-readonly-input"
+                            formControlName="unit"
+                            readonly
+                            tabindex="-1"
+                            [class.is-invalid]="rowFieldInvalid(i, 'unit')"
+                            [placeholder]="'—'" />
+                          <div *ngIf="rowFieldInvalid(i, 'unit')"
+                            class="text-danger fs-12 mt-1">Required.</div>
+                        </ng-container>
+                        <ng-template #visualDashUnit>
+                          <span class="text-muted d-block text-center">—</span>
+                        </ng-template>
+                      </td>
+
+                      <!-- Remark -->
+                      <td class="pr-cpt-remark">
+                        <textarea
+                          class="form-control pr-list-input pr-remark-textarea"
+                          formControlName="remark"
+                          placeholder="Optional remarks"
+                          rows="1"
+                          (input)="$any($event.target).style.height = 'auto';
+                                   $any($event.target).style.height = $any($event.target).scrollHeight + 'px'"
+                          (focus)="$any($event.target).style.height = 'auto';
+                                   $any($event.target).style.height = $any($event.target).scrollHeight + 'px'">
+                        </textarea>
+                      </td>
+
+                      <!-- Remove -->
+                      <td class="pr-cpt-action text-center" *ngIf="!viewMode">
+                        <button
+                          type="button"
+                          class="btn pr-btn-remove-row"
+                          (click)="removeCheckpointRow(i)"
+                          title="Remove row">
+                          <i class="fa fa-trash"></i>
+                        </button>
+                      </td>
+
+                    </tr>
+
+                    <!-- Empty state -->
+                    <tr *ngIf="checkPointControls.length === 0">
+                      <td [attr.colspan]="hasAnyNumeric ? 9 : 5"
+                        class="text-center text-muted py-3">
+                        No check points added. Click <strong>Add</strong> to begin.
+                      </td>
+                    </tr>
+
+                  </tbody>
+                </table>
+              </div>
+
+            </div>
+            <!-- end checkpoints col -->
+
+          </div>
+          <!-- end row -->
+        </div>
+        <!-- end modal-body -->
+
+        <!-- ✅ Footer inside form so type="submit" works -->
+        <div class="modal-footer">
+          <ng-container *ngIf="viewMode; else editFooter">
+            <button type="button" class="btn btn-pr-reset"
+              (click)="closeModal()">Close</button>
+            <button type="button" class="btn btn-pr-primary"
+              (click)="switchToEdit()">
+              <i class="fa fa-pencil me-1"></i> Edit
+            </button>
+          </ng-container>
+          <ng-template #editFooter>
+            <button type="button" class="btn btn-pr-reset"
+              (click)="closeModal()">Cancel</button>
+            <button type="submit" class="btn btn-pr-primary">
+              {{ editMode ? 'Update' : 'Submit' }}
+            </button>
+          </ng-template>
+        </div>
+
+      </form>
+      <!-- end form -->
+
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- Delete Confirmation Modal                                  -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<ng-template #deleteModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title" id="modal-basic-title">Delete Rule</h5>
+    <button type="button" class="curdlayout-modal-close"
+      aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">
+      Are you sure you want to delete all rules configured for product
+      <strong>{{ rowToDelete }}</strong>
+    </p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm"
+      (click)="deleteRow()" [disabled]="deleting">
+      <span *ngIf="deleting"><i class="fa fa-spinner fa-spin me-1"></i></span>
+      Delete
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel"
+      (click)="modal.dismiss()">Cancel</button>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>

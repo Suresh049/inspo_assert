@@ -1,0 +1,44 @@
+<app-curdlayout [masterScreen]="masterScreen" [rowData]="rowData" [form]="buildingForm" [new]="new.bind(this)" [save]="save.bind(this)"
+   [query]="queryHandler" [delete]="delete.bind(this)" [update]="update.bind(this)" [setData]="setData.bind(this)" [uploadFile]="uploadFile.bind(this)" [useDropdownActions]="useDropdownActions" [showBackToCategory]="true"
+   [serverSide]="true"
+  [totalItems]="totalRecords"
+  (pageChanged)="onPageChange($event)"
+  (searchChanged)="onSearch($event)">
+
+
+  <form name="modelform" class="form-validation" [formGroup]="buildingForm">
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="type">Site <span class="text-danger">*</span></label>
+          <ng-select id="type" placeholder="Select Site" formControlName="siteId">
+            <ng-option [ngValue]="null" [disabled]="true">{{'CMO.C-137'|translate}}</ng-option>
+            <ng-option *ngFor="let s of sites" value="{{s.siteId}}">{{s.siteName}}</ng-option>
+          </ng-select>
+          <div *ngIf="getError('siteId', 'Site')" class="text-danger fs-12">
+            {{ getError('siteId', 'Site') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center">
+            <label for="buildingName" class="mb-0">Building Name <span class="text-danger">*</span></label>
+            <span class="text-muted fs-12">{{ (buildingForm.get('buildingName')?.value?.length ?? 0) }}/{{ buildingNameMaxLength }}</span>
+          </div>
+          <input type="text" [attr.maxlength]="buildingNameMaxLength" class="form-control" id="buildingName"
+            placeholder="Enter Building name" formControlName="buildingName">
+          <div *ngIf="getError('buildingName', 'Building')" class="text-danger fs-12">
+            {{ getError('buildingName', 'Building') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+  </form>
+</app-curdlayout>

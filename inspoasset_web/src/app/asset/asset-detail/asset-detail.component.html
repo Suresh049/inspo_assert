@@ -1,0 +1,3598 @@
+<section class="asset-detail-page" *ngIf="asset">
+  <header class="asset-detail-header">
+    <div class="asset-detail-header-inner">
+      <div class="asset-detail-title-wrap">
+        <h1 class="asset-detail-title">Asset details</h1>
+        <p class="asset-detail-description mb-0">{{ asset?.assetId }} · {{ asset?.assetName || '—' }}</p>
+      </div>
+      <div class="asset-detail-header-valuation" *ngIf="getHeaderValuation() as valuation">
+        <span class="asset-detail-header-valuation-label">Valuation</span>
+        <span class="asset-detail-header-valuation-value">{{ valuation.valuationAmount | number:'1.2-2' }} {{ valuation.currency || 'USD' }}</span>
+      </div>
+      <div class="asset-detail-header-actions d-flex flex-wrap align-items-center gap-2">
+        <button type="button" class="btn btn-asset-back" (click)="backToList()">Back to list</button>
+        <div class="dropdown" ngbDropdown>
+          <button type="button" class="btn btn-asset-add btn-asset-detail-more" id="assetDetailActionsMenu" ngbDropdownToggle title="Actions" aria-label="Asset actions">
+            <i class="fa fa-ellipsis-v"></i> Actions
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end asset-detail-dropdown-menu" ngbDropdownMenu aria-labelledby="assetDetailActionsMenu">
+            <li><button type="button" class="dropdown-item" (click)="openDonateForm()"><i class="fa fa-gift me-2"></i>Donate</button></li>
+            <li><button type="button" class="dropdown-item" (click)="openBrokenForm()"><i class="fa fa-wrench me-2"></i>Broken</button></li>
+            <li><button type="button" class="dropdown-item" (click)="openDisposeForm()"><i class="fa fa-trash me-2"></i>Dispose</button></li>
+            <li><button type="button" class="dropdown-item" (click)="openRepairForm()"><i class="fa fa-cog me-2"></i>Repair</button></li>
+            <li><button type="button" class="dropdown-item" (click)="openLostForm()"><i class="fa fa-search me-2"></i>Lost</button></li>
+            <li><button type="button" class="dropdown-item" (click)="openSellForm()"><i class="fa fa-money me-2"></i>Sell</button></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button type="button" class="dropdown-item" (click)="transferOpen()"><img src="/assets/images/exchange.png" alt="" class="me-2" style="height:14px; vertical-align: middle;">Transfer</button></li>
+            <li><button type="button" class="dropdown-item" (click)="openReqApt()"><img src="/assets/images/copy.png" alt="" class="me-2" style="height:14px; vertical-align: middle;">Clone</button></li>
+            <li><button type="button" class="dropdown-item" (click)="openacc()"><i class="fa fa-plus me-2"></i>Accessories</button></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="asset-detail-card card">
+        <div class="card-header asset-detail-card-header">
+          <h2 class="asset-detail-card-title mb-0">Asset info</h2>
+        </div>
+        <div class="card-body">
+          <dl class="asset-detail-dl">
+            <div class="asset-detail-dl-row"><dt>Description</dt><dd>{{ asset?.description || '—' }}</dd></div>
+            <div class="asset-detail-dl-row"><dt>Category</dt><dd>{{ asset?.categoryName || '—' }}</dd></div>
+            <div class="asset-detail-dl-row"><dt>Department</dt><dd>{{ asset?.departmentName || '—' }}</dd></div>
+            <div class="asset-detail-dl-row"><dt>Model</dt><dd>{{ asset?.modelName || '—' }}</dd></div>
+            <div class="asset-detail-dl-row"><dt>Asset state</dt><dd>{{ asset?.stateName || '—' }}</dd></div>
+            <div class="asset-detail-dl-row"><dt>Assigned to</dt><dd>{{ asset?.assignedToName || asset?.data?.assignedToName || asset?.assignedTo || '—' }}</dd></div>
+            <div class="asset-detail-dl-row"><dt>Last scanned</dt><dd>{{ (asset?.lastScannedDate || asset?.data?.lastScannedDate) ? ((asset?.lastScannedDate || asset?.data?.lastScannedDate) | dateFormat) : '—' }}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="asset-detail-card card">
+        <div class="card-header asset-detail-card-header">
+          <h2 class="asset-detail-card-title mb-0">Purchase &amp; location</h2>
+        </div>
+        <div class="card-body">
+          <dl class="asset-detail-dl">
+            <div class="asset-detail-dl-row"><dt>Purchased from</dt><dd>{{ asset?.vendorName || '—' }}</dd></div>
+            <div class="asset-detail-dl-row"><dt>Purchased date</dt><dd>{{ asset?.purchasedOn | dateFormat }}</dd></div>
+            <div class="asset-detail-dl-row"><dt>Purchased cost</dt><dd>{{ (asset?.cost != null && asset?.cost !== '') ? (asset?.cost | number:'1.2-2') + ' ' + (asset?.currency || 'USD') : '—' }}</dd></div>
+            <div class="asset-detail-dl-row"><dt>Manufacturer</dt><dd>{{ asset?.manfacturerName || '—' }}</dd></div>
+            <div class="asset-detail-dl-row"><dt>Serial number</dt><dd>{{ asset?.serialNumber || '—' }}</dd></div>
+            <div class="asset-detail-dl-row"><dt>Funding source</dt><dd>{{ asset?.fundingSourceName || asset?.data?.fundingSourceName || asset?.fundName || asset?.fundingSource || '—' }}</dd></div>
+            <div class="asset-detail-dl-row"><dt>Site</dt><dd>{{ asset?.siteName || asset?.data?.siteName || asset?.site || '—' }}</dd></div>
+            <div class="asset-detail-dl-row"><dt>Building</dt><dd>{{ asset?.buildingName || asset?.data?.buildingName || asset?.building || '—' }}</dd></div>
+            <div class="asset-detail-dl-row"><dt>Room</dt><dd>{{ asset?.roomName || asset?.data?.roomName || asset?.room || '—' }}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="asset-detail-card card">
+        <div class="card-header asset-detail-card-header">
+          <h2 class="asset-detail-card-title mb-0">Asset Image</h2>
+        </div>
+        <div class="card-body">
+          <div class="asset-detail-card-image-wrap" style="height: 200px;">
+            <img [src]="assetImagePreviewUrl" alt="{{ asset?.assetName || 'Asset' }}"
+              class="asset-detail-card-image"
+               />
+          </div>
+          <div class="asset-detail-image-upload mt-2">
+            <div class="asset-detail-image-upload-actions">
+              <input type="file" class="asset-detail-image-file-input" id="asset-detail-card-image-file"
+                accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                (change)="onAssetDetailCardImageSelected($event)">
+              <label class="btn btn-sm btn-asset-detail-image-upload" for="asset-detail-card-image-file">
+                <i class="fa fa-cloud-upload" aria-hidden="true"></i> Upload image
+              </label>
+              <span *ngIf="assetImageUploading" class="text-muted small ms-2" aria-live="polite">Uploading…</span>
+            </div>
+            <p class="text-muted small mb-0 mt-1">JPG, PNG, or WEBP; max 20 MB. Saves to the asset immediately.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4 mt-0">
+    <div class="col-lg-6">
+      <div class="asset-detail-card card">
+        <div class="card-header asset-detail-card-header">
+          <h2 class="asset-detail-card-title mb-0">Depreciation &amp; coverage</h2>
+        </div>
+        <div class="card-body">
+          <dl class="asset-detail-dl" *ngIf="getDepreciationSummary() as dep">
+            <div class="asset-detail-dl-row"><dt>Depreciation</dt><dd>{{ dep.enabled ? 'Yes' : 'No' }}</dd></div>
+            <ng-container *ngIf="dep.enabled">
+              <div class="asset-detail-dl-row" *ngIf="dep.method"><dt>Method</dt><dd>{{ dep.method }}</dd></div>
+              <div class="asset-detail-dl-row" *ngIf="dep.assetLife"><dt>Asset life</dt><dd>{{ dep.assetLife }}</dd></div>
+              <div class="asset-detail-dl-row" *ngIf="dep.salvageValue != null"><dt>Salvage value</dt><dd>{{ dep.salvageValue }}</dd></div>
+              <div class="asset-detail-dl-row" *ngIf="dep.dateAcquired"><dt>Date acquired</dt><dd>{{ dep.dateAcquired | dateFormat }}</dd></div>
+              <div class="asset-detail-dl-row" *ngIf="dep.currentBookValue != null"><dt>Current book value</dt><dd>{{ dep.currentBookValue | number:'1.2-2' }}</dd></div>
+            </ng-container>
+          </dl>
+          <dl class="asset-detail-dl" *ngIf="!getDepreciationSummary()">
+            <div class="asset-detail-dl-row"><dt>Depreciation</dt><dd>—</dd></div>
+          </dl>
+          <dl class="asset-detail-dl mt-2">
+            <div class="asset-detail-dl-row"><dt>Warranty</dt><dd>{{ getWarrantySummary() }}</dd></div>
+            <div class="asset-detail-dl-row"><dt>Insurance</dt><dd>{{ getInsuranceSummary() }}</dd></div>
+            <div class="asset-detail-dl-row"><dt>Contract</dt><dd>{{ getContractSummary() }}</dd></div>
+            <div class="asset-detail-dl-row" *ngIf="getNextServiceDue() as nextDue"><dt>Next service due</dt><dd>{{ nextDue | dateFormat }}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<div class="container-fluid px-0">
+  <div class="asset-detail-tabs card mt-4">
+  <ul class="nav asset-detail-nav-tabs" id="myTab" role="tablist">
+    <li class="nav-item"><a class="nav-link active show" id="deperation-04-tab" data-bs-toggle="tab" href="#deperation-04" role="tab">Depreciation</a></li>
+    <li class="nav-item"><a class="nav-link" id="portfolio-04-tab" data-bs-toggle="tab" href="#portfolio-04" role="tab">Incident</a></li>
+    <li class="nav-item"><a class="nav-link" id="contact-04-tab" data-bs-toggle="tab" href="#contact-04" role="tab">Asset Audit</a></li>
+    <li class="nav-item"><a class="nav-link" id="inspections-tab" data-bs-toggle="tab" href="#inspections-pane" role="tab">Inspections</a></li>
+    <li class="nav-item"><a class="nav-link" id="notification-04-tab" data-bs-toggle="tab" href="#notification-04" role="tab">Notification</a></li>
+    <li class="nav-item"><a class="nav-link" id="timeline-04-tab" data-bs-toggle="tab" href="#timeline-04" role="tab">Asset History</a></li>
+    <li class="nav-item"><a class="nav-link" id="Accessories-04-tab" data-bs-toggle="tab" href="#Accessories-04" role="tab">Links</a></li>
+    <li class="nav-item"><a class="nav-link" id="attributes-tab" data-bs-toggle="tab" href="#attributes-pane" role="tab">Attributes</a></li>
+    <li class="nav-item"><a class="nav-link" id="documents-04-tab" data-bs-toggle="tab" href="#documents-04" role="tab">Documents</a></li>
+    <li class="nav-item"><a class="nav-link" id="warranty-tab" data-bs-toggle="tab" href="#warranty-04" role="tab">Warranty</a></li>
+    <li class="nav-item"><a class="nav-link" id="insurance-tab" data-bs-toggle="tab" href="#insurance-04" role="tab">Insurance</a></li>
+    <li class="nav-item"><a class="nav-link" id="contract-tab" data-bs-toggle="tab" href="#contract-04" role="tab">Contract</a></li>
+    <li class="nav-item"><a class="nav-link" id="spare-tab" data-bs-toggle="tab" href="#spare-04" role="tab">Parts</a></li>
+    <li class="nav-item"><a class="nav-link" id="service-tab" data-bs-toggle="tab" href="#service-04" role="tab">Service</a></li>
+    <li class="nav-item"><a class="nav-link" id="case-tab" data-bs-toggle="tab" href="#case-04" role="tab">Cases</a></li>
+    <li class="nav-item" *ngIf="showConditionTab"><a class="nav-link" id="condition-tab" data-bs-toggle="tab" href="#condition-04" role="tab">Condition</a></li>
+    <li class="nav-item" *ngIf="showValuationTab"><a class="nav-link" id="valuation-tab" data-bs-toggle="tab" href="#valuation-04" role="tab">Valuation</a></li>
+    <li class="nav-item" *ngIf="showLifecycleTab"><a class="nav-link" id="lifecycle-tab" data-bs-toggle="tab" href="#lifecycle-04" role="tab">Lifecycle Status</a></li>
+    <li class="nav-item" *ngIf="showCustodyTab"><a class="nav-link" id="custody-tab" data-bs-toggle="tab" href="#custody-04" role="tab">Custody</a></li>
+    <li class="nav-item" *ngIf="showOwnershipTab"><a class="nav-link" id="ownership-tab" data-bs-toggle="tab" href="#ownership-04" role="tab">Ownership</a></li>
+  </ul>
+  <div id="transferform" class="modal asset-detail-modal fade hide">
+    <div class="modal-dialog modal-dialog-centered modal-md">
+      <div class="modal-content asset-detail-modal-content">
+        <div class="modal-header asset-detail-modal-header">
+          <h4 class="modal-title">Transfer</h4>
+          <button type="button" class="btn asset-detail-modal-close" (click)="transferCloseModal()">&times;</button>
+        </div>
+        <form class="form" [formGroup]="transferform">
+
+
+          <div class="col-sm-12">
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group mg">
+                  <label for="sourcefund">Cost Center
+                  </label>
+                  <select class="form-control" id="sourcefund" placeholder="select" formControlName="fundingSource">
+                    <option [ngValue]="null" [disabled]="true">{{'CMO.C-137'|translate}}</option>
+                    <option *ngFor="let sourcefund of sourcefunds" value="{{sourcefund.fundId}}">{{sourcefund.fundName}}
+                    </option>
+                  </select>
+
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+
+          <div class="col-sm-12">
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group mg">
+                  <label for="branch">site</label>
+                  <select class="form-control" id="branch" placeholder="select" formControlName="site">
+                    <option [ngValue]="null" [disabled]="true">{{'CMO.C-137'|translate}}</option>
+                    <option *ngFor="let branch of branchs" value="{{branch.branchId}}">{{branch.branchName}} </option>
+                  </select>
+
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+
+          <div class="col-sm-12">
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group mg">
+                  <label for="assetName">building</label>
+                  <select class="form-control" id="building" placeholder="select" formControlName="building">
+                    <option [ngValue]="null" [disabled]="true">{{'CMO.C-137'|translate}}</option>
+                    <option *ngFor="let building of buildings" value="{{building.buildingId}}">{{building.buildingName}}
+                    </option>
+                  </select>
+
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+
+
+          <div class="col-sm-12">
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group mg">
+                  <label for="branch">Department</label>
+                  <select class="form-control" id="department" placeholder="select" formControlName="department">
+                    <option [ngValue]="null" [disabled]="true">{{'CMO.C-137'|translate}}</option>
+                    <option *ngFor="let department of departments" value="{{department.departmentId}}">
+                      {{department.departmentName}} </option>
+                  </select>
+
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="col-sm-12">
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group mg">
+                  <label for="branch">Room</label>
+                  <select class="form-control" id="room" placeholder="select" formControlName="room">
+                    <option [ngValue]="null" [disabled]="true">{{'CMO.C-137'|translate}}</option>
+                    <option *ngFor="let room of rooms" value="{{room.roomId}}">{{room.roomName}} </option>
+                  </select>
+
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+
+          <div class="asset-detail-modal-footer">
+            <button class="btn btn-asset-cancel" type="button" (click)="transferCloseModal()">Cancel</button>
+            <button class="btn btn-asset-submit" type="submit" (click)="savetransferForm()">Submit</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="cloneform" class="modal asset-detail-modal fade hide">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content asset-detail-modal-content">
+        <div class="modal-header asset-detail-modal-header">
+          <h4 class="modal-title">Clone asset</h4>
+          <button type="button" class="btn asset-detail-modal-close" (click)="closeModal()">&times;</button>
+        </div>
+        <form class="form" [formGroup]="cloneform">
+          <!-- <form name="cloneform" class="form-validation" [formGroup]="cloneform"> -->
+          <div class="row">
+            <div class="col-sm-8">
+              <div class="row">
+                <div class="col-sm-12">
+                  <div class="form-group mg">
+                    <label for="assetName">Asset name</label>
+                    <input type="text" class="form-control" id="assetName" autofocus
+                      placeholder="{{'AssetState.AS-103'|translate}}" formControlName="assetName">
+                    <div
+                      *ngIf="cloneform.controls['assetName'].invalid && (cloneform.controls['assetName'].dirty || cloneform.controls['assetName'].touched)"
+                      class="text-danger fs-12">
+                      <div *ngIf="cloneform.controls['assetName']?.errors?.['required']">
+                        {{'CMO.C-104'|translate}}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row">
+                <div class="col-sm-12">
+                  <div class="form-group mg">
+                    <label for="description">Description </label>
+                    <input type="text" class="form-control" id="description" autofocus
+                      placeholder="{{'VENDOR.V-106'|translate}}" formControlName="description">
+                    <div
+                      *ngIf="cloneform.controls['description'].invalid && (cloneform.controls['description'].dirty || cloneform.controls['description'].touched)"
+                      class="text-danger fs-12">
+                      <div *ngIf="cloneform.controls['description']?.errors?.['required']">
+                        {{'CMO.C-104'|translate}}
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+
+
+              <div class="row">
+                <div class="col-sm-6">
+                  <div class="form-group mg">
+                    <label for="category">Category </label>
+                    <ng-select id="category" formControlName="category">
+                      <ng-option value="null" disabled="true">Select </ng-option>
+                      <ng-option *ngFor="let c of masterData.category"
+                        value="{{c['id']}}">{{c['description']}}</ng-option>
+                    </ng-select>
+                    <div
+                      *ngIf="cloneform.controls['category'].invalid && (cloneform.controls['category'].dirty || cloneform.controls['category'].touched)"
+                      class="text-danger fs-12">
+                      <div *ngIf="cloneform.controls['category']?.errors?.['required']">
+                        {{'CMO.C-104'|translate}}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-sm-6">
+                  <div class="form-group mg">
+                    <label for="assetState">State </label>
+                    <ng-select id="assetState" value="{{asset?.data?.assetState}}" formControlName="assetState">
+                      <ng-option value="null" disabled="true">Select </ng-option>
+                      <ng-option *ngFor="let s of masterData.state" value="{{s['id']}}">{{s['assetState']}}</ng-option>
+                    </ng-select>
+                    <div
+                      *ngIf="cloneform.controls['assetState'].invalid && (cloneform.controls['assetState'].dirty || cloneform.controls['assetState'].touched)"
+                      class="text-danger fs-12">
+                      <div *ngIf="cloneform.controls['assetState']?.errors?.['required']">
+                        {{'CMO.C-104'|translate}}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-4">
+              <div class="col-md-12">
+
+                <div class="form-group mg">
+                  <label class="form-label">Asset Image</label>
+
+                  <div class="uploadImageWrapper">
+
+                    <div class="col-md-12 border-right">
+                      <div class="d-flex flex-column align-items-center text-center">
+                        <img src={{ImageURL}} class="rounded-circle asst-img" width="150px" alt="">
+                      </div>
+                    </div>
+                    <!-- END SIDEBAR USER TITLE -->
+                    <!-- SIDEBAR BUTTONS -->
+                    <div class="profile-userbuttons">
+                      <div class="custom-file-upload wid100 text-white text-center">
+                        <label for="clone-modal-asset-image-file" *ngIf="ImageURL == '/assets/images/avatar/avatar-1.png'">
+                          <em class="fa fa-cloud-upload"></em> Upload Image
+                        </label>
+                        <label for="clone-modal-asset-image-file" *ngIf="ImageURL != '/assets/images/avatar/avatar-1.png'">
+                          <em class="fa fa-cloud-upload"></em> Upload Image
+                        </label>
+                        <input id="clone-modal-asset-image-file" type="file" accept=".png, .jpg, .jpeg, .webp, image/png, image/jpeg, image/webp"
+                          (change)="onFileSelect($event, '', 'assetImage')" />
+                      </div>
+                    </div>
+
+                  </div>
+
+                </div>
+
+              </div>
+            </div>
+          </div>
+          <h6 class="ml">ASSET PURCHASE</h6>
+
+          <div class="row">
+            <div class="col-sm-4">
+              <div class="form-group mg">
+                <label for="vendor">Vendor</label>
+                <ng-select id="vendor" value="{{asset?.data?.vendor}}" formControlName="vendor">
+                  <ng-option value="null" disabled="true" [defaultSelected]="true">Select </ng-option>
+                  <ng-option *ngFor="let v of masterData.vendor" value="{{v['vendorId']}}">{{v['name']}}</ng-option>
+                </ng-select>
+                <div
+                  *ngIf="cloneform.controls['vendor'].invalid && (cloneform.controls['vendor'].dirty || cloneform.controls['vendor'].touched)"
+                  class="text-danger fs-12">
+                  <div *ngIf="cloneform.controls['vendor']?.errors?.['required']">
+                    {{'CMO.C-104'|translate}}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-sm-4">
+              <div class="form-group mg">
+                <label for="model">Model </label>
+                <ng-select id="model" value="{{asset?.data?.model}}" formControlName="model">
+                  <ng-option value="null" disabled="true">Select </ng-option>
+                  <ng-option *ngFor="let m of masterData.model" value="{{m['modelId']}}">{{m['modelName']}}</ng-option>
+                </ng-select>
+                <div
+                  *ngIf="cloneform.controls['model'].invalid && (cloneform.controls['model'].dirty || cloneform.controls['model'].touched)"
+                  class="text-danger fs-12">
+                  <div *ngIf="cloneform.controls['model']?.errors?.['required']">
+                    {{'CMO.C-104'|translate}}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-sm-4">
+              <div class="form-group mg">
+                <label for="manufacturer">Manufacturer</label>
+                <ng-select id="manufacturer" value="{{asset?.data?.manufacturer}}" formControlName="manufacturer">
+                  <ng-option value="null" disabled="true">Select </ng-option>
+                  <ng-option *ngFor="let m of masterData.manufacturer"
+                    value="{{m['manufacturerId']}}">{{m['manufacturerName']}}
+                  </ng-option>
+                </ng-select>
+                <div
+                  *ngIf="cloneform.controls['manufacturer'].invalid && (cloneform.controls['manufacturer'].dirty || cloneform.controls['manufacturer'].touched)"
+                  class="text-danger fs-12">
+                  <div *ngIf="cloneform.controls['manufacturer']?.errors?.['required']">
+                    {{'CMO.C-104'|translate}}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+
+          <div class="row">
+
+
+            <div class="col-sm-4">
+              <div class="form-group mg">
+                <label for="serialNumber">Serial Number</label>
+                <input type="text" class="form-control" id="serialNumber" autofocus
+                  placeholder="{{'MANUFACTURER.M-105'|translate}}" formControlName="serialNumber">
+                <div
+                  *ngIf="cloneform.controls['serialNumber'].invalid && (cloneform.controls['serialNumber'].dirty || cloneform.controls['serialNumber'].touched)"
+                  class="text-danger fs-12">
+                  <div *ngIf="cloneform.controls['serialNumber']?.errors?.['required']">
+                    {{'CMO.C-104'|translate}}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-sm-4">
+              <div class="form-group mg ">
+                <label for="purchasedOn">Purchased Date</label>
+                <input class="form-control" type="text" maxlength="10" id="purchasedOn" placeholder="DD-MM-YYYY"
+                  formControlName="purchasedOn" #dp="bsDatepicker" bsDatepicker
+                  [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" />
+                <div
+                  *ngIf="cloneform.controls['purchasedOn'].invalid && (cloneform.controls['purchasedOn'].dirty || cloneform.controls['purchasedOn'].touched)"
+                  class="text-danger fs-12">
+                  <div *ngIf="cloneform.controls['purchasedOn']?.errors?.['required']">
+                    {{'CMO.C-104'|translate}}
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <div class="col-sm-4">
+              <div class="form-group mg">
+                <label for="cost">Purchased Cost(USD)*</label>
+                <input type="text" class="form-control" id="cost" formControlName="cost"
+                  placeholder="Enter purchased cost">
+                <div
+                  *ngIf="cloneform.controls['cost'].invalid && (cloneform.controls['cost'].dirty || cloneform.controls['cost'].touched)"
+                  class="text-danger fs-12">
+                  <div *ngIf="cloneform.controls['cost']?.errors?.['required']">
+                    {{'CMO.C-104'|translate}}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+
+
+
+
+          <h6 class="ml">ASSET LOCATION</h6>
+
+
+
+          <div class="row">
+            <div class="col-sm-4">
+              <div class="form-group mg">
+                <label for="department">Department</label>
+                <ng-select id="department" formControlName="department">
+                  <ng-option value="null" disabled="true">Select </ng-option>
+                  <ng-option *ngFor="let d of masterData.department"
+                    value="{{d['departmentId']}}">{{d['departmentName']}}
+                  </ng-option>
+                </ng-select>
+                <div
+                  *ngIf="cloneform.controls['department'].invalid && (cloneform.controls['department'].dirty || cloneform.controls['department'].touched)"
+                  class="text-danger fs-12">
+                  <div *ngIf="cloneform.controls['department']?.errors?.['required']">
+                    {{'CMO.C-104'|translate}}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+
+            <div class="col-sm-4">
+              <div class="form-group mg">
+                <label for="fundingSource">Funding Source </label>
+                <ng-select id="fundingSource" formControlName="fundingSource">
+                  <ng-option value="null" disabled="true">Select </ng-option>
+                  <ng-option *ngFor="let f of masterData.fundingSource"
+                    value="{{f['fundId']}}">{{f['fundName']}}</ng-option>
+                </ng-select>
+                <div
+                  *ngIf="cloneform.controls['fundingSource'].invalid && (cloneform.controls['fundingSource'].dirty || cloneform.controls['fundingSource'].touched)"
+                  class="text-danger fs-12">
+                  <div *ngIf="cloneform.controls['fundingSource']?.errors?.['required']">
+                    {{'CMO.C-104'|translate}}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-sm-4">
+              <div class="form-group mg">
+                <label for="assignedTo">Assign To </label>
+                <ng-select id="assignedTo" formControlName="assignedTo">
+                  <ng-option value="null" disabled="true">Select </ng-option>
+                  <ng-option *ngFor="let u of masterData.assignedTo"
+                    value="{{u['userId']}}">{{u['firstName']}}</ng-option>
+                </ng-select>
+                <div
+                  *ngIf="cloneform.controls['assignedTo'].invalid && (cloneform.controls['assignedTo'].dirty || cloneform.controls['assignedTo'].touched)"
+                  class="text-danger fs-12">
+                  <div *ngIf="cloneform.controls['assignedTo']?.errors?.['required']">
+                    {{'CMO.C-104'|translate}}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+
+          </div>
+
+
+          <div class="row">
+            <div class="col-sm-4">
+              <div class="form-group mg">
+                <label for="site">Site</label>
+                <ng-select id="site" formControlName="site">
+                  <ng-option value="null" disabled="true">Select </ng-option>
+                  <ng-option *ngFor="let s of masterData.site" value="{{s['branchId']}}">{{s['branchName']}}</ng-option>
+                </ng-select>
+                <div
+                  *ngIf="cloneform.controls['site'].invalid && (cloneform.controls['site'].dirty || cloneform.controls['site'].touched)"
+                  class="text-danger fs-12">
+                  <div *ngIf="cloneform.controls['site']?.errors?.['required']">
+                    {{'CMO.C-104'|translate}}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-sm-4">
+              <div class="form-group mg">
+                <label for="building">Building</label>
+                <ng-select id="building" formControlName="building">
+                  <ng-option value="null" disabled="true">Select </ng-option>
+                  <ng-option *ngFor="let b of masterData.building"
+                    value="{{b['buildingId']}}">{{b['buildingName']}}</ng-option>
+                </ng-select>
+                <div
+                  *ngIf="cloneform.controls['building'].invalid && (cloneform.controls['building'].dirty || cloneform.controls['building'].touched)"
+                  class="text-danger fs-12">
+                  <div *ngIf="cloneform.controls['building']?.errors?.['required']">
+                    {{'CMO.C-104'|translate}}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-4">
+              <div class="form-group mg">
+                <label for="room">Room</label>
+                <ng-select id="site" formControlName="room">
+                  <ng-option value="null" disabled="true">Select </ng-option>
+                  <ng-option *ngFor="let r of masterData?.room" value="{{r['roomId']}}">{{r['roomName']}}</ng-option>
+                </ng-select>
+                <div
+                  *ngIf="cloneform.controls['room'].invalid && (cloneform.controls['room'].dirty || cloneform.controls['room'].touched)"
+                  class="text-danger fs-12">
+                  <div *ngIf="cloneform.controls['room']?.errors?.['required']">
+                    {{'CMO.C-104'|translate}}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+
+
+          <h6 class="ml">ASSET DEPRECIATION</h6>
+          <div class="row">
+            <div class="col-md-10">
+              <div class="form-group mg">
+                <label class="form-label">
+                </label>
+                <div class="switch-field">
+
+                  <input id="hd_yes" type="radio" value="true" formControlName="depreciation" (change)="shownHd()" />
+                  <label for="hd_yes">Yes</label>
+
+                  <input id="hd_no" type="radio" value="false" formControlName="depreciation" (change)="removeHd()" />
+                  <label for="hd_no">No</label>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <ng-container *ngIf="isShownHd">
+            <div class="row">
+              <div class="col-sm-3">
+                <div class="form-group mg">
+                  <label for="depreciationMethod">Depreciation Method</label>
+
+
+
+                  <ng-select id="depreciationMethod" formControlName="depreciationMethod">
+                    <ng-option value="null" disabled="true"> Select Depreciation method</ng-option>
+                    <ng-option value="Straight Line">Straight Line</ng-option>
+                    <ng-option value="Double Declining Balance">Double Declining Balance</ng-option>
+                    <ng-option value="150% Declining Balance">150% Declining Balance</ng-option>
+                    <ng-option value="Sum of the Year's Digits">Sum of the Year's Digits</ng-option>
+                  </ng-select>
+                  <div
+                    *ngIf="cloneform.controls['depreciationMethod'].invalid && (cloneform.controls['depreciationMethod'].dirty || cloneform.controls['depreciationMethod'].touched)"
+                    class="text-danger fs-12">
+                    <div *ngIf="cloneform.controls['depreciationMethod']?.errors?.['required']">
+                      {{'CMO.C-104'|translate}}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-3">
+                <div class="form-group">
+                  <label for="assetLife">Asset Life(Month)*</label>
+                  <input type="text" class="form-control" id="assetLife" formControlName="assetLife"
+                    placeholder="Enter asset life">
+                  <div
+                    *ngIf="cloneform.controls['assetLife'].invalid && (cloneform.controls['assetLife'].dirty || cloneform.controls['assetLife'].touched)"
+                    class="text-danger fs-12">
+                    <div *ngIf="cloneform.controls['assetLife']?.errors?.['required']">
+                      {{'CMO.C-104'|translate}}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+
+
+
+              <div class="col-sm-3">
+                <div class="form-group mg">
+                  <label for="salvageValue">Salvage Value(USD)*</label>
+                  <input type="text" class="form-control" id="salvageValue" formControlName="salvageValue"
+                    placeholder="Enter salvage value">
+                  <div
+                    *ngIf="cloneform.controls['salvageValue'].invalid && (cloneform.controls['salvageValue'].dirty || cloneform.controls['salvageValue'].touched)"
+                    class="text-danger fs-12">
+                    <div *ngIf="cloneform.controls['salvageValue']?.errors?.['salvageValue']">
+                      {{'CMO.C-104'|translate}}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-sm-3">
+                <div class="form-group mg">
+                  <label for="dateAcquired">Date Acquired*</label>
+
+                  <input class="form-control" type="text" maxlength="10" id="dateAcquired" placeholder="DD-MM-YYYY"
+                    formControlName="dateAcquired" #dp="bsDatepicker" bsDatepicker
+                    [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" />
+                  <div
+                    *ngIf="cloneform.controls['dateAcquired'].invalid && (cloneform.controls['dateAcquired'].dirty || cloneform.controls['dateAcquired'].touched)"
+                    class="text-danger fs-12">
+                    <div *ngIf="cloneform.controls['dateAcquired']?.errors?.['required']">
+                      {{'CMO.C-104'|translate}}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </ng-container>
+          <!-- </form> -->
+          <div class="row mt-3">
+            <div class="text-center mb">
+              <button class="btn btn-primary" type="submit" (click)="saveForm()">
+                Submit
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+<div id="associateform" class="modal fade hide">
+  <div class="modal-dialog customModal modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title" id="modal-basic-title"> Accessories
+        </h4>
+        <button type="button" class="btn btn-danger" aria-label="Close" id="associateform"
+          (click)="associatecloseModal()">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <form class="form" [formGroup]="associateform">
+        <div class="row">
+
+          <div class="col-sm-6 mg">
+            <div class="form-group margin">
+              <label for="description">Asset</label>
+              <ng-select [multiple]="true" id="assetName" placeholder="select" formControlName="associate">
+                <ng-option value="null" disabled="true" [defaultSelected]="true">Select </ng-option>
+                <ng-option *ngFor="let assetassociate of assetassociates "
+                  value="{{assetassociate['assetId']}}">{{assetassociate['assetName']}}</ng-option>
+              </ng-select>
+            </div>
+          </div>
+
+
+        </div>
+        <div class="row mt-3">
+          <div class="text-center mb">
+            <button class="btn btn-primary" type="submit" (click)="saveassociateForm()">
+              Submit
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+
+  <div class="tab-content asset-detail-tab-content h-p100" id="myTabContent">
+    <div class="tab-pane fade active show h-p100 ovr-style example" id="deperation-04" role="tabpanel"
+      aria-labelledby="deperation-04-tab">
+
+      <h5>Depreciation</h5>
+      <div *ngIf="isDepreciationEnabled()" class="chartBorder">
+        <div class="chartWapper">
+          <p>Depreciation yearly <stats class=""></stats>
+          </p>
+          <highcharts-chart [Highcharts]="Highcharts" [options]="linechart"
+            style="width: 100%; height: 250px; display: block;">
+          </highcharts-chart>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-12">
+          <div class="table-responsive">
+            <table class="table mt-3 with-border">
+              <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+              <thead>
+                <tr>
+
+                  <th class="bb-2">Year</th>
+                  <th class="bb-2">Depreciation</th>
+                  <th class="bb-2">Accumulated Deprecation</th>
+                  <th class="bb-2">Book value</th>
+                  <th class="bb-2">Remaining Life</th>
+                </tr>
+              </thead>
+              <tbody>
+                <ng-container *ngIf="isDepreciationEnabled() && deperations.depreciations?.length > 0; else noItems">
+                  <tr *ngFor="let d of deperations.depreciations; ">
+                    <td>{{d.year}}</td>
+                    <td>{{d.depreciation | number}}</td>
+                    <td>{{d.accDepreciation | number}}</td>
+                    <td>{{d.assetValue | number}}</td>
+                    <td>{{d.remainderLife}} months</td>
+                  </tr>
+                </ng-container>
+                <ng-template #noItems>
+                  <tr class="text-center pt-10 pb-10">
+                    <td colspan="9">
+                      <p class="noVeteranData">
+                        No records to display
+                      </p>
+                    </td>
+                  </tr>
+                </ng-template>
+              </tbody>
+            </table>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-pane fade h-p100" id="spare-04" role="tabpanel" aria-labelledby="spare-04-tab">
+      <h5 class="wd-20">Parts</h5>
+      <div class="btn-insurance">
+        <button class="btn btn-md btn-primary" (click)="openSpare()">+ Link Parts</button>
+      </div>
+
+      <div class="row">
+        <div class="col-12">
+          <div class="table-responsive">
+            <table class="table mt-3 with-border">
+              <thead>
+                <tr>
+                  <th class="bb-2">Number</th>
+                  <th class="bb-2">Name</th>
+                  <th class="bb-2">Quantity</th>
+                  <th class="bb-2">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <ng-container *ngIf="spareData?.length > 0; else noItems">
+                  <tr *ngFor="let spare of spareData | filter: searchEnquiry | paginate: { itemsPerPage: 5, currentPage: p, totalItems: spareData?.length }; let i = index; ">
+                    <td>{{spare?.partNumber}}</td>
+                    <td>{{spare?.partName}}</td>
+                    <td>{{spare?.partQuantity}}</td>
+                    <td><button (click)="openDeleteSpareModal(spare.spareId, deleteSpareModal)">Unlink</button></td>
+                  </tr>
+                </ng-container>
+                <ng-template #noItems>
+                  <tr class="text-center pt-10 pb-10">
+                    <td colspan="9">
+                      <p class="noVeteranData">
+                        No records to display
+                      </p>
+                    </td>
+                  </tr>
+                </ng-template>
+              </tbody>
+            </table>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-pane fade h-p100" id="service-04" role="tabpanel" aria-labelledby="service-04-tab">
+      <h5 class="wd-20">Service</h5>
+      <div class="btn-insurance">
+        <button class="btn btn-md btn-primary" (click)="openServiceModal()">+ Create service</button>
+      </div>
+      <div class="row">
+        <div class="col-12">
+          <div class="table-responsive">
+            <table class="table mt-3 with-border">
+              <thead>
+                <tr>
+                  <th class="bb-2">Service type</th>
+                  <th class="bb-2">Description</th>
+                  <th class="bb-2">Active</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of assetServiceList; let i = index">
+                  <td>{{ row?.serviceType || row?.serviceTypeName || getServiceTypeLabelService(row.serviceTypeId || row?.serviceType?.serviceTypeId || row?.id) }}</td>
+                  <td>{{ row?.description || '-' }}</td>
+                  <td>
+                    <div class="form-check form-switch asset-service-link-switch mb-0">
+                      <input
+                        type="checkbox"
+                        class="form-check-input"
+                        role="switch"
+                        [id]="'asset-svc-link-' + i"
+                        [checked]="isVendorServiceActive(row)"
+                        [disabled]="isVendorServiceToggleDisabled(row)"
+                        (change)="onVendorServiceStatusToggle($event, row)"
+                        [attr.aria-label]="'Service active; toggle to change status'" />
+                    </div>
+                  </td>
+                </tr>
+                <tr *ngIf="assetServiceList.length === 0">
+                  <td colspan="3" class="text-center pt-10 pb-10">No service types linked for this asset.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-pane fade h-p100" id="case-04" role="tabpanel" aria-labelledby="case-04-tab">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h3 class="asset-detail-tab-title mb-0">Cases</h3>
+        <button type="button" class="btn btn-asset-add" (click)="openCaseLinkForm()">+ Link Case</button>
+      </div>
+      <div class="table-responsive">
+            <table class="table asset-detail-table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th class="bb-2">Case Number</th>
+                  <th class="bb-2">Case Title</th>
+                  <th class="bb-2">Case Type</th>
+                  <th class="bb-2">Status</th>
+                  <th class="bb-2">Linked Date</th>
+                  <th class="bb-2">Link Reason</th>
+                  <th class="bb-2">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <ng-container *ngIf="caseData?.length > 0; else noCaseItems">
+                  <tr *ngFor="let caseMapping of caseData | filter: searchEnquiry | paginate: { itemsPerPage: 5, currentPage: p, totalItems: caseData?.length }; let i = index; ">
+                    <td><a (click)="viewCase(caseMapping.caseId)" class="asset-detail-link">{{caseMapping.case?.caseNumber || caseMapping.caseNumber}}</a></td>
+                    <td>{{caseMapping.case?.caseTitle || caseMapping.caseTitle}}</td>
+                    <td>{{caseMapping.case?.caseType || caseMapping.caseType}}</td>
+                    <td>{{caseMapping.status}}</td>
+                    <td>{{caseMapping.linkedDate | dateFormat}}</td>
+                    <td>{{caseMapping.linkReason}}</td>
+                    <td><button type="button" class="btn btn-asset-delete-sm" (click)="unlinkCase(caseMapping.id, unlinkConfirmModal)">Unlink</button></td>
+                  </tr>
+                </ng-container>
+                <ng-template #noCaseItems>
+                  <tr class="text-center pt-10 pb-10">
+                    <td colspan="7">
+                      <p class="asset-detail-empty mb-0">
+                        No records to display
+                      </p>
+                    </td>
+                  </tr>
+                </ng-template>
+              </tbody>
+            </table>
+      </div>
+    </div>
+
+    <div class="tab-pane fade h-p100" id="portfolio-04" role="tabpanel" aria-labelledby="portfolio-04-tab">
+      <div class="tab-pane fade active show h-p100" id="home-04" role="tabpanel" aria-labelledby="home-04-tab">
+
+        <h5>Incident</h5>
+        <div class="row">
+          <div class="col-12">
+            <div class="table-responsive">
+              <table class="table mt-3 with-border asset-detail-table">
+                <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+                <thead>
+                  <tr>
+                    <th class="bb-2">ID</th>
+                    <th class="bb-2">Asset</th>
+                    <th class="bb-2">Subject</th>
+                    <th class="bb-2">Priority</th>
+                    <th class="bb-2">Incident Type</th>
+                    <th class="bb-2">Status</th>
+                    <th class="bb-2">Assigned to</th>
+                    <th class="bb-2">Date</th>
+                    <th class="bb-2 text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <ng-container *ngIf="incident?.length > 0; else noItems">
+                    <tr *ngFor="let i of incident">
+                      <td>{{ i.incidentId || '—' }}</td>
+                      <td>{{ getIncidentAssetName(i) }}</td>
+                      <td>{{ i.issue || '—' }}</td>
+                      <td><span class="asset-detail-badge asset-detail-badge-priority">{{ formatIncidentPriority(i.priority) }}</span></td>
+                      <td>
+                        <span
+                          class="asset-detail-badge"
+                          [ngClass]="{
+                            'asset-detail-badge-inspection': isScheduledIncidentType(i.incidentType),
+                            'asset-detail-badge-manual': isNonScheduledIncidentType(i.incidentType)
+                          }">
+                          {{ formatIncidentTypeLabel(i.incidentType) }}
+                        </span>
+                      </td>
+                      <td><span class="asset-detail-badge asset-detail-badge-status">{{ i.status || '—' }}</span></td>
+                      <td>{{ i.assignedName || getIncidentAssignedName(i) }}</td>
+                      <td>{{ displayIncidentDate(i) }}</td>
+                      <td class="asset-detail-actions-cell">
+                        <button
+                          type="button"
+                          class="btn btn-asset-detail-view"
+                          (click)="openIncidentDetail(i)"
+                          title="View"
+                          aria-label="View">
+                          <i class="fa fa-eye" aria-hidden="true"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  </ng-container>
+                  <ng-template #noItems>
+                    <tr class="text-center pt-10 pb-10">
+                      <td colspan="9">
+                        <p class="noVeteranData">
+                          No records to display
+                        </p>
+                      </td>
+                    </tr>
+                  </ng-template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-pane fade h-p100" id="contact-04" role="tabpanel" aria-labelledby="contact-04-tab">
+      <h5>Audit</h5>
+      <div class="row">
+        <div class="col-12">
+          <div class="table-responsive">
+            <table class="table mt-3 with-border">
+              <thead>
+                <tr>
+                  <th class="bb-2">Audit Name</th>
+                  <th class="bb-2">Last Audited By</th>
+                  <th class="bb-2">Audit Date</th>
+                  <th class="bb-2">Site</th>
+                  <th class="bb-2">Location</th>
+                  <th class="bb-2">Notes</th>
+                  <th class="bb-2">Map</th>
+                  <th class="bb-2">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <ng-container *ngIf="assetAuditData?.length > 0; else noItems">
+                  <tr
+                    *ngFor="let aud of assetAuditData | filter: searchEnquiry | paginate: { itemsPerPage: 5, currentPage: p, totalItems: assetAuditData?.length }; let i = index; ">
+                    <td>{{aud?.auditName}}</td>
+                    <td>{{aud?.auditBy}}</td>
+                    <td>{{aud?.startDate | dateFormat}}</td>
+                    <td>{{aud?.site}}</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>testing7</td>
+
+                  </tr>
+                </ng-container>
+                <ng-template #noItems>
+                  <tr class="text-center pt-10 pb-10">
+                    <td colspan="9">
+                      <p class="noVeteranData">
+                        No records to display
+                      </p>
+                    </td>
+                  </tr>
+                </ng-template>
+              </tbody>
+            </table>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-pane fade h-p100" id="inspections-pane" role="tabpanel" aria-labelledby="inspections-tab">
+      <h5>Inspections</h5>
+      <div class="row">
+        <div class="col-12">
+          <div class="table-responsive">
+            <table class="table mt-3 with-border asset-detail-table">
+              <thead>
+                <tr>
+                  <th class="bb-2">Id</th>
+                  <th class="bb-2">Form</th>
+                  <th class="bb-2">Asset</th>
+                  <th class="bb-2">Inspection Type</th>
+                  <th class="bb-2">Inspector</th>
+                  <th class="bb-2">Scheduled date</th>
+                  <th class="bb-2">Due date</th>
+                  <th class="bb-2">Status</th>
+                  <th class="bb-2 text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <ng-container *ngIf="(assetInspections?.length ?? 0) > 0; else noInspections">
+                  <tr *ngFor="let inv of assetInspections">
+                    <td>{{ inv?.inspectionId || '—' }}</td>
+                    <td>{{ displayInspectionFormNames(inv) }}</td>
+                    <td>{{ inv?.assetName || asset?.assetName || '—' }}</td>
+                    <td>{{ displayInspectionType(inv) }}</td>
+                    <td>{{ getInspectionInspectorName(inv) }}</td>
+                    <td>{{ displayInspectionScheduledDate(inv?.scheduledDate) }}</td>
+                    <td>{{ displayInspectionScheduledDate(inv?.overdueDate) }}</td>
+                    <td>
+                      <span class="asset-detail-badge" [ngClass]="getInspectionStatusClass(inv?.status)">
+                        {{ displayInspectionStatus(inv?.status) }}
+                      </span>
+                    </td>
+                    <td class="asset-detail-actions-cell">
+                      <button
+                        type="button"
+                        class="btn btn-asset-detail-view"
+                        (click)="openInspectionDetail(inv)"
+                        title="View"
+                        aria-label="View">
+                        <i class="fa fa-eye" aria-hidden="true"></i>
+                      </button>
+                    </td>
+                  </tr>
+                </ng-container>
+                <ng-template #noInspections>
+                  <tr class="text-center pt-10 pb-10">
+                    <td colspan="9">
+                      <p class="noVeteranData">No inspections to display</p>
+                    </td>
+                  </tr>
+                </ng-template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-pane fade h-p100" id="notification-04" role="tabpanel" aria-labelledby="notification-04-tab">
+      <h5 class="wd-20">Notifications</h5>
+      <div class="row">
+        <div class="col-12">
+          <div class="table-responsive">
+            <table class="table mt-3 with-border asset-notification-table">
+              <thead>
+                <tr>
+                  <th class="bb-2">Title</th>
+                  <th class="bb-2">Description</th>
+                  <th class="bb-2 asset-notification-date-col text-end">Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                <ng-container *ngIf="notification?.length; else noAssetNotifications">
+                  <tr *ngFor="let item of notification">
+                    <td>
+                      <span class="asset-notification-title">{{ formatNotificationTitle(item) }}</span>
+                    </td>
+                    <td>
+                      <div class="asset-notification-description-cell">
+                        <span
+                          *ngIf="getNotificationInspectionId(item) as inspectionId"
+                          class="asset-detail-badge asset-detail-badge-inspection asset-notification-inspection-chip">
+                          Inspection ID: {{ inspectionId }}
+                        </span>
+                        <span class="asset-notification-description">{{ item.description || '—' }}</span>
+                      </div>
+                    </td>
+                    <td class="text-end asset-notification-date-col">
+                      <p class="mb-0">{{ item.createdOn | dateFormat }}</p>
+                      <p class="mb-0 text-muted small">{{ item.createdOn | timeAgo }}</p>
+                    </td>
+                  </tr>
+                </ng-container>
+                <ng-template #noAssetNotifications>
+                  <tr class="text-center pt-10 pb-10">
+                    <td colspan="3">
+                      <p class="noVeteranData">No records to display</p>
+                    </td>
+                  </tr>
+                </ng-template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-pane fade h-p100" id="timeline-04" role="tabpanel" aria-labelledby="timeline-04-tab">
+      <!-- <div class="col-md-12">
+          <div class="vl" *ngIf="assethistory?.length > 0; else noItems">
+            <ul id="progressbar" class="progressBarWizrdVertical" *ngFor="let aa of assethistory">
+              <li>
+                <p>Modified on&nbsp;{{aa?.modifiedOn | dateFormat }}</p>
+                <p>Modified by&nbsp;{{aa?.modified }}</p>
+                <p>Modified
+                  details&nbsp;{{aa?.modification?.building}}&nbsp;{{aa?.modification?.department}}&nbsp;{{aa?.modification?.room}}&nbsp;{{aa?.modification?.assetName}}&nbsp;{{aa?.modification?.assetState}}&nbsp;{{aa?.modification?.assignedTo}}&nbsp;{{aa?.modification?.description}}
+                </p>
+              </li>
+            </ul>
+          </div>
+          <ng-template #noItems>
+            <tr class="text-center pt-10 pb-10">
+              <td colspan="9">
+                <p class="noVeteranData">
+                  No records to display
+                </p>
+              </td>
+            </tr>
+          </ng-template>
+        </div> -->
+
+      <h5>History</h5>
+
+      <div class="row">
+        <div class="col-12">
+          <div class="table-responsive">
+            <table class="table mt-3 with-border">
+              <thead>
+                <tr>
+                  <th class="bb-2">Date</th>
+                  <th class="bb-2">Event</th>
+                  <th class="bb-2">Field</th>
+                  <th class="bb-2">Changed From</th>
+                  <th class="bb-2">Changed To</th>
+                  <th class="bb-2">Action By</th>
+                </tr>
+              </thead>
+              <tbody>
+                <ng-container *ngIf="assetHistoryData?.length > 0; else noItems">
+                  <tr
+                    *ngFor="let ah of assetHistoryData | filter: searchEnquiry | paginate: { itemsPerPage: 5, currentPage: p, totalItems: assetHistoryData?.length }; let i = index; ">
+                    <td>{{ah?.changeOn | dateFormat}}</td>
+                    <td>{{displayHistoryValue(ah?.event)}}</td>
+                    <td>{{displayHistoryValue(ah?.modified)}}</td>
+                    <td>{{displayHistoryValue(ah?.changeFrom)}}</td>
+                    <td>{{displayHistoryValue(ah?.changeTo)}}</td>
+                    <td>{{displayHistoryValue(ah?.actionBy)}}</td>
+                  </tr>
+                </ng-container>
+                <ng-template #noItems>
+                  <tr class="text-center pt-10 pb-10">
+                    <td colspan="9">
+                      <p class="noVeteranData">
+                        No records to display
+                      </p>
+                    </td>
+                  </tr>
+                </ng-template>
+              </tbody>
+            </table>
+
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <div class="tab-pane fade h-p100" id="Accessories-04" role="tabpanel" aria-labelledby="Accessories-04-tab">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h3 class="asset-detail-tab-title mb-0">Linked Assets</h3>
+        <button type="button" class="btn btn-asset-add" (click)="openLinkAsset()">+ Link Asset</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table asset-detail-table table-hover mb-0">
+          <thead>
+            <tr>
+              <th class="bb-2">Asset ID</th>
+              <th class="bb-2">Asset Name</th>
+              <th class="bb-2">Description</th>
+              <th class="bb-2">State</th>
+              <th class="bb-2">Serial Number</th>
+              <th class="bb-2">Category</th>
+              <th class="bb-2">Linked Date</th>
+              <th class="bb-2">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngIf="(linkedAssetData?.length ?? 0) > 0; else noLinkedAssetItems">
+              <tr *ngFor="let linkedAsset of linkedAssetData">
+                <td>
+                  <a (click)="viewLinkedAsset(linkedAsset.assetId)" class="asset-detail-link">{{ linkedAsset.assetId }}</a>
+                </td>
+                <td>{{ linkedAsset.assetName || '—' }}</td>
+                <td>{{ linkedAsset.description || '—' }}</td>
+                <td>{{ linkedAsset.assetStateObj?.assetState || linkedAsset.stateName || linkedAsset.assetState || '—' }}</td>
+                <td>{{ linkedAsset.serialNumber || '—' }}</td>
+                <td>{{ linkedAsset.categoryName || linkedAsset.category || '—' }}</td>
+                <td>{{ linkedAsset.createdOn | dateFormat }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn-asset-delete-sm"
+                    (click)="unlinkLinkedAsset(linkedAsset.assetId, unlinkConfirmModal)">
+                    Unlink
+                  </button>
+                </td>
+              </tr>
+            </ng-container>
+            <ng-template #noLinkedAssetItems>
+              <tr class="text-center pt-10 pb-10">
+                <td colspan="8">
+                  <p class="asset-detail-empty mb-0">
+                    No records to display
+                  </p>
+                </td>
+              </tr>
+            </ng-template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-pane fade h-p100" id="attributes-pane" role="tabpanel" aria-labelledby="attributes-tab">
+      <h5>Attributes / Characteristics</h5>
+      <div class="table-responsive">
+        <table class="table mt-3 with-border">
+          <thead>
+            <tr>
+              <th class="bb-2">Name</th>
+              <th class="bb-2">Value</th>
+              <th class="bb-2">Unit</th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngIf="(assetAttributes?.length ?? 0) > 0; else noAttributes">
+              <tr *ngFor="let a of assetAttributes">
+                <td>{{ a.displayName || a.attributeCode }}</td>
+                <td>{{ a.value != null ? a.value : '—' }}</td>
+                <td>{{ a.unit || '—' }}</td>
+              </tr>
+            </ng-container>
+            <ng-template #noAttributes>
+              <tr><td colspan="3" class="text-muted">No attributes defined for this asset.</td></tr>
+            </ng-template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-pane fade h-p100" id="documents-04" role="tabpanel" aria-labelledby="documents-04-tab">
+
+      <h5 class="wd-20">Documents</h5>
+
+      <div class="btn-insurance">
+        <button class="btn btn-md btn-primary" (click)="openDocument()">+ Upload Document</button>
+      </div>
+
+      <div class="row">
+        <div class="col-12">
+          <div class="table-responsive">
+            <table class="table mt-3 with-border">
+              <thead>
+                <tr>
+                  <th class="bb-2">Description</th>
+                  <th class="bb-2">File Type</th>
+                  <th class="bb-2">File Name</th>
+                  <th class="bb-2">Upload Date</th>
+                  <th class="bb-2 text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <ng-container *ngIf="assetDocuments?.length; else noAssetDocuments">
+                  <tr *ngFor="let doc of assetDocuments">
+                    <td>{{ doc.description || '—' }}</td>
+                    <td>{{ doc.fileType || '—' }}</td>
+                    <td>{{ doc.fileName || '—' }}</td>
+                    <td>{{ (doc.uploadedDate || doc.createdOn) | dateFormat }}</td>
+                    <td class="asset-document-actions-cell">
+                      <div class="asset-document-actions">
+                        <button type="button" class="btn btn-asset-document-view" (click)="openAssetDocumentView(doc, assetDocumentViewModal)" title="View" aria-label="View">
+                          <i class="fa fa-eye" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="btn btn-asset-document-icon" (click)="downloadAssetDocument(doc, $event)" title="Download" aria-label="Download">
+                          <i class="fa fa-download" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="btn btn-asset-document-icon btn-asset-document-icon-danger" (click)="deleteAssetDocument(doc.fileId)" title="Delete" aria-label="Delete">
+                          <i class="fa fa-trash-o" aria-hidden="true"></i>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </ng-container>
+                <ng-template #noAssetDocuments>
+                  <tr class="text-center pt-10 pb-10">
+                    <td colspan="5">
+                      <p class="noVeteranData">
+                        No records to display
+                      </p>
+                    </td>
+                  </tr>
+                </ng-template>
+              </tbody>
+            </table>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- warranty -->
+    <div class="tab-pane fade h-p100" id="warranty-04" role="tabpanel" aria-labelledby="warranty-04-tab">
+
+      <h5 class="wd-20">Warranty</h5>
+      <div class="btn-insurance">
+        <button class="btn btn-md btn-primary " (click)="openWarranty()">+ Add Warranty</button>
+      </div>
+
+
+      <div class="row">
+        <div class="col-12">
+          <div class="table-responsive">
+            <table class="table mt-3 with-border">
+              <thead>
+                <tr>
+                  <th class="bb-2">Warranty Name</th>
+                  <th class="bb-2">Warranty Number</th>
+                  <th class="bb-2">Expiry Date</th>
+                  <th class="bb-2">Duration</th>
+                  <th class="bb-2">Status</th>
+                  <th class="bb-2">Notes</th>
+                  <th class="bb-2">Renewal Reminder</th>
+                  <th class="bb-2">Attachments</th>
+                  <th class="bb-2">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <ng-container *ngIf="(warrantyData?.length ?? 0) > 0; else noWarrantyItems">
+                  <tr
+                    *ngFor="let wd of warrantyData | filter: searchEnquiry | paginate: { itemsPerPage: 5, currentPage: p, totalItems: (warrantyData?.length ?? 0) }; let i = index;">
+                    <td>{{ wd?.warrantyName || '—' }}</td>
+                    <td>{{ wd?.warrantyNumber || '—' }}</td>
+                    <td>{{ wd?.expiryDate | dateFormat }}</td>
+                    <td>{{ wd?.durationDisplay || wd?.durationMonths || '—' }}</td>
+                    <td>{{ wd?.status || '—' }}</td>
+                    <td>{{ wd?.notes || '—' }}</td>
+                    <td>{{ wd?.renewalReminderDays ? (wd.renewalReminderDays + ' days') : '—' }}</td>
+                    <td>
+                      <div class="asset-warranty-attachment-row">
+                        <span class="asset-warranty-attachment-name">{{ getWarrantyAttachmentLabel(wd) }}</span>
+                        <div class="asset-warranty-attachment-actions">
+                          <button
+                            type="button"
+                            class="btn btn-asset-document-view"
+                            (click)="openWarrantyView(wd, warrantyViewModal)"
+                            title="View"
+                            aria-label="View">
+                            <i class="fa fa-eye" aria-hidden="true"></i>
+                          </button>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        class="btn btn-asset-document-icon btn-asset-document-icon-danger"
+                        (click)="deleteWarranty(wd)"
+                        title="Delete"
+                        aria-label="Delete">
+                        <i class="fa fa-trash-o" aria-hidden="true"></i>
+                      </button>
+                    </td>
+                  </tr>
+                </ng-container>
+                <ng-template #noWarrantyItems>
+                  <tr class="text-center pt-10 pb-10">
+                    <td colspan="8">
+                      <p class="noVeteranData">
+                        No records to display
+                      </p>
+                    </td>
+                  </tr>
+                </ng-template>
+              </tbody>
+            </table>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- insurance -->
+    <div class="tab-pane fade h-p100" id="insurance-04" role="tabpanel" aria-labelledby="insurance-04-tab">
+
+      <h5 class="wd-20">Insurance</h5>
+      <div class="btn-insurance">
+        <button class="btn btn-md btn-primary" (click)="openInsurance()">+ Link Insurance</button>
+      </div>
+
+      <div class="row">
+        <div class="col-12">
+          <div class="table-responsive">
+            <table class="table mt-3 with-border">
+              <thead>
+                <tr>
+                  <th class="bb-2">Description</th>
+                  <th class="bb-2">Insurance Company</th>
+                  <th class="bb-2">Contact Person</th>
+                  <th class="bb-2">Start Date</th>
+                  <th class="bb-2">End Date</th>
+                  <th class="bb-2">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <ng-container *ngIf="insuranceData?.length > 0; else noItems">
+                  <tr *ngFor="let insurance of insuranceData | filter: searchEnquiry | paginate: { itemsPerPage: 5, currentPage: p, totalItems: insuranceData?.length }; let i = index; ">
+                    <td>{{insurance?.description}}</td>
+                    <td>{{insurance?.insuranceCompany}}</td>
+                    <td>{{insurance?.name}}</td>
+                    <td>{{insurance?.startDate | dateFormat}}</td>
+                    <td>{{insurance?.endDate | dateFormat}}</td>
+                    <td>
+                    <a *ngIf="insurance?.insuranceId"
+                      [routerLink]="['/', langRoute, 'home', 'insurancedetails', insurance.insuranceId]"
+                      class="btn btn-sm btn-outline-primary me-2">View</a>
+                    <button
+                      *ngIf="insurance?.insuranceId"
+                      class="btn btn-sm btn-danger"
+                      (click)="unlinkInsurance(insurance.insuranceId, unlinkConfirmModal)"
+                      title="Unlink">
+                      <i class="fas fa-unlink"></i> Unlink
+                    </button>
+                  <span *ngIf="!insurance?.insuranceId">-</span>
+                  </td>
+                  </tr>
+                </ng-container>
+                <ng-template #noItems>
+                  <tr class="text-center pt-10 pb-10">
+                    <td colspan="9">
+                      <p class="noVeteranData">
+                        No records to display
+                      </p>
+                    </td>
+                  </tr>
+                </ng-template>
+              </tbody>
+            </table>
+
+          </div>
+
+        </div>
+      </div>
+
+
+    </div>
+
+    <!-- contract -->
+    <div class="tab-pane fade h-p100" id="contract-04" role="tabpanel" aria-labelledby="contract-04-tab">
+
+      <h5 class="wd-20">Contract</h5>
+      <div class="btn-insurance">
+        <button class="btn btn-md btn-primary" (click)="openContract()">+ Link Contract</button>
+      </div>
+
+      <div class="row">
+        <div class="col-12">
+          <div class="table-responsive">
+            <table class="table mt-3 with-border">
+              <thead>
+                <tr>
+                  <th class="bb-2">Contract Title</th>
+                  <th class="bb-2">Vendor</th>
+                  <th class="bb-2">Start Date</th>
+                  <th class="bb-2">End Date</th>
+                  <th class="bb-2">Description</th>
+                  <th class="bb-2">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <ng-container *ngIf="contractData?.length > 0; else noItems">
+                  <tr *ngFor="let contract of contractData | filter: searchEnquiry | paginate: { itemsPerPage: 5, currentPage: p, totalItems: contractData?.length }; let i = index; ">
+                    <td>{{contract?.name}}</td>
+                    <td>{{contract?.vendor}}</td>
+                    <td>{{contract?.fromDate | dateFormat}}</td>
+                    <td>{{contract?.toDate | dateFormat}}</td>
+                    <td>{{contract?.description}}</td>
+                    <td><button (click)="unlinkContract(contract.id, unlinkConfirmModal)" class="btn btn-sm btn-danger">Unlink</button></td>
+                  </tr>
+                </ng-container>
+                <ng-template #noItems>
+                  <tr class="text-center pt-10 pb-10">
+                    <td colspan="9">
+                      <p class="noVeteranData">
+                        No records to display
+                      </p>
+                    </td>
+                  </tr>
+                </ng-template>
+              </tbody>
+            </table>
+
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+
+  </div>
+
+  <!-- warranty popup form -->
+  <div id="warrantyForm" class="modal fade hide asset-warranty-upload-modal">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h4 class="modal-title" id="modal-basic-title">Add Warranty</h4>
+          <button type="button" class="btn btn-danger" aria-label="Close" id="closeModal" (click)="closeWarranty()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+
+        <form [formGroup]="warrantyForm" class="form asset-warranty-upload-form">
+          <div class="modal-body asset-warranty-upload-modal-body">
+            <div class="row">
+              <div class="col-sm-6">
+                <div class="form-group">
+                  <label for="warrantyName">Warranty Name <span class="text-danger">*</span></label>
+                  <input type="text" class="form-control" id="warrantyName" placeholder="Enter warranty name" formControlName="warrantyName">
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="form-group">
+                  <label for="warrantyNumber">Warranty Number</label>
+                  <input type="text" class="form-control" id="warrantyNumber" placeholder="Enter warranty number" formControlName="warrantyNumber">
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-sm-6">
+                <div class="form-group">
+                  <label class="form-label">Expiry Date <span class="text-danger">*</span></label>
+                  <input class="form-control" type="text" maxlength="10" id="expiryDate" placeholder="DD-MM-YYYY"
+                    formControlName="expiryDate" #dp="bsDatepicker" bsDatepicker
+                    [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" />
+                </div>
+             
+                     
+                        <label for="renewalReminderDays" class="form-label">Renewal Reminder (Days)</label>
+                        <input
+                          type="number"
+                          min="1"
+                          max="365"
+                          class="form-control"
+                          [class.is-invalid]="getFieldError('renewalReminderDays', 'Renewal reminder')"
+                          id="renewalReminderDays"
+                          placeholder="30"
+                          formControlName="renewalReminderDays"
+                        />
+                        <div *ngIf="getFieldError('renewalReminderDays', 'Renewal reminder')" class="invalid-feedback d-block">
+                          {{ getFieldError('renewalReminderDays', 'Renewal reminder') }}
+                        </div>
+                     
+                       </div>
+              <div class="col-sm-6">
+                <div class="form-group">
+                  <label for="warrantyFiles">Attachments</label>
+                  <input
+                    type="file"
+                    class="d-none"
+                    id="warrantyFiles"
+                    multiple
+                    (change)="onWarrantyFilesSelect($event)">
+                  <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <label for="warrantyFiles" class="btn btn-sm btn-outline-secondary mb-0">
+                      <i class="fa fa-cloud-upload me-1"></i> Browse Files
+                    </label>
+                    <small class="text-muted">Select one or more files</small>
+                  </div>
+                  <div class="d-flex flex-column gap-2 mt-2" *ngIf="warrantySelectedFiles.length">
+                    <div
+                      class="d-flex justify-content-between align-items-center py-2 px-3 bg-light rounded asset-warranty-selected-file"
+                      *ngFor="let file of warrantySelectedFiles; let i = index">
+                      <span class="small text-truncate me-2">{{ file.name }}</span>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-link text-danger p-0"
+                        (click)="removeWarrantySelectedFile(i)"
+                        aria-label="Remove file">
+                        ×
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group mb-0">
+                  <label for="notes">Notes</label>
+                  <textarea rows="3" class="form-control" id="notes" placeholder="Enter notes" formControlName="notes"></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer asset-warranty-upload-modal-footer">
+            <button type="button" class="btn btn-md btn-default" (click)="closeWarranty()">Cancel</button>
+            <button type="button" class="btn btn-md btn-primary" (click)="submitWarranty()">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- insurance popup form -->
+  <div id="insuranceForm" class="modal fade hide">
+    <div class="modal-dialog modal-md">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h4 class="modal-title" id="modal-basic-title">Insurance
+          </h4>
+          <button type="button" class="btn btn-danger" aria-label="Close" id="closeModal" (click)="closeInsurance()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+
+        <div class="modal-body" style="max-height: 420px; overflow-y:auto;">
+          <div class="row">
+
+            <div class="col-12">
+
+              <div class="col-xl-12">
+
+                <form [formGroup]="insuranceForm" class="form">
+
+                  <div class="row">
+                    <div class="col-sm-12">
+                      <div class="form-group">
+                        <label for="notes">Select an insurance from the list below. To define a new insurance go to
+                          Home>Insurances.</label>
+                        <ng-select type="text" formControlName="insurance" placeholder="Select insurance">
+                          <ng-option value="null" disabled>Select</ng-option>
+                          <ng-option *ngFor="let insu of linkInsuranceDropdownOptions"
+                            value="{{insu.insuranceId}}">{{ insu?.policyNo }} — {{ insu?.insuranceCompany }}</ng-option>
+                        </ng-select>
+                        <div
+                        *ngIf="insuranceForm.controls['insurance'].invalid && (insuranceForm.controls['insurance'].dirty || insuranceForm.controls['insurance'].touched)"
+                        class="text-danger fs-12">
+                        <div *ngIf="insuranceForm.controls['insurance']?.errors?.['required']">
+                          {{'CMO.C-104'|translate}}
+                        </div>
+                      </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="btnWrapper mt-200">
+                    <button class="btn btn-md btn-default me-4" (click)="closeInsurance()">Cancel</button>
+                    <button class="btn btn-md btn-primary" (click)="submitInsurance()">Save</button>
+                  </div>
+
+
+                </form>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+
+
+  </div>
+
+  <!-- contract popup form -->
+  <div id="contractForm" class="modal fade hide">
+    <div class="modal-dialog modal-md">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h4 class="modal-title" id="modal-basic-title">Contract
+          </h4>
+          <button type="button" class="btn btn-danger" aria-label="Close" id="closeModal" (click)="closeContract()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+
+        <div class="modal-body" style="max-height: 420px; overflow-y:auto;">
+          <div class="row">
+
+            <div class="col-12">
+
+              <div class="col-xl-12">
+
+                <form [formGroup]="contractForm" class="form">
+
+                  <div class="row">
+                    <div class="col-sm-12">
+                      <div class="form-group">
+                        <label for="notes">Select a contract/license from the list below. To define a new
+                          contract/license go to Home > Contracts.</label>
+                        <ng-select type="text" formControlName="contract" placeholder="Select contract">
+                          <ng-option *ngFor="let c of assetDetails?.availableContract" value="{{c?.id}}">{{c?.name}}</ng-option>
+                        </ng-select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="btnWrapper mt-200">
+                    <button class="btn btn-md btn-default me-4" (click)="closeContract()">Cancel</button>
+                    <button class="btn btn-md btn-primary" (click)="submitContract()">Save</button>
+                  </div>
+
+
+                </form>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+
+
+  </div>
+
+  <div id="spareForm" class="modal fade hide spare-link-parts-modal">
+    <div class="modal-dialog modal-md modal-dialog-centered">
+      <form [formGroup]="spareForm" class="modal-content">
+        <div class="modal-header">
+          <h4 class="modal-title" id="modal-basic-title">Parts</h4>
+          <button type="button" class="btn btn-danger" aria-label="Close" id="closeModal" (click)="closeSpare()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div class="form-group mb-3">
+            <label for="notes">
+              Select a part to install on this asset.<br>
+              Available stock will be reduced based on the quantity used.<br>
+              To create a new part, go to Home → Parts.
+            </label>
+            <ng-select [(ngModel)]="selectedSpare" type="text" formControlName="spare" placeholder="Select parts">
+              <ng-option *ngFor="let spare of assetDetails?.availableSpare" value="{{spare?.spareId}}">{{spare?.partName}}</ng-option>
+            </ng-select>
+          </div>
+
+          <div class="form-group mb-3 fw-bold">Available parts: {{ getAvailableSpares(selectedSpare) }}</div>
+
+          <div class="form-group mb-0">
+            <label for="partQuantity">Select part quantity</label>
+            <input type="number" class="form-control" id="partQuantity" formControlName="partQuantity" min="1">
+            <div *ngIf="spareForm.get('partQuantity')?.invalid && (spareForm.get('partQuantity')?.dirty || spareForm.get('partQuantity')?.touched)" class="invalid-feedback d-block">
+              <div *ngIf="spareForm.get('partQuantity')?.errors?.['required']">Part quantity is required.</div>
+              <div *ngIf="spareForm.get('partQuantity')?.errors?.['min']">Part quantity must be at least 1.</div>
+              <div *ngIf="spareForm.get('partQuantity')?.errors?.['exceedsAvailable']">Part quantity cannot exceed available parts ({{ getAvailableSpares(selectedSpare) }}).</div>
+              <div *ngIf="spareForm.get('partQuantity')?.errors?.['pattern']">Enter a valid whole number.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-md btn-default" (click)="closeSpare()">Cancel</button>
+          <button type="button" class="btn btn-md btn-primary" (click)="submitSpare()">Save</button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+
+  <!-- Asset Service (Maintenance) Modal -->
+  <div id="assetServiceModal" class="modal fade" [class.show]="showServiceModal" [class.hide]="!showServiceModal">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h4 class="modal-title">{{ editModeService ? 'Edit service' : 'New service' }}</h4>
+          <button type="button" class="btn btn-danger" aria-label="Close" (click)="closeServiceModal()">&times;</button>
+        </div>
+        <form [formGroup]="serviceRecordForm" (ngSubmit)="submitServiceRecord()">
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <div class="form-group">
+                  <label>Asset <span class="text-danger">*</span></label>
+                  <ng-select formControlName="assetId" [clearable]="false" [searchable]="false" [appendTo]="'body'">
+                    <ng-option [value]="assetId">{{ asset?.data?.assetName || asset?.assetName || assetId }}</ng-option>
+                  </ng-select>
+                  <div *ngIf="serviceRecordForm.get('assetId')?.invalid && (serviceRecordForm.get('assetId')?.dirty || serviceRecordForm.get('assetId')?.touched)" class="invalid-feedback d-block">Required</div>
+                </div>
+              </div>
+              <div class="col-12 col-md-6">
+                <div class="form-group">
+                  <label>Service type <span class="text-danger">*</span></label>
+                  <ng-select formControlName="serviceTypeId" placeholder="Select service type" [appendTo]="'body'">
+                    <ng-option [ngValue]="null" [disabled]="true">Select</ng-option>
+                    <ng-option *ngFor="let s of serviceTypes" [value]="s.serviceTypeId">{{ s.serviceType }}</ng-option>
+                  </ng-select>
+                  <div *ngIf="serviceRecordForm.get('serviceTypeId')?.invalid && (serviceRecordForm.get('serviceTypeId')?.dirty || serviceRecordForm.get('serviceTypeId')?.touched)" class="invalid-feedback d-block">Required</div>
+                </div>
+              </div>
+              <div class="col-12 col-md-6">
+                <div class="form-group">
+                  <label>Service Expiry</label>
+                  <input type="date" class="form-control" formControlName="serviceDate">
+                </div>
+              </div>
+              <div class="col-12 col-md-6">
+                <div class="form-group">
+                  <label>Status <span class="text-danger">*</span></label>
+                  <ng-select formControlName="status" placeholder="Status" [appendTo]="'body'">
+                    <ng-option *ngFor="let o of serviceStatusOptions" [value]="o.value">{{ o.label }}</ng-option>
+                  </ng-select>
+                  <div *ngIf="serviceRecordForm.get('status')?.invalid && (serviceRecordForm.get('status')?.dirty || serviceRecordForm.get('status')?.touched)" class="invalid-feedback d-block">Required</div>
+                </div>
+              </div>
+              <div class="col-12 col-md-6">
+                <div class="form-group">
+                  <label>Vendor <span class="text-danger">*</span></label>
+                  <ng-select formControlName="vendor" placeholder="Select vendor" [appendTo]="'body'">
+                    <ng-option [ngValue]="null" [disabled]="true">Select</ng-option>
+                    <ng-option *ngFor="let v of vendors" [value]="v.vendorId">{{ v.description || v.name }}</ng-option>
+                  </ng-select>
+                  <div *ngIf="serviceRecordForm.get('vendor')?.invalid && (serviceRecordForm.get('vendor')?.dirty || serviceRecordForm.get('vendor')?.touched)" class="invalid-feedback d-block">Required</div>
+                </div>
+              </div>
+              <div class="col-12 col-md-6">
+                <div class="form-group">
+                  <label>Cost</label>
+                  <input type="number" class="form-control" formControlName="cost" step="0.01" placeholder="Cost">
+                </div>
+              </div>
+              <div class="col-12">
+                <div class="form-group">
+                  <label>Description</label>
+                  <textarea class="form-control" rows="2" placeholder="Description" formControlName="description" [maxlength]="500"></textarea>
+                  <div *ngIf="serviceRecordForm.get('description')?.errors?.['maxlength'] && (serviceRecordForm.get('description')?.dirty || serviceRecordForm.get('description')?.touched)" class="invalid-feedback d-block">Maximum 500 characters</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-default" (click)="closeServiceModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary">{{ editModeService ? 'Update' : 'Create' }}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <ng-template #deleteSpareModal let-modal>
+    <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+      <h5 class="modal-title">Parts</h5>
+      <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="closeDeleteSpareModal()">
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+    <div class="modal-body curdlayout-modal-body">
+      <p class="mb-0">Are you sure?</p>
+      <div class="mt-2 spare-unlink-reason">
+        <div class="form-check mb-2">
+          <input
+            id="spareDeleteReasonReturn"
+            class="form-check-input"
+            type="radio"
+            name="spareDeleteReason"
+            [value]="'RETURN_TO_STOCK'"
+            [(ngModel)]="spareDeleteReason"
+            [ngModelOptions]="{ standalone: true }"
+            [disabled]="deletingSpare" />
+          <label class="form-check-label" for="spareDeleteReasonReturn">Return to stock</label>
+        </div>
+        <div class="form-check mb-0">
+          <input
+            id="spareDeleteReasonDamaged"
+            class="form-check-input"
+            type="radio"
+            name="spareDeleteReason"
+            [value]="'DAMAGED'"
+            [(ngModel)]="spareDeleteReason"
+            [ngModelOptions]="{ standalone: true }"
+            [disabled]="deletingSpare" />
+          <label class="form-check-label" for="spareDeleteReasonDamaged">Damaged</label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer curdlayout-modal-footer">
+      <button type="button" class="btn curdlayout-btn-delete-confirm" [disabled]="deletingSpare" (click)="confirmUnlinkSpare()">
+        {{ deletingSpare ? '...' : 'Yes' }}
+      </button>
+      <button type="button" class="btn curdlayout-btn-cancel" [disabled]="deletingSpare" (click)="closeDeleteSpareModal()">
+        No
+      </button>
+    </div>
+  </ng-template>
+
+  <ng-template #unlinkConfirmModal let-modal>
+    <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+      <h5 class="modal-title" id="unlink-confirm-title">{{ unlinkConfirmTitle }}</h5>
+      <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="closeUnlinkConfirmModal()">
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+    <div class="modal-body curdlayout-modal-body">
+      <p class="mb-0">{{ unlinkConfirmMessage }}</p>
+    </div>
+    <div class="modal-footer curdlayout-modal-footer">
+      <button type="button" class="btn curdlayout-btn-delete-confirm" [disabled]="unlinkingPending" (click)="confirmPendingUnlink()">
+        {{ unlinkingPending ? '...' : 'Yes' }}
+      </button>
+      <button type="button" class="btn curdlayout-btn-cancel" [disabled]="unlinkingPending" (click)="closeUnlinkConfirmModal()">
+        No
+      </button>
+    </div>
+  </ng-template>
+
+  <!-- Case Link Form Modal -->
+  <div id="caseLinkForm" class="modal asset-detail-modal fade hide">
+    <div class="modal-dialog modal-dialog-centered modal-md">
+      <div class="modal-content asset-detail-modal-content">
+        <div class="modal-header asset-detail-modal-header">
+          <h4 class="modal-title">Link Case</h4>
+          <button type="button" class="btn asset-detail-modal-close" (click)="closeCaseLinkForm()">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="row">
+            <div class="col-12">
+              <div class="col-xl-12">
+                <form [formGroup]="caseLinkForm" class="form">
+                  <div class="row">
+                    <div class="col-sm-12">
+                      <div class="form-group">
+                        <label for="caseId">Select a case from the list below. To define a new case go to Home > Cases.</label>
+                        <ng-select type="text" formControlName="caseId" placeholder="Select case">
+                          <ng-option *ngFor="let c of availableCases" [value]="c.caseId">{{c.caseNumber}} - {{c.caseTitle}}</ng-option>
+                        </ng-select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="row">
+                    <div class="col-sm-12">
+                      <div class="form-group">
+                        <label for="linkReason">Link Reason *</label>
+                        <textarea class="form-control" id="linkReason" formControlName="linkReason" rows="3" placeholder="Enter reason for linking asset to case"></textarea>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="row">
+                    <div class="col-sm-12">
+                      <div class="form-group">
+                        <label for="status">Status</label>
+                        <ng-select type="text" formControlName="status" placeholder="Select status">
+                          <ng-option value="ACTIVE">Active</ng-option>
+                          <ng-option value="RELEASED">Released</ng-option>
+                          <ng-option value="FORFEITED">Forfeited</ng-option>
+                        </ng-select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="asset-detail-modal-footer">
+                    <button type="button" class="btn btn-asset-cancel" (click)="closeCaseLinkForm()">Cancel</button>
+                    <button type="button" class="btn btn-asset-submit" (click)="submitCaseLink()">Link Case</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+
+  </div>
+
+  <!-- document popup form -->
+  <div id="documentForm" class="modal fade hide asset-document-upload-modal">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h4 class="modal-title" id="modal-basic-title">Upload Document</h4>
+          <button type="button" class="btn btn-danger" aria-label="Close" id="closeModal" (click)="closeDocument()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+
+        <form [formGroup]="documentsForm" class="form asset-document-upload-form">
+          <div class="modal-body asset-document-upload-modal-body">
+            <div formArrayName="rows">
+              <div *ngFor="let row of documentRows.controls; let i = index" [formGroupName]="i" class="asset-document-upload-row border rounded p-3 mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <strong>File {{ i + 1 }}</strong>
+                  <button *ngIf="documentRows.length > 1" type="button" class="btn asset-document-row-remove" (click)="removeDocumentRow(i)" title="Remove" aria-label="Remove file">
+                    <i class="fa fa-trash-o"></i>
+                  </button>
+                </div>
+                <div class="asset-document-upload-fields">
+                  <div class="asset-document-file-col">
+                    <div class="form-group mb-0">
+                      <label [for]="'docFile' + i">File <span class="text-danger">*</span></label>
+                      <input type="file" class="form-control" [id]="'docFile' + i" (change)="onDocumentFileSelect($event, i)">
+                    </div>
+                  </div>
+                  <div class="asset-document-desc-col">
+                    <div class="form-group mb-0">
+                      <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label [for]="'docDescription' + i" class="mb-0">Description</label>
+                        <span class="text-muted fs-12">{{ (row.get('description')?.value?.length || 0) }}/{{ documentDescriptionMaxLength }}</span>
+                      </div>
+                      <textarea
+                        class="form-control description-textarea"
+                        [id]="'docDescription' + i"
+                        rows="2"
+                        placeholder="Enter description"
+                        formControlName="description"
+                        [attr.maxlength]="documentDescriptionMaxLength"></textarea>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="asset-document-add-row mb-0">
+              <button type="button" class="btn btn-sm btn-outline-primary" (click)="addDocumentRow()">+ Add another file</button>
+            </div>
+          </div>
+
+          <div class="modal-footer asset-document-upload-modal-footer">
+            <button type="button" class="btn btn-md btn-default" (click)="closeDocument()">Cancel</button>
+            <button type="button" class="btn btn-md btn-primary" (click)="submitDocument()">Upload</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <ng-template #assetDocumentViewModal let-modal>
+    <div class="modal-header asset-document-view-modal-header">
+      <h5 class="modal-title mb-0">View document</h5>
+      <button type="button" class="btn-close" aria-label="Close" (click)="closeAssetDocumentView(modal)"></button>
+    </div>
+    <div class="modal-body" *ngIf="viewDocumentRow">
+      <div class="asset-document-view">
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">File name</div>
+          <div class="col-sm-8">{{ viewDocumentRow.fileName || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Description</div>
+          <div class="col-sm-8">{{ viewDocumentRow.description || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">File type</div>
+          <div class="col-sm-8">{{ viewDocumentRow.fileType || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">File size</div>
+          <div class="col-sm-8">{{ formatDocumentFileSize(viewDocumentRow.fileSize) }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Upload date</div>
+          <div class="col-sm-8">{{ (viewDocumentRow.uploadedDate || viewDocumentRow.createdOn) | dateFormat }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Asset ID</div>
+          <div class="col-sm-8">{{ viewDocumentRow.assetId || assetId || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Document ID</div>
+          <div class="col-sm-8">{{ viewDocumentRow.docId || viewDocumentRow.id || '—' }}</div>
+        </div>
+
+        <div class="row mb-2" *ngIf="isAssetDocumentPreviewable(viewDocumentRow) || viewDocumentPreviewLoading">
+          <div class="col-sm-4 text-muted align-self-start">Preview</div>
+          <div class="col-sm-8">
+            <div *ngIf="viewDocumentPreviewLoading" class="asset-document-view-preview-loading text-muted">
+              <i class="fa fa-spinner fa-spin me-2" aria-hidden="true"></i>Loading preview…
+            </div>
+            <div *ngIf="!viewDocumentPreviewLoading && (viewDocumentPreviewUrl || getAssetDocumentMediaType(viewDocumentRow) === 'PDF')" class="asset-document-view-thumb-wrap">
+              <div
+                class="asset-document-view-thumb asset-document-view-thumb-clickable"
+                (click)="openAssetDocumentFullPreview()"
+                title="View full preview">
+                <img
+                  *ngIf="getAssetDocumentMediaType(viewDocumentRow) === 'PHOTO'"
+                  [src]="viewDocumentPreviewUrl"
+                  [alt]="viewDocumentRow.fileName || 'Document thumbnail'"
+                  class="asset-document-view-thumb-media">
+                <video
+                  *ngIf="getAssetDocumentMediaType(viewDocumentRow) === 'VIDEO'"
+                  [src]="viewDocumentPreviewUrl"
+                  class="asset-document-view-thumb-media"
+                  muted
+                  playsinline
+                  preload="metadata"></video>
+                <div
+                  *ngIf="getAssetDocumentMediaType(viewDocumentRow) === 'AUDIO'"
+                  class="asset-document-view-thumb-audio">
+                  <i class="fa fa-file-audio-o" aria-hidden="true"></i>
+                </div>
+                <div
+                  *ngIf="getAssetDocumentMediaType(viewDocumentRow) === 'PDF'"
+                  class="asset-document-view-thumb-pdf">
+                  <i class="fa fa-file-pdf-o" aria-hidden="true"></i>
+                </div>
+                <button
+                  type="button"
+                  class="asset-document-view-thumb-btn asset-document-view-thumb-btn-download"
+                  (click)="downloadAssetDocument(viewDocumentRow, $event)"
+                  title="Download"
+                  aria-label="Download">
+                  <i class="fa fa-download" aria-hidden="true"></i>
+                </button>
+                <button
+                  type="button"
+                  class="asset-document-view-thumb-btn asset-document-view-thumb-btn-view"
+                  (click)="openAssetDocumentFullPreview(); $event.stopPropagation()"
+                  title="View"
+                  aria-label="View full preview">
+                  <i class="fa fa-eye" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="!isAssetDocumentPreviewable(viewDocumentRow) && !viewDocumentPreviewLoading" class="row mb-2">
+          <div class="col-sm-4 text-muted align-self-start">Preview</div>
+          <div class="col-sm-8">
+            <div class="asset-document-view-file-icon">
+              <i class="fa fa-file-o" aria-hidden="true"></i>
+              <span>{{ viewDocumentRow.fileName || 'File preview not available' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer asset-document-view-modal-footer">
+      <button type="button" class="btn btn-asset-document-view-close" (click)="closeAssetDocumentView(modal)">Close</button>
+    </div>
+  </ng-template>
+
+  <ng-template #warrantyViewModal let-modal>
+    <div class="modal-header asset-document-view-modal-header">
+      <h5 class="modal-title mb-0">View warranty</h5>
+      <button type="button" class="btn-close" aria-label="Close" (click)="closeWarrantyView(modal)"></button>
+    </div>
+    <div class="modal-body" *ngIf="viewWarrantyRow">
+      <div class="asset-document-view">
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Warranty name</div>
+          <div class="col-sm-8">{{ viewWarrantyRow.warrantyName || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Warranty number</div>
+          <div class="col-sm-8">{{ viewWarrantyRow.warrantyNumber || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Expiry date</div>
+          <div class="col-sm-8">{{ viewWarrantyRow.expiryDate | dateFormat }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Duration</div>
+          <div class="col-sm-8">{{ viewWarrantyRow.durationDisplay || viewWarrantyRow.durationMonths || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Status</div>
+          <div class="col-sm-8">{{ viewWarrantyRow.status || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Notes</div>
+          <div class="col-sm-8">{{ viewWarrantyRow.notes || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted">Warranty ID</div>
+          <div class="col-sm-8">{{ viewWarrantyRow.warrantyId || '—' }}</div>
+        </div>
+        <div class="row mb-2">
+          <div class="col-sm-4 text-muted align-self-start">Attachments</div>
+          <div class="col-sm-8">
+            <div
+              *ngIf="(viewWarrantyRow.attachments?.length ?? 0) > 0; else noWarrantyViewAttachments"
+              class="asset-warranty-view-attachments">
+              <div
+                *ngFor="let att of viewWarrantyRow.attachments"
+                [ngClass]="{
+                  'asset-warranty-view-attachment-item': getWarrantyAttachmentMediaType(att) !== 'AUDIO',
+                  'asset-warranty-view-audio-item': getWarrantyAttachmentMediaType(att) === 'AUDIO'
+                }">
+                <ng-container *ngIf="getWarrantyAttachmentMediaType(att) === 'AUDIO'; else warrantyNonAudioAttachment">
+                  <div class="asset-warranty-audio-preview inspection-detail-clickable" (click)="openWarrantyAttachmentFullPreview(att)">
+                    <div *ngIf="isWarrantyAttachmentPreviewLoading(att)" class="asset-document-view-preview-loading text-muted">
+                      <i class="fa fa-spinner fa-spin me-2" aria-hidden="true"></i>Loading audio…
+                    </div>
+                    <audio
+                      *ngIf="!isWarrantyAttachmentPreviewLoading(att) && getWarrantyAudioPlayableSrc(att)"
+                      [src]="getWarrantyAudioPlayableSrc(att)"
+                      controls
+                      preload="metadata"
+                      class="asset-warranty-audio-el"
+                      (click)="$event.stopPropagation()"></audio>
+                    <div class="asset-warranty-audio-actions">
+                      <button
+                        type="button"
+                        class="btn btn-asset-document-icon"
+                        (click)="downloadWarrantyAttachment(att, $event)"
+                        title="Download"
+                        aria-label="Download">
+                        <i class="fa fa-download" aria-hidden="true"></i>
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-asset-document-view"
+                        (click)="openWarrantyAttachmentFullPreview(att); $event.stopPropagation()"
+                        title="View"
+                        aria-label="View full preview">
+                        <i class="fa fa-eye" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <span class="asset-warranty-view-attachment-name">{{ att.fileName || '—' }}</span>
+                </ng-container>
+                <ng-template #warrantyNonAudioAttachment>
+                  <div *ngIf="isWarrantyAttachmentPreviewLoading(att)" class="asset-document-view-preview-loading text-muted">
+                    <i class="fa fa-spinner fa-spin me-2" aria-hidden="true"></i>Loading preview…
+                  </div>
+                  <div *ngIf="!isWarrantyAttachmentPreviewLoading(att)" class="asset-document-view-thumb-wrap">
+                    <div
+                      class="asset-document-view-thumb asset-document-view-thumb-clickable"
+                      (click)="openWarrantyAttachmentFullPreview(att)"
+                      title="View full preview">
+                      <img
+                        *ngIf="getWarrantyAttachmentMediaType(att) === 'PHOTO' && getWarrantyAttachmentPreviewUrl(att)"
+                        [src]="getWarrantyAttachmentPreviewUrl(att)"
+                        [alt]="att.fileName || 'Attachment thumbnail'"
+                        class="asset-document-view-thumb-media">
+                      <video
+                        *ngIf="getWarrantyAttachmentMediaType(att) === 'VIDEO' && getWarrantyAttachmentPreviewUrl(att)"
+                        [src]="getWarrantyAttachmentPreviewUrl(att)"
+                        class="asset-document-view-thumb-media"
+                        muted
+                        playsinline
+                        preload="metadata"></video>
+                      <div
+                        *ngIf="getWarrantyAttachmentMediaType(att) === 'PDF'"
+                        class="asset-document-view-thumb-pdf">
+                        <i class="fa fa-file-pdf-o" aria-hidden="true"></i>
+                      </div>
+                      <div
+                        *ngIf="getWarrantyAttachmentMediaType(att) === 'VIDEO' && !getWarrantyAttachmentPreviewUrl(att)"
+                        class="asset-document-view-thumb-file">
+                        <i class="fa fa-file-video-o" aria-hidden="true"></i>
+                      </div>
+                      <div
+                        *ngIf="getWarrantyAttachmentMediaType(att) === 'PHOTO' && !getWarrantyAttachmentPreviewUrl(att)"
+                        class="asset-document-view-thumb-file">
+                        <i class="fa fa-file-image-o" aria-hidden="true"></i>
+                      </div>
+                      <div
+                        *ngIf="!isWarrantyAttachmentPreviewable(att)"
+                        class="asset-document-view-thumb-file">
+                        <i [class]="getAssetDocumentFileIcon(att)" aria-hidden="true"></i>
+                      </div>
+                      <button
+                        type="button"
+                        class="asset-document-view-thumb-btn asset-document-view-thumb-btn-download"
+                        (click)="downloadWarrantyAttachment(att, $event)"
+                        title="Download"
+                        aria-label="Download">
+                        <i class="fa fa-download" aria-hidden="true"></i>
+                      </button>
+                      <button
+                        type="button"
+                        class="asset-document-view-thumb-btn asset-document-view-thumb-btn-view"
+                        (click)="openWarrantyAttachmentFullPreview(att); $event.stopPropagation()"
+                        title="View"
+                        aria-label="View full preview">
+                        <i class="fa fa-eye" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <span class="asset-warranty-view-attachment-name">{{ att.fileName || '—' }}</span>
+                </ng-template>
+              </div>
+            </div>
+            <ng-template #noWarrantyViewAttachments>No attachments</ng-template>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer asset-document-view-modal-footer">
+      <button type="button" class="btn btn-asset-document-view-close" (click)="closeWarrantyView(modal)">Close</button>
+    </div>
+  </ng-template>
+
+  <!-- link asset popup form -->
+  <div id="linkAssetForm" class="modal fade hide">
+    <div class="modal-dialog modal-md">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h4 class="modal-title" id="modal-basic-title">Link Asset
+          </h4>
+          <button type="button" class="btn btn-danger" aria-label="Close" id="closeModal" (click)="closeLinkAsset()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+
+        <div class="modal-body" style="max-height: 420px; overflow-y:auto;">
+          <div class="row">
+
+            <div class="col-12">
+
+              <div class="col-xl-12">
+
+                <form [formGroup]="linkAssetForm" class="form">
+
+                  <div class="row">
+                    <div class="col-sm-12">
+                      <div class="form-group">
+                        <label for="linkedAssetId">Asset <span class="text-danger">*</span></label>
+                        <ng-select type="text" placeholder="Select asset" formControlName="linkedAssetId">
+                          <ng-option value="null" disabled>Select</ng-option>
+                          <ng-option *ngFor="let ast of availableLinkAssets" [value]="ast?.assetId ?? ast?.asseetId">
+                            {{ ast?.assetName }} ({{ ast?.assetId ?? ast?.asseetId }})
+                          </ng-option>
+                        </ng-select>
+                      </div>
+                    </div>
+                  </div>
+
+
+                  <div class="btnWrapper mt-200">
+                    <button class="btn btn-md btn-default me-4" (click)="closeLinkAsset()">Cancel</button>
+                    <button class="btn btn-md btn-primary" (click)="submitLinkAsset()">Save</button>
+                  </div>
+
+                </form>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+
+
+  </div>
+
+  <div id="donateAssetForm" class="modal fade hide">
+    <div class="modal-dialog modal-md">
+      <div class="modal-content">
+        <div class="modal-header border-bottom pb-3" style="border-radius: 0 !important;">
+          <h4 class="modal-title" id="modal-basic-title">Donate Asset
+          </h4>
+          <button type="button" class="btn btn-danger" aria-label="Close" id="closeModal" (click)="closeDonateForm()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+
+        <div class="modal-body pt-1" style="max-height: 420px; overflow-y:auto;">
+          <div class="row">
+
+            <div class="col-12">
+
+              <div class="col-xl-12">
+
+                <form [formGroup]="donateAssetForm" class="form">
+
+                  <div class="row form-group border-bottom">
+
+                      <div class="row form-group my-3 align-items-center">
+                          <div class="col-sm-4 form-label">Date Donated</div>
+                          <div class="col-sm-8 p-0">
+                            <input class="col-sm-6 form-control" type="text" maxlength="10" id="donatedOn" placeholder="DD-MM-YYYY"
+                              formControlName="donatedOn" #dp="bsDatepicker" bsDatepicker
+                              [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" />
+                          </div>
+
+                        <!-- </div>  -->
+                      </div>
+
+                      <div class="row form-group my-3 align-items-center">
+                          <div class="col-sm-4" for="duration">Donate To</div>
+                          <div class="col-sm-8 p-0">
+                            <input type="text" class="form-control" id="donateTo" placeholder="Enter duration"
+                              formControlName="donateTo" />
+                          </div>
+                       </div>
+
+                      <div class="row form-group my-3 align-items-center">
+                           <div class="col-sm-4" for="duration">Donate Value</div>
+                          <div class="col-sm-8 p-0">
+                            <input type="text" class="form-control" id="value" placeholder="Enter duration"
+                              formControlName="value" />
+                          </div>
+                       </div>
+
+                      <div class="row form-group my-3 align-items-center">
+                          <div class="col-sm-4" for="duration">Deductible</div>
+                          <div class="col-sm-8 p-0">
+                            <input type="text" class="form-control" id="deductible" placeholder="Enter duration"
+                              formControlName="deductible" />
+                          </div>
+                       </div>
+
+                      <div class="row form-group my-3 align-items-center">
+                           <div class="col-sm-4" for="notes">Notes</div>
+                          <dic class="col-sm-8 p-0">
+                            <textarea rows="3" type="text" class="form-control" id="notes" placeholder="Enter notes"
+                            formControlName="notes"></textarea>
+                          </dic>
+                        </div>
+                  </div>
+
+
+                  <div class="text-end pt-2">
+                    <button class="btn btn-md btn-default me-4" (click)="closeDonateForm()">Cancel</button>
+                    <button class="btn btn-md btn-primary" (click)="submitDonateAsset()">Donate</button>
+                  </div>
+
+
+                </form>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+
+
+  </div>
+
+  <div id="brokenAssetForm" class="modal fade hide">
+    <div class="modal-dialog modal-md">
+      <div class="modal-content">
+
+        <div class="modal-header border-bottom pb-3" style="border-radius: 0 !important;">
+          <h4 class="modal-title" id="modal-basic-title">Broken Asset
+          </h4>
+          <button type="button" class="btn btn-danger" aria-label="Close" id="closeModal" (click)="closeBrokenForm()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+
+        <div class="modal-body pt-1" style="max-height: 420px; overflow-y:auto;">
+          <div class="row">
+
+            <div class="col-12">
+
+              <div class="col-xl-12">
+
+                <form [formGroup]="brokenAssetForm" class="form">
+
+                  <div class="row form-group border-bottom">
+
+                      <div class="row form-group my-3 align-items-center">
+                          <div class="col-sm-4 form-label">Date Broken</div>
+                          <div class="col-sm-8 p-0">
+                            <input class="col-sm-6 form-control" type="text" maxlength="10" id="dateBroken" placeholder="DD-MM-YYYY"
+                              formControlName="dateBroken" #dp="bsDatepicker" bsDatepicker
+                              [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" />
+                          </div>
+                      </div>
+
+                      <div class="row form-group my-3 align-items-center">
+                           <div class="col-sm-4" for="notes">Notes</div>
+                          <dic class="col-sm-8 p-0">
+                            <textarea rows="3" type="text" class="form-control" id="notes" placeholder="Enter notes"
+                            formControlName="notes"></textarea>
+                          </dic>
+                        </div>
+                  </div>
+
+
+                  <div class="text-end pt-2">
+                    <button class="btn btn-md btn-default me-4" (click)="closeBrokenForm()">Cancel</button>
+                    <button class="btn btn-md btn-primary" (click)="submitBrokenAsset()">Submit</button>
+                  </div>
+
+
+                </form>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+
+
+  </div>
+
+  <div id="disposeAssetForm" class="modal fade hide">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+
+        <div class="modal-header border-bottom pb-3" style="border-radius: 0 !important;">
+          <h4 class="modal-title" id="modal-basic-title">Dispose Asset
+          </h4>
+          <button type="button" class="btn btn-danger" aria-label="Close" id="closeModal" (click)="closeDisposeForm()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+
+        <div class="modal-body pt-1" style="max-height: 420px; overflow-y:auto;">
+          <div class="row">
+
+            <div class="col-12">
+
+              <div class="col-xl-12">
+
+                <form [formGroup]="disposeAssetForm" class="form">
+
+                  <!-- Eligibility Check Result -->
+                  <div class="alert alert-warning" *ngIf="eligibilityResult && !eligibilityResult.eligible">
+                    <strong>Eligibility Check Failed:</strong> {{eligibilityResult.reason}}
+                    <div *ngIf="eligibilityResult.requiredActions && eligibilityResult.requiredActions.length > 0" class="mt-2">
+                      <strong>Required Actions:</strong>
+                      <ul class="mb-0">
+                        <li *ngFor="let action of eligibilityResult.requiredActions">{{action}}</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div class="alert alert-success" *ngIf="eligibilityResult && eligibilityResult.eligible">
+                    <strong>✓ Eligible for Disposal:</strong> Asset is eligible for {{eligibilityResult.disposalMethodName}}
+                  </div>
+
+                  <div class="spinner-border spinner-border-sm" role="status" *ngIf="checkingEligibility">
+                    <span class="visually-hidden">Checking eligibility...</span>
+                  </div>
+
+                  <!-- Disposal Method Selection -->
+                  <div class="row form-group my-3 align-items-center">
+                    <div class="col-sm-4 form-label">Disposal Method <span class="text-danger">*</span></div>
+                    <div class="col-sm-8 p-0">
+                      <select class="form-control" formControlName="disposalMethodId" (change)="onDisposalMethodChange()">
+                        <option value="">Select Disposal Method</option>
+                        <option *ngFor="let method of disposalMethods" [value]="method.disposalMethodId">
+                          {{method.methodName}}
+                        </option>
+                      </select>
+                      <div *ngIf="disposeAssetForm.controls['disposalMethodId'].invalid && disposeAssetForm.controls['disposalMethodId'].touched"
+                        class="text-danger fs-12">
+                        <div *ngIf="disposeAssetForm.controls['disposalMethodId']?.errors?.['required']">
+                          Disposal method is required
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Disposal Date -->
+                  <div class="row form-group my-3 align-items-center">
+                    <div class="col-sm-4 form-label">Disposal Date <span class="text-danger">*</span></div>
+                    <div class="col-sm-8 p-0">
+                      <input class="form-control" type="text" maxlength="10" id="disposalDate" placeholder="DD-MM-YYYY"
+                        formControlName="disposalDate" #dp="bsDatepicker" bsDatepicker
+                        [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" />
+                      <div *ngIf="disposeAssetForm.controls['disposalDate'].invalid && disposeAssetForm.controls['disposalDate'].touched"
+                        class="text-danger fs-12">
+                        <div *ngIf="disposeAssetForm.controls['disposalDate']?.errors?.['required']">
+                          Disposal date is required
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Estimated Value -->
+                  <div class="row form-group my-3 align-items-center">
+                    <div class="col-sm-4 form-label">Estimated Value</div>
+                    <div class="col-sm-8 p-0">
+                      <input type="number" step="0.01" class="form-control" id="estimatedValue" placeholder="Enter estimated value"
+                        formControlName="estimatedValue" />
+                    </div>
+                  </div>
+
+                  <!-- Auction-specific fields -->
+                  <div *ngIf="selectedDisposalMethod && selectedDisposalMethod.methodCode === 'AUCTION'">
+                    <div class="row form-group my-3 align-items-center">
+                      <div class="col-sm-4 form-label">Auction</div>
+                      <div class="col-sm-8 p-0">
+                        <select class="form-control" formControlName="auctionId" (change)="onAuctionChange()">
+                          <option value="">Select Auction</option>
+                          <option *ngFor="let auction of availableAuctions" [value]="auction.auctionId">
+                            {{auction.auctionNumber}} - {{auction.auctionName}}
+                          </option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="row form-group my-3 align-items-center" *ngIf="availableLots.length > 0">
+                      <div class="col-sm-4 form-label">Lot</div>
+                      <div class="col-sm-8 p-0">
+                        <select class="form-control" formControlName="lotId">
+                          <option value="">Select Lot</option>
+                          <option *ngFor="let lot of availableLots" [value]="lot.lotId">
+                            {{lot.lotNumber}} - Starting Bid: {{lot.startingBid | currency:'USD':'symbol':'1.2-2'}}
+                          </option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Transfer-specific fields -->
+                  <div *ngIf="selectedDisposalMethod && selectedDisposalMethod.methodCode === 'TRANSFER'">
+                    <div class="row form-group my-3 align-items-center">
+                      <div class="col-sm-4 form-label">Transfer To</div>
+                      <div class="col-sm-8 p-0">
+                        <input type="text" class="form-control" id="transferTo" placeholder="Enter transfer recipient"
+                          formControlName="transferTo" maxlength="500" />
+                      </div>
+                    </div>
+                    <div class="row form-group my-3 align-items-center">
+                      <div class="col-sm-4 form-label">Transfer Reason</div>
+                      <div class="col-sm-8 p-0">
+                        <textarea rows="2" class="form-control" id="transferReason" placeholder="Enter transfer reason"
+                          formControlName="transferReason" maxlength="1000"></textarea>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Destruction-specific fields -->
+                  <div *ngIf="selectedDisposalMethod && selectedDisposalMethod.methodCode === 'DESTRUCTION'">
+                    <div class="row form-group my-3 align-items-center">
+                      <div class="col-sm-4 form-label">Destruction Method</div>
+                      <div class="col-sm-8 p-0">
+                        <input type="text" class="form-control" id="destructionMethod" placeholder="Enter destruction method"
+                          formControlName="destructionMethod" maxlength="200" />
+                      </div>
+                    </div>
+                    <div class="row form-group my-3 align-items-center">
+                      <div class="col-sm-4 form-label">Witness</div>
+                      <div class="col-sm-8 p-0">
+                        <input type="text" class="form-control" id="destructionWitness" placeholder="Enter witness name"
+                          formControlName="destructionWitness" maxlength="200" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- General fields -->
+                  <div class="row form-group my-3 align-items-center">
+                    <div class="col-sm-4 form-label">Disposed To</div>
+                    <div class="col-sm-8 p-0">
+                      <input type="text" class="form-control" id="disposedTo" placeholder="Enter recipient/entity"
+                        formControlName="disposedTo" maxlength="500" />
+                    </div>
+                  </div>
+
+                  <div class="row form-group my-3 align-items-center">
+                    <div class="col-sm-4 form-label">Notes</div>
+                    <div class="col-sm-8 p-0">
+                      <textarea rows="3" class="form-control" id="notes" placeholder="Enter notes"
+                        formControlName="notes" maxlength="2000"></textarea>
+                    </div>
+                  </div>
+
+                  <div class="text-end pt-2">
+                    <button class="btn btn-md btn-default me-4" (click)="closeDisposeForm()">Cancel</button>
+                    <button class="btn btn-md btn-primary" (click)="submitDisposeAsset()" 
+                      [disabled]="eligibilityResult && !eligibilityResult.eligible">
+                      Create Disposal Record
+                    </button>
+                  </div>
+
+                </form>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+
+
+  </div>
+
+  <div id="repairAssetForm" class="modal fade hide">
+    <div class="modal-dialog modal-md">
+      <div class="modal-content">
+        <div class="modal-header border-bottom pb-3" style="border-radius: 0 !important;">
+          <h4 class="modal-title" id="modal-basic-title">Repair Asset
+          </h4>
+          <button type="button" class="btn btn-danger" aria-label="Close" id="closeModal" (click)="closeRepairForm()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+
+        <div class="modal-body pt-1" style="max-height: 420px; overflow-y:auto;">
+          <div class="row">
+
+            <div class="col-12">
+
+              <div class="col-xl-12">
+
+                <form [formGroup]="repairAssetForm" class="form">
+
+                  <div class="row form-group border-bottom">
+
+                      <div class="row form-group my-3 align-items-center">
+                          <div class="col-sm-4 form-label">Schedule Date</div>
+                          <div class="col-sm-8 p-0">
+                            <input class="col-sm-6 form-control" type="text" maxlength="10" id="scheduledOn" placeholder="DD-MM-YYYY"
+                              formControlName="scheduledOn" #dp="bsDatepicker" bsDatepicker
+                              [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" />
+                          </div>
+                      </div>
+
+                      <div class="row form-group my-3 align-items-center">
+                          <div class="col-sm-4" for="duration">Assigned To</div>
+                          <div class="col-sm-8 p-0">
+                            <input type="text" class="form-control" id="assignedTo" placeholder="Enter duration"
+                              formControlName="assignedTo" />
+                          </div>
+                       </div>
+
+
+                       <div class="row form-group my-3 align-items-center">
+                          <div class="col-sm-4 form-label">Date Completed</div>
+                          <div class="col-sm-8 p-0">
+                            <input class="col-sm-6 form-control" type="text" maxlength="10" id="completedOn" placeholder="DD-MM-YYYY"
+                              formControlName="completedOn" #dp="bsDatepicker" bsDatepicker
+                              [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" />
+                          </div>
+                      </div>
+
+                      <div class="row form-group my-3 align-items-center">
+                         <div class="col-sm-4 form-label">Repair Cost</div>
+                         <div class="col-sm-8 p-0">
+                          <input type="text" class="form-control" id="cost" placeholder="Enter duration"
+                           formControlName="cost" />
+                         </div>
+                     </div>
+
+                      <div class="row form-group my-3 align-items-center">
+                           <div class="col-sm-4" for="notes">Notes</div>
+                          <dic class="col-sm-8 p-0">
+                            <textarea rows="3" type="text" class="form-control" id="notes" placeholder="Enter notes"
+                            formControlName="notes"></textarea>
+                          </dic>
+                        </div>
+                    </div>
+
+
+                  <div class="text-end pt-2">
+                    <button class="btn btn-md btn-default me-4" (click)="closeRepairForm()">Cancel</button>
+                    <button class="btn btn-md btn-primary" (click)="submitRepairAsset()">Repair</button>
+                  </div>
+
+
+                </form>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+
+
+  </div>
+
+  <div id="lostAssetForm" class="modal fade hide">
+    <div class="modal-dialog modal-md">
+      <div class="modal-content">
+
+        <div class="modal-header border-bottom pb-3" style="border-radius: 0 !important;">
+          <h4 class="modal-title" id="modal-basic-title">Lost Asset
+          </h4>
+          <button type="button" class="btn btn-danger" aria-label="Close" id="closeModal" (click)="closeLostForm()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+
+        <div class="modal-body pt-1" style="max-height: 420px; overflow-y:auto;">
+          <div class="row">
+
+            <div class="col-12">
+
+              <div class="col-xl-12">
+
+                <form [formGroup]="lostAssetForm" class="form">
+
+                  <div class="row form-group border-bottom">
+
+                      <div class="row form-group my-3 align-items-center">
+                          <div class="col-sm-4 form-label">Date Lost</div>
+                          <div class="col-sm-8 p-0">
+                            <input class="col-sm-6 form-control" type="text" maxlength="10" id="lostDate" placeholder="DD-MM-YYYY"
+                              formControlName="lostDate" #dp="bsDatepicker" bsDatepicker
+                              [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" />
+                          </div>
+                      </div>
+
+                      <div class="row form-group my-3 align-items-center">
+                           <div class="col-sm-4" for="notes">Notes</div>
+                          <dic class="col-sm-8 p-0">
+                            <textarea rows="3" type="text" class="form-control" id="notes" placeholder="Enter notes"
+                            formControlName="notes"></textarea>
+                          </dic>
+                        </div>
+                  </div>
+
+
+                  <div class="text-end pt-2">
+                    <button class="btn btn-md btn-default me-4" (click)="closeLostForm()">Cancel</button>
+                    <button class="btn btn-md btn-primary" (click)="submitLostAsset()">Submit</button>
+                  </div>
+
+
+                </form>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+
+
+  </div>
+
+  <div id="sellAssetForm" class="modal fade hide">
+    <div class="modal-dialog modal-md">
+      <div class="modal-content">
+
+        <div class="modal-header border-bottom pb-3" style="border-radius: 0 !important;">
+          <h4 class="modal-title" id="modal-basic-title">Sell Asset
+          </h4>
+          <button type="button" class="btn btn-danger" aria-label="Close" id="closeModal" (click)="closeSellForm()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+
+        <div class="modal-body pt-1" style="max-height: 420px; overflow-y:auto;">
+          <div class="row">
+
+            <div class="col-12">
+
+              <div class="col-xl-12">
+
+                <form [formGroup]="sellAssetForm" class="form">
+
+                  <div class="row form-group border-bottom">
+
+                      <div class="row form-group my-3 align-items-center">
+                          <div class="col-sm-4 form-label">Sale Date</div>
+                          <div class="col-sm-8 p-0">
+                            <input class="col-sm-6 form-control" type="text" maxlength="10" id="saledOn" placeholder="DD-MM-YYYY"
+                              formControlName="saledOn" #dp="bsDatepicker" bsDatepicker
+                              [bsConfig]="{ adaptivePosition: true, dateInputFormat: 'DD-MM-YYYY' }" />
+                          </div>
+                      </div>
+
+                      <div class="row form-group my-3 align-items-center">
+                        <div class="col-sm-4" for="duration">Sold To</div>
+                        <div class="col-sm-8 p-0">
+                          <input type="text" class="form-control" id="soldTo" placeholder="Enter duration"
+                            formControlName="soldTo" />
+                        </div>
+                     </div>
+
+
+                     <div class="row form-group my-3 align-items-center">
+                      <div class="col-sm-4" for="duration">Sale Amount</div>
+                      <div class="col-sm-8 p-0">
+                        <input type="text" class="form-control" id="amount" placeholder="Enter duration"
+                          formControlName="amount" />
+                      </div>
+                    </div>
+
+                      <div class="row form-group my-3 align-items-center">
+                           <div class="col-sm-4" for="notes">Notes</div>
+                          <dic class="col-sm-8 p-0">
+                            <textarea rows="3" type="text" class="form-control" id="notes" placeholder="Enter notes"
+                            formControlName="notes"></textarea>
+                          </dic>
+                        </div>
+                  </div>
+
+
+                  <div class="text-end pt-2">
+                    <button class="btn btn-md btn-default me-4" (click)="closeSellForm()">Cancel</button>
+                    <button class="btn btn-md btn-primary" (click)="submitSellAsset()">Sell</button>
+                  </div>
+
+
+                </form>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Condition Assessment Tab Content (Feature Flagged) -->
+    <div class="tab-pane fade h-p100" id="condition-04" role="tabpanel" aria-labelledby="condition-04-tab" *ngIf="showConditionTab">
+      <h5 class="wd-20">Condition Assessment</h5>
+      <div class="btn-insurance">
+        <button class="btn btn-md btn-primary" (click)="openConditionForm()">+ Add Condition Assessment</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table mt-3 with-border">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Condition</th>
+              <th>Score</th>
+              <th>Assessed By</th>
+              <th>Notes</th>
+              <th>Current</th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngIf="(conditionData?.length ?? 0) > 0; else noConditionItems"> 
+              <tr *ngFor="let condition of conditionData | filter: searchEnquiry | paginate: { itemsPerPage: 5, currentPage: p, totalItems: conditionData?.length }">
+                <td>{{condition.conditionDate | dateFormat}}</td>
+                <td>{{condition.condition}}</td>
+                <td>{{condition.conditionScore}}</td>
+                <td>{{condition.assessorName}}</td>
+                <td>{{condition.conditionNotes}}</td>
+                <td>{{condition.isCurrent ? 'Yes' : 'No'}}</td>
+              </tr>
+            </ng-container>
+            <ng-template #noConditionItems>
+              <tr class="text-center pt-10 pb-10">
+                <td colspan="6">No condition assessments found</td>
+              </tr>
+            </ng-template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Valuation Tab Content (Feature Flagged) -->
+    <div class="tab-pane fade h-p100" id="valuation-04" role="tabpanel" aria-labelledby="valuation-04-tab" *ngIf="showValuationTab">
+      <h5 class="wd-20">Valuation History</h5>
+      <div class="btn-insurance">
+        <button class="btn btn-md btn-primary" (click)="openValuationForm()">+ Add Valuation</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table mt-3 with-border">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Amount</th>
+              <th>Currency</th>
+              <th>Appraised By</th>
+              <th>Current</th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngIf="(valuationData?.length ?? 0) > 0; else noValuationItems">
+              <tr *ngFor="let valuation of valuationData | filter: searchEnquiry | paginate: { itemsPerPage: 5, currentPage: p, totalItems: valuationData?.length }">
+                <td>{{valuation.valuationDate | dateFormat}}</td>
+                <td>{{valuation.valuationType}}</td>
+                <td>{{valuation.valuationAmount}}</td>
+                <td>{{valuation.currency}}</td>
+                <td>{{valuation.appraisedBy}}</td>
+                <td>{{valuation.isCurrent ? 'Yes' : 'No'}}</td>
+              </tr>
+            </ng-container>
+            <ng-template #noValuationItems>
+              <tr class="text-center pt-10 pb-10">
+                <td colspan="6">No valuations found</td>
+              </tr>
+            </ng-template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Lifecycle Status Tab Content (Feature Flagged) -->
+    <div class="tab-pane fade h-p100" id="lifecycle-04" role="tabpanel" aria-labelledby="lifecycle-04-tab" *ngIf="showLifecycleTab">
+      <h5 class="wd-20">Lifecycle Status</h5>
+      <div class="btn-insurance">
+        <button class="btn btn-md btn-primary" (click)="openLifecycleStatusForm()">+ Change Status</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table mt-3 with-border">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>From Status</th>
+              <th>To Status</th>
+              <th>Changed By</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngIf="(lifecycleStatusData?.length ?? 0) > 0; else noLifecycleItems">
+              <tr *ngFor="let status of lifecycleStatusData | filter: searchEnquiry | paginate: { itemsPerPage: 5, currentPage: p, totalItems: lifecycleStatusData?.length }">
+                <td>{{status.statusChangeDate | dateFormat}}</td>
+                <td>{{status.fromStatus || 'N/A'}}</td>
+                <td>{{status.toStatus}}</td>
+                <td>{{status.changedBy}}</td>
+                <td>{{status.changeReason}}</td>
+              </tr>
+            </ng-container>
+            <ng-template #noLifecycleItems>
+              <tr class="text-center pt-10 pb-10">
+                <td colspan="5">No lifecycle status history found</td>
+              </tr>
+            </ng-template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Custody Tab Content (Feature Flagged) -->
+    <div class="tab-pane fade h-p100" id="custody-04" role="tabpanel" aria-labelledby="custody-04-tab" *ngIf="showCustodyTab">
+      <h5 class="wd-20">Chain of Custody</h5>
+      <div class="btn-insurance">
+        <button class="btn btn-md btn-primary" (click)="openCustodyTransferForm()">+ Transfer Custody</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table mt-3 with-border">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>From Custodian</th>
+              <th>To Custodian</th>
+              <th>Location From</th>
+              <th>Location To</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngIf="(custodyTransferData?.length ?? 0) > 0; else noCustodyItems">
+              <tr *ngFor="let transfer of custodyTransferData | filter: searchEnquiry | paginate: { itemsPerPage: 5, currentPage: p, totalItems: custodyTransferData?.length }">
+                <td>{{transfer.transferDate | dateFormat}}</td>
+                <td>{{transfer.fromCustodianName}}</td>
+                <td>{{transfer.toCustodianName}}</td>
+                <td>{{transfer.locationFrom}}</td>
+                <td>{{transfer.locationTo}}</td>
+                <td>{{transfer.transferReason}}</td>
+              </tr>
+            </ng-container>
+            <ng-template #noCustodyItems>
+              <tr class="text-center pt-10 pb-10">
+                <td colspan="6">No custody transfers found</td>
+              </tr>
+            </ng-template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Ownership Tab Content (Feature Flagged) -->
+    <div class="tab-pane fade h-p100" id="ownership-04" role="tabpanel" aria-labelledby="ownership-04-tab" *ngIf="showOwnershipTab">
+      <h5 class="wd-20">Ownership History</h5>
+      <div class="btn-insurance">
+        <button class="btn btn-md btn-primary" (click)="openOwnershipForm()">+ Change Ownership</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table mt-3 with-border">
+          <thead>
+            <tr>
+              <th>Start Date</th>
+              <th>End Date</th>
+              <th>Type</th>
+              <th>Owner</th>
+              <th>Legal Status</th>
+              <th>Current</th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngIf="(ownershipData?.length ?? 0) > 0; else noOwnershipItems">
+              <tr *ngFor="let ownership of ownershipData | filter: searchEnquiry | paginate: { itemsPerPage: 5, currentPage: p, totalItems: ownershipData?.length }">
+                <td>{{ownership.ownershipStartDate | dateFormat}}</td>
+                <td>{{ownership.ownershipEndDate | dateFormat }}</td>
+                <td>{{ownership.ownershipType}}</td>
+                <td>{{ownership.ownerName}}</td>
+                <td>{{ownership.legalStatus}}</td>
+                <td>{{ownership.isCurrent ? 'Yes' : 'No'}}</td>
+              </tr>
+            </ng-container>
+            <ng-template #noOwnershipItems>
+              <tr class="text-center pt-10 pb-10">
+                <td colspan="6">No ownership history found</td>
+              </tr>
+            </ng-template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+  </div>
+
+  <!-- Condition Assessment Modal -->
+  <div id="conditionForm" class="modal fade hide" *ngIf="showConditionTab">
+    <div class="modal-dialog modal-md">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h4 class="modal-title">Condition Assessment</h4>
+          <button type="button" class="btn btn-danger" (click)="closeConditionForm()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body" style="max-height: 420px; overflow-y:auto;">
+          <form [formGroup]="conditionForm" class="form">
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Condition Date *</label>
+                  <input type="date" class="form-control" formControlName="conditionDate">
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Condition *</label>
+                  <select class="form-control" formControlName="condition">
+                    <option value="">Select Condition</option>
+                    <option value="EXCELLENT">Excellent</option>
+                    <option value="GOOD">Good</option>
+                    <option value="FAIR">Fair</option>
+                    <option value="POOR">Poor</option>
+                    <option value="DAMAGED">Damaged</option>
+                    <option value="UNUSABLE">Unusable</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Condition Score (0-100)</label>
+                  <input type="number" class="form-control" formControlName="conditionScore" min="0" max="100">
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Assessor Name</label>
+                  <input type="text" class="form-control" formControlName="assessorName">
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Notes</label>
+                  <textarea class="form-control" formControlName="conditionNotes" rows="3"></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="btnWrapper mt-200">
+              <button class="btn btn-md btn-default me-4" (click)="closeConditionForm()">Cancel</button>
+              <button class="btn btn-md btn-primary" (click)="submitCondition()">Save</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Valuation Modal -->
+  <div id="valuationForm" class="modal fade hide" *ngIf="showValuationTab">
+    <div class="modal-dialog modal-md">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h4 class="modal-title">Valuation</h4>
+          <button type="button" class="btn btn-danger" (click)="closeValuationForm()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body" style="max-height: 420px; overflow-y:auto;">
+          <form [formGroup]="valuationForm" class="form">
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Valuation Date *</label>
+                  <input type="date" class="form-control" formControlName="valuationDate">
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Valuation Type *</label>
+                  <select class="form-control" formControlName="valuationType">
+                    <option value="">Select Type</option>
+                    <option value="PURCHASE">Purchase</option>
+                    <option value="APPRAISAL">Appraisal</option>
+                    <option value="MARKET">Market</option>
+                    <option value="INSURED">Insured</option>
+                    <option value="FORFEITURE">Forfeiture</option>
+                    <option value="DISPOSAL">Disposal</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Valuation Amount *</label>
+                  <input type="number" class="form-control" formControlName="valuationAmount" step="0.01">
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Currency</label>
+                  <input type="text" class="form-control" formControlName="currency" value="USD">
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Appraised By</label>
+                  <input type="text" class="form-control" formControlName="appraisedBy">
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Notes</label>
+                  <textarea class="form-control" formControlName="valuationNotes" rows="3"></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="btnWrapper mt-200">
+              <button class="btn btn-md btn-default me-4" (click)="closeValuationForm()">Cancel</button>
+              <button class="btn btn-md btn-primary" (click)="submitValuation()">Save</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lifecycle Status Modal -->
+  <div id="lifecycleStatusForm" class="modal fade hide" *ngIf="showLifecycleTab">
+    <div class="modal-dialog modal-md">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h4 class="modal-title">Change Lifecycle Status</h4>
+          <button type="button" class="btn btn-danger" (click)="closeLifecycleStatusForm()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body" style="max-height: 420px; overflow-y:auto;">
+          <form [formGroup]="lifecycleStatusForm" class="form">
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>New Status *</label>
+                  <select class="form-control" formControlName="toStatus">
+                    <option value="">Select Status</option>
+                    <option value="ACTIVE">Active</option>
+                    <option value="SEIZED">Seized</option>
+                    <option value="FORFEITED">Forfeited</option>
+                    <option value="DISPOSAL_APPROVED">Disposal Approved</option>
+                    <option value="DISPOSED">Disposed</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Change Reason *</label>
+                  <textarea class="form-control" formControlName="changeReason" rows="3"></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="btnWrapper mt-200">
+              <button class="btn btn-md btn-default me-4" (click)="closeLifecycleStatusForm()">Cancel</button>
+              <button class="btn btn-md btn-primary" (click)="changeLifecycleStatus()">Change Status</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custody Transfer Modal -->
+  <div id="custodyTransferForm" class="modal fade hide" *ngIf="showCustodyTab">
+    <div class="modal-dialog modal-md">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h4 class="modal-title">Transfer Custody</h4>
+          <button type="button" class="btn btn-danger" (click)="closeCustodyTransferForm()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body" style="max-height: 420px; overflow-y:auto;">
+          <form [formGroup]="custodyTransferForm" class="form">
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Transfer Date *</label>
+                  <input type="date" class="form-control" formControlName="transferDate">
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>To Custodian Name *</label>
+                  <input type="text" class="form-control" formControlName="toCustodianName">
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Transfer Reason *</label>
+                  <textarea class="form-control" formControlName="transferReason" rows="3"></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Location To</label>
+                  <input type="text" class="form-control" formControlName="locationTo">
+                </div>
+              </div>
+            </div>
+            <div class="btnWrapper mt-200">
+              <button class="btn btn-md btn-default me-4" (click)="closeCustodyTransferForm()">Cancel</button>
+              <button class="btn btn-md btn-primary" (click)="submitCustodyTransfer()">Transfer</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ownership Modal -->
+  <div id="ownershipForm" class="modal fade hide" *ngIf="showOwnershipTab">
+    <div class="modal-dialog modal-md">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h4 class="modal-title">Change Ownership</h4>
+          <button type="button" class="btn btn-danger" (click)="closeOwnershipForm()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body" style="max-height: 420px; overflow-y:auto;">
+          <form [formGroup]="ownershipForm" class="form">
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Ownership Type *</label>
+                  <select class="form-control" formControlName="ownershipType">
+                    <option value="">Select Type</option>
+                    <option value="ORGANIZATION">Organization</option>
+                    <option value="INDIVIDUAL">Individual</option>
+                    <option value="SEIZED">Seized</option>
+                    <option value="FORFEITED">Forfeited</option>
+                    <option value="DISPOSED">Disposed</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Owner Name *</label>
+                  <input type="text" class="form-control" formControlName="ownerName">
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Ownership Start Date *</label>
+                  <input type="date" class="form-control" formControlName="ownershipStartDate">
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Legal Status</label>
+                  <select class="form-control" formControlName="legalStatus">
+                    <option value="">Select Status</option>
+                    <option value="CLEAR">Clear</option>
+                    <option value="UNDER_INVESTIGATION">Under Investigation</option>
+                    <option value="FORFEITURE_PENDING">Forfeiture Pending</option>
+                    <option value="FORFEITED">Forfeited</option>
+                    <option value="DISPOSAL_PENDING">Disposal Pending</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-sm-12">
+                <div class="form-group">
+                  <label>Transfer Reason</label>
+                  <textarea class="form-control" formControlName="transferReason" rows="3"></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="btnWrapper mt-200">
+              <button class="btn btn-md btn-default me-4" (click)="closeOwnershipForm()">Cancel</button>
+              <button class="btn btn-md btn-primary" (click)="submitOwnershipChange()">Change Ownership</button>
+            </div>
+          </form>
+        </div>
+  </div>
+  </div>
+</div>
+
+</section>
+<div *ngIf="!asset && assetId" class="asset-detail-loading text-center py-5 text-muted">Loading...</div>
+
+<div *ngIf="documentMediaPreviewOpen" class="asset-document-media-preview-overlay" [class.asset-document-media-preview-overlay--pdf]="documentMediaPreviewType === 'PDF'" (click)="closeAssetDocumentMediaPreview()">
+  <div
+    class="asset-document-media-preview-dialog"
+    [class.asset-document-media-preview-dialog--pdf]="documentMediaPreviewType === 'PDF'"
+    (click)="$event.stopPropagation()">
+    <div *ngIf="documentMediaPreviewType === 'PDF'" class="asset-document-media-preview-toolbar">
+      <button type="button" class="asset-document-media-preview-close" (click)="closeAssetDocumentMediaPreview()" aria-label="Close preview">×</button>
+    </div>
+    <button
+      *ngIf="documentMediaPreviewType !== 'PDF'"
+      type="button"
+      class="asset-document-media-preview-close asset-document-media-preview-close--media"
+      (click)="closeAssetDocumentMediaPreview()"
+      aria-label="Close preview">×</button>
+    <div
+      class="asset-document-media-preview-body"
+      [class.asset-document-media-preview-body--pdf]="documentMediaPreviewType === 'PDF'">
+      <img *ngIf="documentMediaPreviewType === 'PHOTO'" [src]="documentMediaPreviewUrl" class="asset-document-media-preview-image" [alt]="viewDocumentRow?.fileName || 'Image preview'">
+      <video *ngIf="documentMediaPreviewType === 'VIDEO'" [src]="documentMediaPreviewUrl" class="asset-document-media-preview-video" controls autoplay playsinline></video>
+      <audio *ngIf="documentMediaPreviewType === 'AUDIO'" [src]="documentMediaPreviewUrl" class="asset-document-media-preview-audio" controls autoplay></audio>
+      <div *ngIf="documentMediaPreviewType === 'PDF'" class="asset-document-media-preview-pdf-wrap">
+        <div *ngIf="documentMediaPreviewLoading" class="asset-document-media-preview-loading">
+          <i class="fa fa-spinner fa-spin me-2" aria-hidden="true"></i>Loading PDF…
+        </div>
+        <iframe
+          *ngIf="!documentMediaPreviewLoading && documentMediaPreviewPdfIframeUrl"
+          [src]="documentMediaPreviewPdfIframeUrl"
+          class="asset-document-media-preview-pdf-iframe"
+          title="PDF preview"></iframe>
+        <pdf-viewer
+          *ngIf="!documentMediaPreviewLoading && documentMediaPreviewPdfSrc && !documentMediaPreviewPdfIframeUrl"
+          [src]="documentMediaPreviewPdfSrc"
+          [render-text]="true"
+          [original-size]="false"
+          [show-all]="true"
+          [zoom-scale]="'page-width'"
+          class="asset-document-media-preview-pdf-viewer"></pdf-viewer>
+      </div>
+    </div>
+  </div>
+</div>
+
+<notifier-container></notifier-container>

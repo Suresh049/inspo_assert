@@ -1,0 +1,180 @@
+<section class="tsl-page">
+
+  <!-- ── Header ─────────────────────────────────────────────────────────── -->
+  <header class="tsl-header">
+    <div class="tsl-header-inner">
+      <div class="tsl-title-wrap">
+        <h1 class="tsl-title">Transfer Stock Log</h1>
+        <p class="tsl-desc mb-0">SAP stock transfer API request/response history.</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Filter bar ─────────────────────────────────────────────────────── -->
+  <div class="tsl-filter-card card">
+    <div class="card-body">
+      <div class="row g-2 align-items-end">
+        <div class="col-12 col-md-2">
+          <label class="form-label small fw-500">Doc Entry</label>
+          <input type="text" class="form-control tsl-input" placeholder="e.g. 172"
+            [(ngModel)]="docEntry" (change)="onFilterChange()" />
+        </div>
+        <div class="col-12 col-md-2">
+          <label class="form-label small fw-500">Status</label>
+          <select class="form-select tsl-input" [(ngModel)]="status" (ngModelChange)="onFilterChange()">
+            <option value="">All statuses</option>
+            <option *ngFor="let s of statusOptions" [value]="s">{{ s }}</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-2">
+          <label class="form-label small fw-500">From</label>
+          <input type="date" class="form-control tsl-input" [(ngModel)]="startDate" (change)="onFilterChange()" />
+        </div>
+        <div class="col-12 col-md-2">
+          <label class="form-label small fw-500">To</label>
+          <input type="date" class="form-control tsl-input" [(ngModel)]="endDate" [min]="startDate" (change)="onFilterChange()" />
+        </div>
+        <div class="col-12 col-md-3">
+          <label class="form-label small fw-500">Search</label>
+          <input type="search" class="form-control tsl-input" placeholder="Transfer context or API URL..."
+            [(ngModel)]="searchText" (ngModelChange)="onSearchChange()" />
+        </div>
+        <div class="col-12 col-md-1">
+          <button type="button" class="btn tsl-btn-clear w-100" (click)="clearFilters()">Clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Data table ─────────────────────────────────────────────────────── -->
+  <div class="tsl-table-card card">
+    <div class="card-body p-0">
+      <div class="table-responsive" *ngIf="!loading">
+        <table class="table tsl-table table-hover mb-0">
+          <caption class="d-none">Stock transfer logs</caption>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Doc Entry</th>
+              <th scope="col">Transfer Context</th>
+              <th scope="col">API URL</th>
+              <th scope="col">HTTP Status</th>
+              <th scope="col">Status</th>
+              <th scope="col">Created On</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="logs.length === 0">
+              <td colspan="8" class="text-center tsl-empty">No stock transfer logs found.</td>
+            </tr>
+            <tr *ngFor="let log of logs" class="tsl-row">
+              <td>{{ log.id }}</td>
+              <td>{{ log.docEntry ?? '—' }}</td>
+              <td>{{ log.transferContext || '—' }}</td>
+              <td class="tsl-url-cell" [title]="log.apiUrl">{{ log.apiUrl || '—' }}</td>
+              <td>{{ log.httpStatusCode ?? '—' }}</td>
+              <td><span class="tsl-badge" [ngClass]="statusClass(log.status)">{{ log.status || '—' }}</span></td>
+              <td>{{ log.createdOn | date:'medium' }}</td>
+              <td class="text-end">
+                <button type="button" class="btn tsl-btn-view" (click)="viewLogDetails(log, logDetailModal)">View</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tsl-loading" *ngIf="loading">
+        <i class="fa fa-spinner fa-spin fa-2x"></i><span>Loading...</span>
+      </div>
+    </div>
+    <div class="tsl-card-footer card-footer d-flex justify-content-between align-items-center" *ngIf="totalItems > itemsPerPage">
+      <span class="small text-muted">{{ paginationRangeText }}</span>
+      <div class="tsl-pagination">
+        <button type="button" class="btn tsl-btn-page" [disabled]="p <= 1" (click)="changePage(p - 1)">Previous</button>
+        <span class="tsl-page-info">{{ p }} / {{ totalPages }}</span>
+        <button type="button" class="btn tsl-btn-page" [disabled]="p >= totalPages" (click)="changePage(p + 1)">Next</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- Log detail modal (view-only)                                              -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ng-template #logDetailModal let-modal>
+  <div class="modal-header tsl-modal-header">
+    <h5 class="modal-title">Stock Transfer Log Details</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body tsl-modal-body" *ngIf="selectedLog">
+
+    <div class="tsl-detail-grid">
+      <div class="tsl-detail-row">
+        <span class="tsl-detail-label">ID</span>
+        <span class="tsl-detail-value">{{ selectedLog.id }}</span>
+      </div>
+      <div class="tsl-detail-row">
+        <span class="tsl-detail-label">Doc Entry</span>
+        <span class="tsl-detail-value">{{ selectedLog.docEntry ?? '—' }}</span>
+      </div>
+      <div class="tsl-detail-row">
+        <span class="tsl-detail-label">Transfer Context</span>
+        <span class="tsl-detail-value">{{ selectedLog.transferContext || '—' }}</span>
+      </div>
+      <div class="tsl-detail-row">
+        <span class="tsl-detail-label">API URL</span>
+        <span class="tsl-detail-value text-break">{{ selectedLog.apiUrl || '—' }}</span>
+      </div>
+      <div class="tsl-detail-row">
+        <span class="tsl-detail-label">HTTP Status</span>
+        <span class="tsl-detail-value">{{ selectedLog.httpStatusCode ?? '—' }}</span>
+      </div>
+      <div class="tsl-detail-row">
+        <span class="tsl-detail-label">Status</span>
+        <span class="tsl-detail-value">
+          <span class="tsl-badge" [ngClass]="statusClass(selectedLog.status)">{{ selectedLog.status || '—' }}</span>
+        </span>
+      </div>
+      <div class="tsl-detail-row">
+        <span class="tsl-detail-label">Created On</span>
+        <span class="tsl-detail-value">{{ selectedLog.createdOn | date:'medium' }}</span>
+      </div>
+    </div>
+
+    <div class="tsl-detail-section" *ngIf="selectedLog.errorMessage">
+      <div class="tsl-detail-section-header">
+        <h6 class="tsl-detail-section-title text-danger">Error Message</h6>
+        <button type="button" class="btn btn-sm tsl-detail-copy" (click)="copyToClipboard(selectedLog.errorMessage!)" title="Copy">
+          <i class="fa fa-copy"></i> Copy
+        </button>
+      </div>
+      <pre class="tsl-pre tsl-pre-error">{{ selectedLog.errorMessage }}</pre>
+    </div>
+
+    <div class="tsl-detail-section">
+      <div class="tsl-detail-section-header">
+        <h6 class="tsl-detail-section-title">Request Payload</h6>
+        <button type="button" class="btn btn-sm tsl-detail-copy"
+          (click)="copyToClipboard(formatJsonForDisplay(selectedLog.requestPayload))" title="Copy">
+          <i class="fa fa-copy"></i> Copy
+        </button>
+      </div>
+      <pre class="tsl-pre tsl-pre-json">{{ formatJsonForDisplay(selectedLog.requestPayload) }}</pre>
+    </div>
+
+    <div class="tsl-detail-section">
+      <div class="tsl-detail-section-header">
+        <h6 class="tsl-detail-section-title">Response Payload</h6>
+        <button type="button" class="btn btn-sm tsl-detail-copy"
+          (click)="copyToClipboard(formatJsonForDisplay(selectedLog.responsePayload))" title="Copy">
+          <i class="fa fa-copy"></i> Copy
+        </button>
+      </div>
+      <pre class="tsl-pre tsl-pre-json">{{ formatJsonForDisplay(selectedLog.responsePayload) }}</pre>
+    </div>
+
+  </div>
+  <div class="modal-footer tsl-modal-footer">
+    <button type="button" class="btn tsl-btn-cancel" (click)="modal.close()">Close</button>
+  </div>
+</ng-template>

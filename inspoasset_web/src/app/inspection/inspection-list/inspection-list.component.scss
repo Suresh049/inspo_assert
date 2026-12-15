@@ -1,0 +1,814 @@
+/* Create ticket modal: parts + qty table */
+.inspection-list-ticket-parts-qty-col {
+  width: 5.5rem;
+}
+.inspection-list-ticket-parts-action-col {
+  width: 2.75rem;
+}
+.inspection-list-ticket-parts-qty-cell {
+  vertical-align: middle;
+}
+
+.inspection-ticket-service-type-multiselect {
+  position: relative;
+}
+
+.inspection-ticket-service-type-trigger {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-right: 32px;
+  cursor: pointer;
+}
+
+.inspection-ticket-service-type-placeholder {
+  color: #6c757d;
+}
+
+.inspection-ticket-service-type-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.inspection-ticket-service-type-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(114, 192, 82, 0.16);
+  color: #2d5a1a;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.inspection-ticket-service-type-chip-remove {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+}
+
+.inspection-ticket-service-type-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+  padding: 6px 0;
+}
+
+.inspection-ticket-service-type-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  margin: 0;
+  font-size: 14px;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(114, 192, 82, 0.08);
+  }
+}
+
+.inspection-ticket-service-type-empty {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #6c757d;
+}
+
+.inspection-list-inline-loader {
+  white-space: nowrap;
+}
+
+/* Inspection list – theme #72c052 / #000000 */
+.inspection-list-page {
+  padding: 0 15px 20px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.inspection-list-header {
+  border-bottom: 1px solid #eee;
+  margin-bottom: 20px;
+}
+
+.inspection-list-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 0 16px;
+}
+
+.inspection-list-title-wrap { min-width: 0; }
+
+.inspection-list-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: #000000;
+  margin: 0 0 2px 0;
+  line-height: 1.3;
+}
+
+.inspection-list-description {
+  font-size: 13px;
+  color: #666;
+  line-height: 1.4;
+}
+
+.inspection-list-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-inspection-primary {
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: #72c052;
+  border: 1px solid #72c052;
+  border-radius: 6px;
+  transition: background 0.2s, border-color 0.2s;
+  &:hover { background: #5fa83d; border-color: #5fa83d; color: #fff; }
+  &:focus { box-shadow: 0 0 0 3px rgba(114, 192, 82, 0.3); outline: 0; }
+}
+
+.btn-inspection-outline {
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #333;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  transition: border-color 0.2s, color 0.2s;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  &:hover { border-color: #72c052; color: #72c052; }
+}
+
+.btn-inspection-icon {
+  min-width: 2.75rem;
+  padding: 0.5rem 0.35rem 0.5rem 0.5rem;
+  gap: 2px;
+  /* Ellipsis + Bootstrap dropdown caret (ngbDropdownToggle) — matches inspection-schedule-list */
+  &::after {
+    margin-left: 0.15rem;
+    vertical-align: 0.15em;
+  }
+}
+
+.inspection-list-filters {
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.inspection-list-filters .card-body { padding: 20px; }
+
+/* One horizontal toolbar row on wide viewports; wraps on narrow screens */
+.inspection-list-filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+
+.inspection-list-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  label { line-height: 1.2; }
+  .form-select,
+  .form-control {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.inspection-list-filter-field--form {
+  flex: 1.25 1 160px;
+}
+
+.inspection-list-filter-field--status {
+  flex: 0.85 1 120px;
+}
+
+.inspection-list-filter-field--audit {
+  flex: 1.25 1 160px;
+}
+
+.inspection-list-filter-field--date {
+  flex: 0 1 150px;
+}
+
+.inspection-list-filter-due {
+  flex: 0 0 auto;
+  padding-bottom: 2px;
+
+  /* Global _form_element.scss targets [type="checkbox"] + label with extra ::before/::after “custom” boxes */
+  .form-check-input + .form-check-label {
+    padding-left: 0;
+    height: auto;
+    line-height: inherit;
+    font-size: inherit;
+
+    &::before,
+    &::after {
+      content: none !important;
+      display: none !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+  }
+}
+
+.inspection-list-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 576px) {
+  .inspection-list-filter-actions {
+    width: 100%;
+    .btn {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
+}
+
+.inspection-list-input {
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 14px;
+  &:focus {
+    border-color: #72c052;
+    box-shadow: 0 0 0 2px rgba(114, 192, 82, 0.2);
+    outline: 0;
+  }
+}
+
+/* ng-select already renders its own control border; avoid double-outline */
+ng-select.inspection-list-input {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.btn-inspection-reset {
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #333;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  &:hover { border-color: #72c052; color: #72c052; }
+}
+
+.inspection-list-loading { font-size: 14px; }
+
+.inspection-list-card {
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.inspection-list-form-cell {
+  max-width: 220px;
+  min-width: 0;
+}
+
+.inspection-list-form-names {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  word-break: break-word;
+  line-height: 1.4;
+}
+
+.inspection-list-table {
+  font-size: 14px;
+  thead th {
+    font-weight: 600;
+    color: #333;
+    background: #fafafa;
+    border-bottom: 1px solid #eee;
+    padding: 12px 16px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  tbody td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #f0f0f0;
+    vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: rgba(114, 192, 82, 0.04); }
+}
+
+.inspection-list-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 6px;
+  &.inspection-badge-success { background: rgba(114, 192, 82, 0.2); color: #2d5a1a; }
+  &.inspection-badge-primary { background: rgba(23, 162, 184, 0.2); color: #0c5460; }
+  &.inspection-badge-secondary { background: #e9ecef; color: #495057; }
+}
+
+.inspection-list-actions-cell {
+  width: 1%;
+  min-width: 76px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/*
+ * Fixed 3-column grid: View | middle actions | continue arrow.
+ * Column 3 always reserves 34px so View stays aligned when the chevron is hidden.
+ */
+.inspection-list-row-actions {
+  display: inline-grid;
+  grid-template-columns: 34px auto minmax(34px, max-content);
+  column-gap: 8px;
+  align-items: center;
+  justify-items: center;
+}
+
+.inspection-list-view-slot {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.inspection-list-cancel-slot {
+  grid-column: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  justify-self: end;
+  min-width: 0;
+}
+
+.inspection-list-continue-slot {
+  grid-column: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  justify-self: end;
+  min-width: 34px;
+  min-height: 34px;
+}
+
+.inspection-list-view-slot .inspection-list-btn-view,
+.inspection-list-cancel-slot .inspection-list-btn-cancel,
+.inspection-list-cancel-slot .inspection-list-btn-view {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  line-height: 1;
+}
+
+.inspection-list-continue-slot .inspection-list-btn-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  line-height: 1;
+}
+
+.inspection-list-row-actions .btn {
+  flex-shrink: 0;
+}
+
+.inspection-list-btn-view {
+  font-size: 14px;
+  font-weight: 500;
+  color: #72c052;
+  background: #fff;
+  border: 1px solid #72c052;
+  border-radius: 6px;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  &:hover {
+    background: rgba(114, 192, 82, 0.08);
+    color: #5fa83d;
+    border-color: #5fa83d;
+  }
+}
+
+.inspection-list-btn-continue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  line-height: 0;
+  color: #4a5568;
+  background: linear-gradient(180deg, #ffffff 0%, #f8f9fa 100%);
+  border: 1px solid #e2e6ea;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+  &:hover {
+    color: #5fa83d;
+    background: #fff;
+    border-color: #72c052;
+    box-shadow: 0 2px 8px rgba(114, 192, 82, 0.18);
+    transform: translateY(-1px);
+  }
+  &:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  }
+  &:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 3px rgba(114, 192, 82, 0.35);
+  }
+}
+
+.inspection-list-btn-continue-icon {
+  width: 18px;
+  height: 18px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.inspection-list-btn-cancel {
+  font-size: 14px;
+  font-weight: 500;
+  color: #f44336;
+  background: #fff;
+  border: 1px solid #f44336;
+  border-radius: 6px;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  &:hover {
+    background: rgba(244, 67, 54, 0.08);
+    color: #e53935;
+    border-color: #e53935;
+  }
+}
+
+.inspection-list-empty {
+  padding: 48px 16px !important;
+  color: #666;
+  font-size: 14px;
+}
+
+/* View modal – label/value rows (aligned with attribute-definitions view popup) */
+.inspection-list-view {
+  font-size: 14px;
+  .row { align-items: baseline; }
+  .text-muted { font-size: 13px; }
+}
+
+/* View ticket modal — mobile attachments (see fullscreen: 'md' on openViewTicketModal) */
+.inspection-list-view-ticket-attachments-mobile {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.inspection-list-view-ticket-attachment-card {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  background: #fafafa;
+}
+
+/* Match inspection-detail `.inspection-detail-photo-download` (corner icon on preview). */
+.inspection-list-view-ticket-attachment-preview {
+  position: relative;
+  flex-shrink: 0;
+  width: 72px;
+  align-self: flex-start;
+}
+
+.inspection-list-view-ticket-attachment-thumb-link {
+  display: block;
+  line-height: 0;
+}
+
+.inspection-list-view-ticket-attachment-thumb {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #e5e5e5;
+  background: #f0f0f0;
+}
+
+.inspection-list-view-ticket-attachment-file-icon {
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid #e5e5e5;
+  background: #fff;
+  color: #888;
+  font-size: 28px;
+}
+
+.inspection-list-view-ticket-download {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  line-height: 1;
+  transition: background 0.15s ease, transform 0.12s ease;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+
+  .fa {
+    font-size: 12px;
+    line-height: 1;
+  }
+
+  &:hover {
+    background: rgba(114, 192, 82, 0.95);
+    color: #fff;
+  }
+
+  &:focus {
+    outline: 0;
+    box-shadow: 0 0 0 2px rgba(114, 192, 82, 0.5);
+  }
+
+  &:active {
+    transform: scale(0.94);
+  }
+}
+
+.inspection-list-view-ticket-download--row {
+  position: static;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.inspection-list-view-ticket-attachment-meta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.inspection-list-view-ticket-attachment-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #333;
+  line-height: 1.35;
+}
+
+.inspection-list-view-ticket-attachment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.inspection-list-suggestion-chip {
+  display: inline-flex;
+  align-items: center;
+  margin: 2px 6px 2px 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(114, 192, 82, 0.35);
+  background: rgba(114, 192, 82, 0.12);
+  color: #2d5a1a;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.inspection-list-view-media {
+  max-width: 520px;
+}
+
+.inspection-list-view-media-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.inspection-list-view-media-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inspection-list-view-photo {
+  width: 100px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #e5e5e5;
+  background: #f7f7f7;
+  cursor: zoom-in;
+}
+
+.inspection-list-view-video {
+  width: 140px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #e5e5e5;
+  background: #000;
+  cursor: zoom-in;
+}
+
+.inspection-list-view-video-thumb {
+  position: relative;
+  width: 140px;
+  height: 100px;
+  cursor: zoom-in;
+}
+
+.inspection-list-view-video-play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  pointer-events: none;
+
+  i {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.55);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    line-height: 1;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  }
+}
+
+.inspection-list-view-audio {
+  width: 320px;
+  height: 38px;
+}
+
+.inspection-list-preview-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2100;
+  padding: 20px;
+}
+
+.inspection-list-preview-dialog {
+  position: relative;
+  width: min(920px, 96vw);
+  max-height: 90vh;
+  background: #111;
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.inspection-list-preview-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.inspection-list-preview-download {
+  position: absolute;
+  top: 8px;
+  right: 50px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.4);
+  }
+}
+
+.inspection-list-preview-image,
+.inspection-list-preview-video {
+  max-width: 100%;
+  max-height: calc(90vh - 56px);
+  width: auto;
+  height: auto;
+  border-radius: 6px;
+}
+
+.inspection-list-preview-audio {
+  width: min(760px, 88vw);
+}
+
+@media (max-width: 768px) {
+  .inspection-list-header-inner { padding: 12px 0 14px; }
+  .inspection-list-title { font-size: 18px; }
+  .inspection-list-header-actions { width: 100%; }
+
+  .inspection-list-ticket-parts-table {
+    min-width: 520px;
+  }
+
+  .inspection-list-ticket-parts-table th,
+  .inspection-list-ticket-parts-table td {
+    font-size: 12px;
+    padding: 0.45rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .inspection-list-inline-loader {
+    display: inline-flex;
+    margin-left: 0 !important;
+    margin-top: 4px;
+    width: 100%;
+    white-space: normal;
+    font-size: 12px;
+  }
+
+  .inspection-list-ticket-parts-table {
+    min-width: 500px;
+  }
+}

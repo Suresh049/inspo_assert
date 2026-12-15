@@ -1,0 +1,67 @@
+.screen-list-container {
+  max-height: 320px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid #e9ecef;
+  border-radius: 4px;
+}
+
+.screen-list-container table thead th {
+  position: sticky;
+  top: 0;
+  background: #fff;
+  z-index: 1;
+}
+
+.selected-count {
+  font-size: 12px;
+  font-weight: 500;
+  color: #0d6efd;
+  margin-left: 6px;
+}
+
+.permissions-table-wrapper {
+  margin-top: 10px;
+}
+
+.permissions-search-input {
+  margin-bottom: 2px;
+}
+
+.role-service-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.role-service-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #3f7f2d;
+  background: rgba(114, 192, 82, 0.16);
+  border: 1px solid rgba(114, 192, 82, 0.32);
+}
+
+.view-description-value {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.clickable-row {
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.clickable-row:hover {
+  background-color: rgba(0, 0, 0, 0.02);
+}

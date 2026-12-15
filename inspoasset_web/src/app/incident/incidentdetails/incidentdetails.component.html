@@ -1,0 +1,404 @@
+<section class="incident-details-page">
+  <!-- Page header -->
+  <header class="incident-details-header">
+    <div class="incident-details-header-inner incident-details-header-inner--with-actions">
+      <div class="incident-details-title-wrap">
+        <h1 class="incident-details-title">Incident details</h1>
+        <p class="incident-details-description mb-0">View incident and related asset information</p>
+      </div>
+      <div class="incident-details-header-actions">
+        <button type="button" class="btn btn-incident-details-back me-2" (click)="backToList()">{{ backButtonLabel }}</button>
+        <button
+          *ngIf="canShowCreateInspection"
+          type="button"
+          class="btn btn-incident-details-create me-2"
+          (click)="openCreateInspectionModal()"
+          [disabled]="creatingInspectionFromIncident || !availableFormsForCreateInspection.length"
+          [title]="!availableFormsForCreateInspection.length ? 'No inspection forms linked to this incident' : 'Create inspection from incident'"
+        >
+          {{ creatingInspectionFromIncident ? 'Creating...' : 'Create inspection' }}
+        </button>
+        <button
+          *ngIf="canShowOpenInspection"
+          type="button"
+          class="btn btn-incident-details-inspection me-2"
+          (click)="openInspection()"
+          [disabled]="openingInspection"
+        >
+          {{ openingInspection ? 'Opening...' : 'Open inspection' }}
+        </button>
+        <button
+          *ngIf="canShowViewInspection"
+          type="button"
+          class="btn btn-incident-details-inspection"
+          (click)="viewInspection()"
+        >
+          View inspection
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="row g-4 align-items-start">
+    <!-- Incident info card -->
+    <div class="col-lg-6">
+      <div class="incident-details-card card">
+        <div class="card-header incident-details-card-header">
+          <h2 class="incident-details-card-title mb-0">Incident</h2>
+        </div>
+        <div class="card-body">
+          <dl class="incident-details-dl">
+            <div class="incident-details-row">
+              <dt>Incident ID</dt>
+              <dd>{{ incidentdatas?.incidentId || valueIncidentId }}</dd>
+            </div>
+            <div class="incident-details-row" *ngIf="incidentdatas?.assignedName">
+              <dt>Assigned to</dt>
+              <dd>{{ incidentdatas?.assignedName }}</dd>
+            </div>
+            <div class="incident-details-row" *ngIf="incidentdatas?.incidentType">
+              <dt>Incident type</dt>
+              <dd>{{ formatIncidentTypeLabel(incidentdatas?.incidentType) }}</dd>
+            </div>
+            <div class="incident-details-row" *ngIf="incidentdatas?.frequency">
+              <dt>Frequency</dt>
+              <dd>{{ formatFrequencyLabel(incidentdatas?.frequency) }}</dd>
+            </div>
+            <div class="incident-details-row" *ngIf="incidentdatas?.startDate">
+              <dt>Start date</dt>
+              <dd>{{ incidentdatas?.startDate | dateFormat }}</dd>
+            </div>
+            <div class="incident-details-row" *ngIf="incidentdatas?.createdOn">
+              <dt>Created on</dt>
+              <dd>{{ incidentdatas?.createdOn | dateFormat }}</dd>
+            </div>
+            <div class="incident-details-row" *ngIf="displayIncidentCreatedBy">
+              <dt>Created by</dt>
+              <dd>{{ displayIncidentCreatedBy }}</dd>
+            </div>
+            <div class="incident-details-row">
+              <dt>Issue Description</dt>
+              <dd>{{ incidentdatas?.issue }}</dd>
+            </div>
+            <div class="incident-details-row">
+              <dt>Note</dt>
+              <dd>{{ incidentdatas?.note }}</dd>
+            </div>
+          </dl>
+          <div class="incident-details-form-section" *ngIf="displayFormData.length">
+            <h3 class="incident-details-form-section-title">Inspection forms</h3>
+            <div class="table-responsive">
+              <table class="table incident-details-table mb-0">
+                <thead>
+                  <tr>
+                    <th scope="col">Form ID</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let form of displayFormData">
+                    <td>{{ form.formId }}</td>
+                    <td>{{ form.name }}</td>
+                    <td>{{ form.description }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inspection + Asset (right column) -->
+    <div class="col-lg-6 incident-details-side-column">
+      <div class="incident-details-card card" *ngIf="hasLinkedInspectionCard">
+        <div class="card-header incident-details-card-header">
+          <h2 class="incident-details-card-title mb-0">Inspection</h2>
+        </div>
+        <div class="card-body">
+          <dl class="incident-details-dl">
+            <div class="incident-details-row" *ngIf="linkedInspectionId">
+              <dt>Inspection ID</dt>
+              <dd>{{ linkedInspectionId }}</dd>
+            </div>
+            <div class="incident-details-row" *ngIf="linkedInspectionStatus">
+              <dt>Status</dt>
+              <dd>{{ formatInspectionStatusLabel(linkedInspectionStatus) }}</dd>
+            </div>
+            <div class="incident-details-row" *ngIf="displayLinkedInspectionScheduledDate">
+              <dt>Scheduled date</dt>
+              <dd>{{ displayLinkedInspectionScheduledDate | dateFormat }}</dd>
+            </div>
+            <div class="incident-details-row" *ngIf="displayLinkedInspectionCompletedDate">
+              <dt>Completed date</dt>
+              <dd>{{ displayLinkedInspectionCompletedDate | dateFormat }}</dd>
+            </div>
+            <div class="incident-details-row" *ngIf="displayLinkedInspectionInspector">
+              <dt>Inspector</dt>
+              <dd>{{ displayLinkedInspectionInspector }}</dd>
+            </div>
+            <div class="incident-details-row" *ngIf="displayLinkedInspectionCreatedOn">
+              <dt>Created on</dt>
+              <dd>{{ displayLinkedInspectionCreatedOn | dateFormat }}</dd>
+            </div>
+            <div class="incident-details-row" *ngIf="displayLinkedInspectionCreatedBy">
+              <dt>Created by</dt>
+              <dd>{{ displayLinkedInspectionCreatedBy }}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="incident-details-card card">
+        <div class="card-header incident-details-card-header">
+          <h2 class="incident-details-card-title mb-0">Asset details</h2>
+        </div>
+        <div class="card-body">
+          <dl class="incident-details-dl">
+            <div class="incident-details-row">
+              <dt>Asset name</dt>
+              <dd>{{ assetdatas?.assetName }}</dd>
+            </div>
+            <div class="incident-details-row">
+              <dt>Category</dt>
+              <dd>{{ assetdatas?.categoryName }}</dd>
+            </div>
+            <div class="incident-details-row">
+              <dt>Serial number</dt>
+              <dd>{{ assetdatas?.serialNumber }}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Parts & Service Types -->
+  <div class="row g-4 mt-1" *ngIf="incidentdatas?.parts?.length > 0 || incidentdatas?.serviceTypes?.length > 0">
+    <!-- Parts -->
+    <div class="col-lg-6" *ngIf="incidentdatas?.parts?.length > 0">
+      <div class="incident-details-card card">
+        <div class="card-header incident-details-card-header">
+          <h2 class="incident-details-card-title mb-0">Parts</h2>
+        </div>
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table incident-details-table mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">Part Name</th>
+                  <th scope="col" class="text-end">Quantity</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let p of incidentdatas?.parts">
+                  <td>{{ p?.partName }}</td>
+                  <td class="text-end">{{ p?.quantity }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Service Types -->
+    <div class="col-lg-6" *ngIf="incidentdatas?.serviceTypes?.length > 0">
+      <div class="incident-details-card card">
+        <div class="card-header incident-details-card-header">
+          <h2 class="incident-details-card-title mb-0">Services</h2>
+        </div>
+        <div class="card-body">
+          <div class="incident-details-chips">
+            <span class="incident-details-chip" *ngFor="let s of incidentdatas?.serviceTypes">
+              {{ s?.serviceType }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Attachments (legacy `files` and API `images` with `fileUrl`) -->
+  <div class="incident-details-section" *ngIf="(incidentAttachments?.length ?? 0) > 0">
+    <h2 class="incident-details-section-title">Attachments</h2>
+    <div class="incident-details-images">
+      <div class="incident-details-attachment-preview" *ngFor="let att of incidentAttachments ?? []">
+        <ng-container [ngSwitch]="incidentAttachmentKind(att)">
+          <ng-container *ngSwitchCase="'image'">
+            <img
+              [src]="getPhotoThumbnailSrc(getIncidentAttachmentUrl(att))"
+              [alt]="att.name"
+              class="incident-details-img incident-details-clickable"
+              *ngIf="isPhotoThumbnailReady(getIncidentAttachmentUrl(att))"
+              (click)="openIncidentAttachment(att)">
+            <div
+              class="incident-details-thumb-loading text-muted small"
+              *ngIf="getIncidentAttachmentUrl(att) && !isPhotoThumbnailReady(getIncidentAttachmentUrl(att))"
+              aria-busy="true">Loading…</div>
+          </ng-container>
+          <div
+            *ngSwitchCase="'video'"
+            class="incident-details-video-preview incident-details-clickable"
+            [title]="att.name"
+            (click)="openIncidentAttachment(att)">
+            <video
+              *ngIf="isVideoPlayableReady(getIncidentAttachmentUrl(att))"
+              [src]="getVideoPlayableSrc(getIncidentAttachmentUrl(att))"
+              class="incident-details-video-thumb"
+              muted
+              playsinline
+              preload="metadata"
+              (loadedmetadata)="seekVideoPreviewFrame($event.target)"></video>
+            <div
+              *ngIf="getIncidentAttachmentUrl(att) && !isVideoPlayableReady(getIncidentAttachmentUrl(att))"
+              class="incident-details-thumb-loading text-muted small"
+              aria-busy="true">Loading…</div>
+            <span class="incident-details-video-play" aria-hidden="true" *ngIf="isVideoPlayableReady(getIncidentAttachmentUrl(att))">
+              <i class="fa fa-play"></i>
+            </span>
+          </div>
+          <div
+            *ngSwitchCase="'audio'"
+            class="incident-details-audio-wrap incident-details-clickable"
+            [title]="att.name"
+            (click)="openIncidentAttachment(att)">
+            <i class="fa fa-file-audio-o incident-details-audio-icon" aria-hidden="true"></i>
+            <span class="incident-details-file-name">{{ att.name }}</span>
+          </div>
+          <button
+            *ngSwitchCase="'pdf'"
+            type="button"
+            class="incident-details-file-tile incident-details-file-tile--pdf"
+            [title]="att.name"
+            (click)="openIncidentAttachment(att)">
+            <i class="fa fa-file-pdf-o" aria-hidden="true"></i>
+            <span class="incident-details-file-name">{{ att.name }}</span>
+          </button>
+          <button
+            *ngSwitchDefault
+            type="button"
+            class="incident-details-file-tile"
+            [title]="att.name"
+            (click)="openIncidentAttachment(att)">
+            <i class="fa fa-file-o" aria-hidden="true"></i>
+            <span class="incident-details-file-name">{{ att.name }}</span>
+          </button>
+        </ng-container>
+        <button
+          type="button"
+          class="incident-details-attachment-download-btn"
+          (click)="downloadIncidentAttachment(att, $event)"
+          aria-label="Download attachment"
+          title="Download">
+          <i class="fa fa-download" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Discussion -->
+  <div class="incident-details-section">
+    <h2 class="incident-details-section-title">Discussion</h2>
+    <div class="incident-details-chat-wrap card" *ngIf="discussion.length > 0">
+      <div class="card-body incident-details-chat ps--scrolling-y">
+        <div
+          class="incident-details-chat-row"
+          [class.incident-details-chat-row--own]="isOwnDiscussionMessage(d)"
+          *ngFor="let d of discussion">
+          <div class="incident-details-chat-bubble">
+            <p class="incident-details-chat-sender mb-0" *ngIf="!isOwnDiscussionMessage(d)">{{ d?.name }}</p>
+            <p class="incident-details-chat-text mb-0">{{ d?.query }}</p>
+            <p class="incident-details-chat-time mb-0">
+              {{ d?.date | dateFormat }} {{ d?.date | date:'shortTime' }}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <form [formGroup]="discussionform" (ngSubmit)="saveForm()" class="incident-details-discuss-form">
+      <div class="mb-3">
+        <label for="discuss-query" class="form-label">Add a comment</label>
+        <textarea id="discuss-query" class="form-control incident-details-input" placeholder="Type something" formControlName="query" rows="3"></textarea>
+      </div>
+      <button type="submit" class="btn btn-incident-details-submit">Submit</button>
+    </form>
+  </div>
+</section>
+
+<!-- Create inspection — choose forms -->
+<ng-template #createInspectionModal let-modal>
+  <div class="modal-header curdlayout-modal-header">
+    <h5 class="modal-title" id="create-inspection-modal-title">Select inspection forms</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="incident-details-create-inspection-hint mb-3">
+      The forms below are allocated to this reported incident. Review and check the forms you need before creating an inspection.
+    </p>
+    <div class="table-responsive" *ngIf="createInspectionPickerRows.length; else noFormsInPicker">
+      <table class="table incident-details-table incident-details-create-inspection-table mb-0">
+        <thead>
+          <tr>
+            <th scope="col" class="incident-details-create-inspection-select-col">
+              <span class="visually-hidden">Select</span>
+            </th>
+            <th scope="col">Form ID</th>
+            <th scope="col">Name</th>
+            <th scope="col">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let form of createInspectionPickerRows">
+            <td class="incident-details-create-inspection-select-col">
+              <input
+                type="checkbox"
+                class="form-check-input incident-details-form-checkbox"
+                [checked]="form.selected"
+                (change)="toggleCreateInspectionFormSelection(form.formId, $any($event.target).checked)"
+                [attr.aria-label]="'Select form ' + form.formId" />
+            </td>
+            <td>{{ form.formId }}</td>
+            <td>{{ form.name }}</td>
+            <td>{{ form.description }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #noFormsInPicker>
+      <p class="text-danger mb-0">No inspection forms are linked to this incident.</p>
+    </ng-template>
+    <div
+      *ngIf="createInspectionPickerValidationShown && !hasSelectedCreateInspectionForms"
+      class="text-danger fs-12 mt-2 mb-0"
+      role="alert">
+      Please select at least one form.
+    </div>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button
+      type="button"
+      class="btn btn-incident-details-create"
+      (click)="confirmCreateInspectionFromModal(modal)"
+      [disabled]="creatingInspectionFromIncident">
+      <span *ngIf="creatingInspectionFromIncident"><i class="fa fa-spinner fa-spin me-1"></i></span>
+      {{ creatingInspectionFromIncident ? 'Creating...' : 'Create inspection' }}
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()" [disabled]="creatingInspectionFromIncident">
+      Cancel
+    </button>
+  </div>
+</ng-template>
+
+<!-- Media preview popup (same pattern as inspection-detail) -->
+<div *ngIf="previewOpen" class="incident-media-preview-overlay" (click)="closeMediaPreview()">
+  <div class="incident-media-preview-dialog" (click)="$event.stopPropagation()">
+    <button type="button" class="incident-media-preview-close" (click)="closeMediaPreview()" aria-label="Close preview">×</button>
+    <img *ngIf="previewType === 'image'" [src]="previewUrl" class="incident-media-preview-image" alt="Image preview">
+    <video *ngIf="previewType === 'video'" [src]="previewUrl" class="incident-media-preview-video" controls autoplay playsinline></video>
+    <audio *ngIf="previewType === 'audio'" [src]="previewUrl" class="incident-media-preview-audio" controls autoplay></audio>
+  </div>
+</div>

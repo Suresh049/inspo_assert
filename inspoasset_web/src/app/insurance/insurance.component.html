@@ -1,0 +1,311 @@
+<section class="insurance-page">
+  <header class="insurance-header">
+    <div class="insurance-header-inner">
+      <div class="insurance-title-wrap">
+        <h1 class="insurance-title">Insurance</h1>
+        <p class="insurance-description mb-0">Manage insurance policies</p>
+      </div>
+      <div class="insurance-header-actions">
+        <div ngbDropdown class="insurance-menu">
+          <button type="button" class="btn btn-insurance-outline btn-insurance-icon" ngbDropdownToggle aria-label="More options">
+            <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+          </button>
+          <div ngbDropdownMenu class="dropdown-menu-end">
+            <button ngbDropdownItem type="button" (click)="exportInsurance()">
+              <i class="fa fa-file-excel-o me-2" aria-hidden="true"></i> Export
+            </button>
+            <div class="dropdown-divider" role="separator"></div>
+            <button ngbDropdownItem type="button" (click)="refreshPage()">
+              <i class="fa fa-refresh me-2" aria-hidden="true"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-insurance-primary" (click)="openNew()">New insurance</button>
+      </div>
+    </div>
+  </header>
+<div class="card mb-3">
+  <div class="card-body">
+    <form [formGroup]="filterForm">
+      <div class="row g-2 align-items-center">
+
+        <!-- Search -->
+        <div class="col-12 col-md-4">
+          <div class="input-group">
+            <span class="input-group-text"><i class="fa fa-search"></i></span>
+            <input type="search" class="form-control"
+              placeholder="Search by company, policy no, type, status..."
+              [(ngModel)]="searchText"
+              [ngModelOptions]="{standalone: true}"
+              (input)="onSearch()" />
+          </div>
+        </div>
+
+        <!-- Status -->
+        <div class="col-6 col-md-2">
+          <select class="form-select insurance-input" formControlName="status">
+            <option value="">All Status</option>
+            <option *ngFor="let s of policyStatuses" [value]="s">{{ s }}</option>
+          </select>
+        </div>
+
+        <!-- Start Date -->
+        <div class="col-6 col-md-2">
+          <input type="date" class="form-control insurance-input"
+            formControlName="startDate" placeholder="Start date" />
+        </div>
+
+        <!-- End Date -->
+        <div class="col-6 col-md-2">
+          <input type="date" class="form-control insurance-input"
+            formControlName="endDate" placeholder="End date" />
+        </div>
+
+        <!-- Buttons -->
+        <div class="col-6 col-md-2 d-flex gap-2">
+          <button type="button" class="btn btn-insurance-reset w-100"
+            (click)="resetFilter()">
+            <i class="fa fa-undo me-1" aria-hidden="true"></i> Reset
+          </button>
+        </div>
+
+      </div>
+    </form>
+  </div>
+</div>
+  <div class="insurance-card card">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table insurance-table table-hover mb-0">
+          <caption class="d-none">Insurance</caption>
+          <thead>
+            <tr>
+              <th scope="col">Id</th>
+              <th scope="col">Company</th>
+              <th scope="col">Policy no</th>
+              <th scope="col">Effective date</th>
+              <th scope="col">Expiry date</th>
+              <th scope="col">Limits</th>
+              <th scope="col">Premium</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+           <tr *ngFor="let row of rowData; trackBy: trackByInsurance">
+              <td>{{ row.insuranceId }}</td>
+              <td>{{ row.insuranceCompany }}</td>
+              <td>{{ row.policyNo }}</td>
+              <td>{{ row.startDate | date:'shortDate' }}</td>
+              <td>{{ row.endDate | date:'shortDate' }}</td>
+              <td>{{ row.limits | currency }}</td>
+              <td>{{ row.premium | currency }}</td>
+              <td><span class="insurance-badge" [ngClass]="getStatusClass(row.status)">{{ row.status }}</span></td>
+
+              <td class="text-end">
+                <div class="insurance-actions btn-group btn-group-sm">
+                  <button type="button" class="btn btn-insurance-view" (click)="view(row)" title="View">View</button>
+                  <button type="button" class="btn btn-insurance-edit" (click)="openEdit(row)" title="Edit">Edit</button>
+                  <button type="button" class="btn btn-insurance-delete" (click)="openDelete(row, deleteModal)" title="Delete">Delete</button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="rowData.length === 0">
+              <td colspan="10" class="text-center insurance-empty">No insurance policies found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="card-footer d-flex justify-content-between align-items-center"
+  *ngIf="totalItems > pageSize">
+  <span>{{ paginationRangeText }}</span>
+  <div class="d-flex align-items-center gap-2">
+    <button type="button" class="btn btn-sm btn-outline-secondary"
+      [disabled]="currentPage <= 1"
+      (click)="changePage(currentPage - 1)">Previous</button>
+    <span>{{ currentPage }} / {{ totalPages }}</span>
+    <button type="button" class="btn btn-sm btn-outline-secondary"
+      [disabled]="currentPage >= totalPages"
+      (click)="changePage(currentPage + 1)">Next</button>
+  </div>
+</div>
+
+<!-- Delete modal -->
+<ng-template #deleteModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title">Insurance</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">Are you sure?</p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm" (click)="deleteRow()">
+      Delete
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">
+      Cancel
+    </button>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>
+</section>
+
+<!-- Modal: Add / Edit insurance -->
+<div id="insuranceModal" class="modal insurance-modal fade" [class.show]="showModal" [class.hide]="!showModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
+    <div class="modal-content insurance-modal-content">
+      <div class="modal-header insurance-modal-header">
+        <h4 class="modal-title">{{ editMode ? 'Edit insurance' : 'New insurance' }}</h4>
+        <button type="button" class="btn insurance-modal-close" aria-label="Close" (click)="closeModal()">&times;</button>
+      </div>
+      <form [formGroup]="insuranceForm" (ngSubmit)="submitForm()">
+        <div class="modal-body model-scroll">
+          <div class="row g-3">
+            <div class="col-12">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="insuranceCompany" class="form-label mb-0">Insurance company <span class="text-danger">*</span></label>
+                <span class="text-muted small">{{ (insuranceForm.get('insuranceCompany')?.value?.length || 0) }}/{{ maxLen100 }}</span>
+              </div>
+              <input type="text" class="form-control insurance-input" id="insuranceCompany" placeholder="Carrier / insurer name" formControlName="insuranceCompany" [attr.maxlength]="maxLen100">
+              <div *ngIf="getFieldError('insuranceCompany', 'Insurance company')" class="invalid-feedback d-block">{{ getFieldError('insuranceCompany', 'Insurance company') }}</div>
+            </div>
+            <div class="col-12">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="description" class="form-label mb-0">Description / coverage <span class="text-danger">*</span></label>
+                <span class="text-muted small">{{ (insuranceForm.get('description')?.value?.length || 0) }}/{{ maxLen500 }}</span>
+              </div>
+              <textarea class="form-control insurance-input description-textarea" id="description" rows="2"
+                placeholder="e.g. Building & contents" formControlName="description" [attr.maxlength]="maxLen500"></textarea>
+              <div *ngIf="getFieldError('description', 'Description / coverage')" class="invalid-feedback d-block">{{ getFieldError('description', 'Description / coverage') }}</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="policyNo" class="form-label mb-0">Policy number <span class="text-danger">*</span></label>
+                <span class="text-muted small">{{ (insuranceForm.get('policyNo')?.value?.length || 0) }}/{{ maxLen50 }}</span>
+              </div>
+              <input type="text" class="form-control insurance-input" id="policyNo" placeholder="Policy number" formControlName="policyNo" [attr.maxlength]="maxLen50">
+              <div *ngIf="getFieldError('policyNo', 'Policy number')" class="invalid-feedback d-block">{{ getFieldError('policyNo', 'Policy number') }}</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
+              <select class="form-select insurance-input" id="status" formControlName="status">
+                <option value="" disabled>Select status</option>
+                <option *ngFor="let s of policyStatuses" [value]="s">{{ s }}</option>
+              </select>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="insuranceType" class="form-label">Insurance type <span class="text-danger">*</span></label>
+              <select class="form-select insurance-input" id="insuranceType" formControlName="insuranceType">
+                <option value="" disabled>Select type</option>
+                <option *ngFor="let t of insuranceTypes" [value]="t">{{ t }}</option>
+              </select>
+              <div *ngIf="getFieldError('insuranceType', 'Insurance type')" class="invalid-feedback d-block">{{ getFieldError('insuranceType', 'Insurance type') }}</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="coverage" class="form-label mb-0">Coverage type <span class="text-danger">*</span></label>
+                <span class="text-muted small">{{ (insuranceForm.get('coverage')?.value?.length || 0) }}/{{ maxLen100 }}</span>
+              </div>
+              <input type="text" class="form-control insurance-input" id="coverage" placeholder="e.g. All risk" formControlName="coverage" [attr.maxlength]="maxLen100">
+              <div *ngIf="getFieldError('coverage', 'Coverage type')" class="invalid-feedback d-block">{{ getFieldError('coverage', 'Coverage type') }}</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="currency" class="form-label">Currency</label>
+              <select class="form-select insurance-input" id="currency" formControlName="currency">
+                <option value="" disabled>Select currency</option>
+                <option *ngFor="let c of currencyOptions" [value]="c">{{ c }}</option>
+              </select>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="premium" class="form-label">Premium <span class="text-danger">*</span></label>
+              <input type="number" step="0.01" min="0" class="form-control insurance-input" id="premium" placeholder="0.00" formControlName="premium">
+              <div *ngIf="getFieldError('premium', 'Premium')" class="invalid-feedback d-block">{{ getFieldError('premium', 'Premium') }}</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="limits" class="form-label">Coverage limit <span class="text-danger">*</span></label>
+              <input type="number" step="0.01" min="0" class="form-control insurance-input" id="limits" placeholder="0.00" formControlName="limits">
+              <div *ngIf="getFieldError('limits', 'Coverage limit')" class="invalid-feedback d-block">{{ getFieldError('limits', 'Coverage limit') }}</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="deductible" class="form-label">Deductible <span class="text-danger">*</span></label>
+              <input type="number" step="0.01" min="0" class="form-control insurance-input" id="deductible" placeholder="0.00" formControlName="deductible">
+              <div *ngIf="getFieldError('deductible', 'Deductible')" class="invalid-feedback d-block">{{ getFieldError('deductible', 'Deductible') }}</div>
+              <div *ngIf="getFormError('deductibleExceedsLimit')" class="invalid-feedback d-block">{{ getFormError('deductibleExceedsLimit') }}</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="name" class="form-label mb-0">Contact name <span class="text-danger">*</span></label>
+                <span class="text-muted small">{{ (insuranceForm.get('name')?.value?.length || 0) }}/{{ maxLen100 }}</span>
+              </div>
+              <input type="text" class="form-control insurance-input" id="name" placeholder="Contact name" formControlName="name" [attr.maxlength]="maxLen100">
+              <div *ngIf="getFieldError('name', 'Contact name')" class="invalid-feedback d-block">{{ getFieldError('name', 'Contact name') }}</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="phoneNo" class="form-label mb-0">Phone <span class="text-danger">*</span></label>
+                <span class="text-muted small">{{ (insuranceForm.get('phoneNo')?.value?.length || 0) }}/{{ maxLen20 }}</span>
+              </div>
+              <input type="text" class="form-control insurance-input" id="phoneNo" placeholder="Phone" formControlName="phoneNo" [attr.maxlength]="maxLen20">
+              <div *ngIf="getFieldError('phoneNo', 'Phone')" class="invalid-feedback d-block">{{ getFieldError('phoneNo', 'Phone') }}</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="email" class="form-label mb-0">Email <span class="text-danger">*</span></label>
+                <span class="text-muted small">{{ (insuranceForm.get('email')?.value?.length || 0) }}/{{ maxLen150 }}</span>
+              </div>
+              <input type="email" class="form-control insurance-input" id="email" placeholder="contact@carrier.com" formControlName="email" [attr.maxlength]="maxLen150">
+              <div *ngIf="getFieldError('email', 'Email')" class="invalid-feedback d-block">{{ getFieldError('email', 'Email') }}</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="startDate" class="form-label">Effective date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control insurance-input" id="startDate" formControlName="startDate" placeholder="Select effective date">
+              <div *ngIf="getFieldError('startDate', 'Effective date')" class="invalid-feedback d-block">{{ getFieldError('startDate', 'Effective date') }}</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="endDate" class="form-label">Expiry date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control insurance-input" id="endDate" formControlName="endDate"
+                placeholder="Select expiry date" [attr.min]="minExpiryDate || null">
+              <div *ngIf="getFieldError('endDate', 'Expiry date')" class="invalid-feedback d-block">{{ getFieldError('endDate', 'Expiry date') }}</div>
+              <div *ngIf="getFormError('expiryNotAfterEffective')" class="invalid-feedback d-block">{{ getFormError('expiryNotAfterEffective') }}</div>
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="renewalReminderDays" class="form-label">Renewal reminder (days)</label>
+              <input
+                type="number"
+                min="1"
+                [attr.max]="maxRenewalReminderDays ?? 365"
+                class="form-control insurance-input"
+                [class.is-invalid]="getFieldError('renewalReminderDays', 'Renewal reminder')"
+                id="renewalReminderDays"
+                [placeholder]="maxRenewalReminderDays != null ? ('' + maxRenewalReminderDays) : '30'"
+                formControlName="renewalReminderDays"
+              >
+              <div *ngIf="maxRenewalReminderDays != null" class="form-text">
+                Allowed: 1–{{ maxRenewalReminderDays }} (days between effective and expiry)
+              </div>
+              <div *ngIf="getFieldError('renewalReminderDays', 'Renewal reminder')" class="invalid-feedback d-block">{{ getFieldError('renewalReminderDays', 'Renewal reminder') }}</div>
+            </div>
+            <div class="col-12">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="notes" class="form-label mb-0">Notes</label>
+                <span class="text-muted small">{{ (insuranceForm.get('notes')?.value?.length || 0) }}/{{ maxLen500 }}</span>
+              </div>
+              <textarea class="form-control insurance-input" id="notes" rows="3" placeholder="Exclusions, special conditions" formControlName="notes" [attr.maxlength]="maxLen500"></textarea>
+              <div *ngIf="getFieldError('notes', 'Notes')" class="invalid-feedback d-block">{{ getFieldError('notes', 'Notes') }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer insurance-modal-footer">
+          <button type="button" class="btn btn-insurance-cancel" (click)="closeModal()">Cancel</button>
+          <button type="button" class="btn btn-insurance-submit" (click)="submitForm()">{{ editMode ? 'Update' : 'Create' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

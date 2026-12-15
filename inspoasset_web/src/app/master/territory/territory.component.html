@@ -1,0 +1,100 @@
+<app-curdlayout [masterScreen]="masterScreen" [rowData]="rowData" [form]="TerritoryForm" [new]="new.bind(this)" [save]="saveHandler"
+  [view]="view.bind(this)" [query]="query" [delete]="delete" [update]="updateHandler" [setData]="setData.bind(this)" [class]="this" [useDropdownActions]="useDropdownActions">
+  <!-- View mode: label on left, value on right (no inputs) -->
+  <div *ngIf="isViewMode() && viewRow" class="territory-view">
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Territory Code</div>
+      <div class="col-sm-8">{{ viewRow.territoryCode }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">Territory Name</div>
+      <div class="col-sm-8">{{ viewRow.territoryName || '—' }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">{{ 'CITY.C-106' | translate }}</div>
+      <div class="col-sm-8">{{ viewRow.countryCode || '—' }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">{{ 'CITY.C-108' | translate }}</div>
+      <div class="col-sm-8">{{ viewRow.stateCode || '—' }}</div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-4 text-muted">City Name</div>
+      <div class="col-sm-8">{{ viewRow.cityCode || '—' }}</div>
+    </div>
+  </div>
+  <form *ngIf="!isViewMode()" name="TerritoryFrom" class="form-validation" [formGroup]="TerritoryForm">
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="territoryCode">Territory Code <span class="text-danger">*</span></label>
+          <input type="text" class="form-control uppercase" id="territoryCode" placeholder="Enter Territory Code" maxlength="3"
+            formControlName="territoryCode" (input)="onTerritoryCodeInput()">
+          <div
+            *ngIf="TerritoryForm.controls['territoryCode'].invalid && (TerritoryForm.controls['territoryCode'].dirty || TerritoryForm.controls['territoryCode'].touched)"
+            class="text-danger fs-12">
+            <div *ngIf="TerritoryForm.controls['territoryCode'].errors?.['required']">{{'CMO.C-104'|translate}}</div>
+            <div *ngIf="TerritoryForm.controls['territoryCode'].errors?.['cannotContainSpace']">{{'CMO.C-104'|translate}}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label for="territoryName" class="mb-0">Territory Name <span class="text-danger">*</span></label>
+            <span class="text-muted fs-12">{{ (TerritoryForm.get('territoryName')?.value?.length || 0) }}/{{ territoryNameMaxLength }}</span>
+          </div>
+          <input type="text" class="form-control" id="territoryName" placeholder="Enter Territory Name"
+            formControlName="territoryName" [attr.maxlength]="territoryNameMaxLength"
+            (keypress)="onTerritoryNameKeypress($event)" (paste)="onTerritoryNamePaste($event)">
+          <div *ngIf="getError('territoryName', 'Territory name')" class="text-danger fs-12 mt-1">{{ getError('territoryName', 'Territory name') }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="countryCode">{{'CITY.C-106'|translate}} <span class="text-danger">*</span></label>
+          <select class="form-control" id="Country Code" (change)="getStates($event)" formControlName="countryCode">
+            <option [ngValue]="null" [disabled]="true">{{'CMO.C-137'|translate}}</option>
+            <option *ngFor="let country of Countries" value={{country.countryCode}}>{{country.countryName}} </option>
+          </select>
+          <div *ngIf="getError('countryCode', 'Country')" class="text-danger fs-12 mt-1">{{ getError('countryCode', 'Country') }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="stateCode">{{'CITY.C-108'|translate}} <span class="text-danger">*</span></label>
+          <select class="form-control" id="state Code" (change)="getDistrict($event)" formControlName="stateCode">
+            <option [ngValue]="null" [disabled]="true">{{'CMO.C-137'|translate}}</option>
+            <option *ngFor="let state of states" value={{state.stateCode}}>{{state.stateName}} </option>
+          </select>
+          <div *ngIf="getError('stateCode', 'State')" class="text-danger fs-12 mt-1">{{ getError('stateCode', 'State') }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-12">
+        <div class="form-group">
+          <label for="cityCode">City Name <span class="text-danger">*</span></label>
+          <select class="form-control" id="city Code" formControlName="cityCode">
+            <option [ngValue]="null" [disabled]="true">{{'CMO.C-137'|translate}}</option>
+            <option *ngFor="let city of District" value={{city.cityCode}}>{{city.cityName}} </option>
+          </select>
+          <div *ngIf="getError('cityCode', 'City')" class="text-danger fs-12 mt-1">{{ getError('cityCode', 'City') }}</div>
+        </div>
+      </div>
+    </div>
+
+
+  </form>
+
+
+</app-curdlayout>

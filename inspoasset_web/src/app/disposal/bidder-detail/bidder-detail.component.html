@@ -1,0 +1,302 @@
+<section class="bidder-detail-page" *ngIf="bidderData">
+  <header class="bidder-detail-header">
+    <div class="bidder-detail-header-inner">
+      <div class="bidder-detail-title-wrap">
+        <h1 class="bidder-detail-title">Bidder details</h1>
+        <p class="bidder-detail-description mb-0">{{ bidderData?.bidderNumber }} · {{ bidderData?.firstName }} {{ bidderData?.lastName }}</p>
+      </div>
+      <div class="bidder-detail-header-actions">
+        <button type="button" class="btn btn-bidder-detail-add" (click)="openComplianceModal()"><i class="fa fa-plus"></i> Add compliance check</button>
+        <button type="button" class="btn btn-bidder-detail-secondary" (click)="checkEligibility()"><i class="fa fa-check"></i> Check eligibility</button>
+        <button type="button" class="btn btn-bidder-detail-back" (click)="goBack()"><i class="fa fa-arrow-left"></i> Back to list</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="bidder-detail-card card">
+        <div class="card-header bidder-detail-card-header">
+          <h2 class="bidder-detail-card-title mb-0">Bidder info</h2>
+        </div>
+        <div class="card-body">
+          <dl class="bidder-detail-dl">
+            <div class="bidder-detail-dl-row"><dt>Bidder number</dt><dd>{{ bidderData?.bidderNumber || '—' }}</dd></div>
+            <div class="bidder-detail-dl-row"><dt>Name</dt><dd>{{ bidderData?.firstName }} {{ bidderData?.lastName }}</dd></div>
+            <div class="bidder-detail-dl-row"><dt>Email</dt><dd>{{ bidderData?.email || '—' }}</dd></div>
+            <div class="bidder-detail-dl-row"><dt>Phone</dt><dd>{{ bidderData?.phone || '—' }}</dd></div>
+            <div class="bidder-detail-dl-row"><dt>Registration date</dt><dd>{{ bidderData?.registrationDate | dateFormat }}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="bidder-detail-card card">
+        <div class="card-header bidder-detail-card-header">
+          <h2 class="bidder-detail-card-title mb-0">Status &amp; compliance</h2>
+        </div>
+        <div class="card-body">
+          <dl class="bidder-detail-dl">
+            <div class="bidder-detail-dl-row"><dt>Status</dt><dd><span class="bidder-detail-badge" [ngClass]="getBidderStatusClass(bidderData?.status)">{{ bidderData?.status || '—' }}</span></dd></div>
+            <div class="bidder-detail-dl-row"><dt>Compliance</dt><dd><span class="bidder-detail-badge" [ngClass]="getComplianceClass(bidderData?.complianceStatus)">{{ bidderData?.complianceStatus || '—' }}</span></dd></div>
+            <div class="bidder-detail-dl-row"><dt>Address</dt><dd>{{ bidderData?.address || '—' }}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="bidder-detail-card card">
+        <div class="card-header bidder-detail-card-header">
+          <h2 class="bidder-detail-card-title mb-0">Notes</h2>
+        </div>
+        <div class="card-body">
+          <dl class="bidder-detail-dl">
+            <div class="bidder-detail-dl-row"><dt>Notes</dt><dd>{{ bidderData?.notes || '—' }}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bidder-detail-tabs card mt-4">
+    <ul class="nav bidder-detail-nav-tabs" role="tablist">
+      <li class="nav-item"><a class="nav-link active" id="compliance-tab" data-bs-toggle="tab" href="#compliance-pane" role="tab">Compliance history</a></li>
+      <li class="nav-item"><a class="nav-link" id="bids-tab" data-bs-toggle="tab" href="#bids-pane" role="tab">My bids</a></li>
+      <li class="nav-item"><a class="nav-link" id="auctions-tab" data-bs-toggle="tab" href="#auctions-pane" role="tab">Available auctions</a></li>
+    </ul>
+    <div class="tab-content bidder-detail-tab-content">
+      <div class="tab-pane fade show active" id="compliance-pane" role="tabpanel">
+        <div class="bidder-detail-tab-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h3 class="bidder-detail-tab-title mb-0">Compliance history</h3>
+          <button type="button" class="btn btn-bidder-detail-add" (click)="openComplianceModal()">+ Add compliance check</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table bidder-detail-table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Check type</th><th>Check date</th><th>Status</th><th>Expiry date</th><th>Verified by</th><th>Notes</th><th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let compliance of complianceList">
+                <td>{{ compliance.checkType }}</td>
+                <td>{{ compliance.checkDate | dateFormat }}</td>
+                <td><span class="bidder-detail-badge" [ngClass]="getComplianceCheckClass(compliance.status)">{{ compliance.status }}</span></td>
+                <td>{{ compliance.expiryDate | dateFormat }}</td>
+                <td>{{ compliance.verifiedByName || '-' }}</td>
+                <td>{{ compliance.notes || '—' }}</td>
+                <td class="text-end">
+                  <button type="button" class="btn btn-bidder-detail-edit" (click)="editCompliance(compliance)" title="Edit">
+                    <i class="fa fa-edit"></i>
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="complianceList.length === 0"><td colspan="7" class="text-center bidder-detail-empty">No compliance checks recorded</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="tab-pane fade" id="bids-pane" role="tabpanel">
+        <div class="bidder-detail-tab-head mb-3">
+          <h3 class="bidder-detail-tab-title mb-0">My bids</h3>
+          <div class="alert alert-info mt-2 mb-0" *ngIf="!canPlaceBid()">You are not eligible to place bids. Status: {{ bidderData?.status }}, Compliance: {{ bidderData?.complianceStatus }}</div>
+        </div>
+        <div class="table-responsive">
+          <table class="table bidder-detail-table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Lot</th><th>Asset</th><th>Bid amount</th><th>Bid time</th><th>Status</th><th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let bid of myBids">
+                <td>{{ bid.lotId }}</td>
+                <td>{{ bid.assetId || '—' }}</td>
+                <td>{{ bid.bidAmount | currency }}</td>
+                <td>{{ bid.bidTime | dateFormat }}</td>
+                <td><span class="bidder-detail-badge" [ngClass]="getBidStatusClass(bid.status)">{{ bid.status }}</span></td>
+                <td>{{ bid.notes || '—' }}</td>
+              </tr>
+              <tr *ngIf="myBids.length === 0"><td colspan="6" class="text-center bidder-detail-empty">No bids placed yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="tab-pane fade" id="auctions-pane" role="tabpanel">
+        <div class="bidder-detail-tab-head mb-3">
+          <h3 class="bidder-detail-tab-title mb-0">Available auctions</h3>
+        </div>
+        <p *ngIf="availableAuctions.length === 0" class="bidder-detail-empty mb-0">No active auctions available.</p>
+        <div *ngFor="let auction of availableAuctions" class="bidder-detail-auction-block card mb-3">
+          <div class="card-header bidder-detail-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+              <h6 class="mb-0">{{ auction.auctionName }}</h6>
+              <small class="text-muted">Scheduled: {{ auction.scheduledDate | dateFormat }} · {{ auction.location }}</small>
+            </div>
+            <button type="button" class="btn btn-bidder-detail-view" (click)="viewAuctionDetails(getAuctionId(auction))"><i class="fa fa-eye"></i> View details</button>
+          </div>
+          <div class="card-body" *ngIf="getLotsForAuction(getAuctionId(auction)).length > 0">
+            <div class="table-responsive">
+              <table class="table bidder-detail-table table-sm table-hover mb-0">
+                <thead>
+                  <tr>
+                    <th>Lot</th><th>Asset</th><th>Starting bid</th><th>Current bid</th><th>Reserve</th><th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let lot of getLotsForAuction(getAuctionId(auction))">
+                    <td>{{ lot.lotNumber }}</td>
+                    <td>{{ getAssetName(lot.assetId) }}</td>
+                    <td>{{ lot.startingBid ? (lot.startingBid | currency) : '—' }}</td>
+                    <td>{{ lot.currentBid ? (lot.currentBid | currency) : 'No bids yet' }}</td>
+                    <td>{{ lot.reservePrice ? (lot.reservePrice | currency) : '—' }}</td>
+                    <td><button type="button" class="btn btn-bidder-detail-bid" (click)="openBidModal(lot, getAuctionId(auction))" [disabled]="!canPlaceBid()" title="Place bid"><i class="fa fa-gavel"></i> Place bid</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card-body" *ngIf="getLotsForAuction(getAuctionId(auction)).length === 0">
+            <p class="bidder-detail-empty mb-0">No active lots in this auction.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Compliance Form Modal -->
+<ng-template #complianceModal let-modal>
+  <div class="modal-header bidder-detail-modal-header">
+    <h4 class="modal-title">{{ complianceForm.value.complianceId ? 'Edit compliance check' : 'Add compliance check' }}</h4>
+    <button type="button" class="btn bidder-detail-modal-close" (click)="closeComplianceModal()" aria-label="Close">&times;</button>
+  </div>
+  <div class="modal-body">
+    <form [formGroup]="complianceForm">
+      <div class="row">
+        <div class="col-sm-6">
+          <div class="form-group">
+            <label>Check Type <span class="text-danger">*</span></label>
+            <select class="form-control" formControlName="checkType">
+              <option value="">Select Check Type</option>
+              <option *ngFor="let type of checkTypes" [value]="type.value">{{type.label}}</option>
+            </select>
+            <div *ngIf="complianceForm.controls['checkType'].invalid && complianceForm.controls['checkType'].touched"
+              class="text-danger fs-12">
+              Check type is required
+            </div>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="form-group">
+            <label>Check Date <span class="text-danger">*</span></label>
+            <input type="date" class="form-control" formControlName="checkDate" [max]="maxCheckDate">
+            <div *ngIf="complianceForm.controls['checkDate'].invalid && complianceForm.controls['checkDate'].touched"
+              class="text-danger fs-12">
+              <span *ngIf="complianceForm.controls['checkDate'].errors?.['required']">
+                Check date is required
+              </span>
+              <span *ngIf="complianceForm.controls['checkDate'].errors?.['pastOrTodayDate']">
+                Check date cannot be a future date
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-sm-6">
+          <div class="form-group">
+            <label>Status <span class="text-danger">*</span></label>
+            <select class="form-control" formControlName="status">
+              <option *ngFor="let status of complianceStatuses" [value]="status.value">{{status.label}}</option>
+            </select>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="form-group">
+            <label>Expiry Date</label>
+            <input type="date" class="form-control" formControlName="expiryDate" [min]="minExpiryDate">
+            <div *ngIf="complianceForm.controls['expiryDate'].invalid && complianceForm.controls['expiryDate'].touched"
+              class="text-danger fs-12">
+              <span *ngIf="complianceForm.controls['expiryDate'].errors?.['endNotAfterStart']">
+                Expiry date must be after the check date
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-sm-6">
+          <div class="form-group">
+            <label>Verified By</label>
+            <select class="form-control" formControlName="verifiedBy">
+              <option value="">Select user</option>
+              <option *ngFor="let user of activeUsers" [value]="user.userId || user.id">{{ getUserDisplayName(user) }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-sm-12">
+          <div class="form-group">
+            <label>Notes</label>
+            <textarea class="form-control" formControlName="notes" rows="3" placeholder="Enter notes"></textarea>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+  <div class="modal-footer bidder-detail-modal-footer">
+    <button type="button" class="btn btn-bidder-detail-cancel" (click)="closeComplianceModal()">Cancel</button>
+    <button type="button" class="btn btn-bidder-detail-submit" (click)="submitCompliance()">
+      {{ complianceForm.value.complianceId ? 'Update compliance check' : 'Add compliance check' }}
+    </button>
+  </div>
+</ng-template>
+
+<!-- Place Bid Modal -->
+<ng-template #bidModal let-modal>
+  <div class="modal-header bidder-detail-modal-header">
+    <h4 class="modal-title">Place bid – Lot {{ selectedLotForBid?.lotNumber }}</h4>
+    <button type="button" class="btn bidder-detail-modal-close" (click)="closeBidModal()" aria-label="Close">&times;</button>
+  </div>
+  <div class="modal-body">
+    <div class="alert alert-info" *ngIf="selectedLotForBid">
+      <strong>Lot:</strong> {{getAssetName(selectedLotForBid?.assetId)}}<br>
+      <strong>Starting Bid:</strong> {{selectedLotForBid?.startingBid | currency}}<br>
+      <strong>Current Bid:</strong> {{selectedLotForBid?.currentBid | currency }}<br>
+      <strong>Reserve Price:</strong> {{selectedLotForBid?.reservePrice | currency }}
+    </div>
+    <form [formGroup]="bidForm">
+      <div class="row">
+        <div class="col-sm-12">
+          <div class="form-group">
+            <label>Bid Amount <span class="text-danger">*</span></label>
+            <input type="number" class="form-control" formControlName="bidAmount" 
+              placeholder="0.00" step="0.01" [min]="minimumBidAmount ?? null">
+            <small class="form-text text-muted" *ngIf="minimumBidAmount != null">
+              Minimum bid: {{ minimumBidAmount | currency }}
+            </small>
+            <div *ngIf="getBidAmountError()" class="text-danger fs-12">
+              {{ getBidAmountError() }}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-sm-12">
+          <div class="form-group">
+            <label>Notes</label>
+            <textarea class="form-control" formControlName="notes" rows="2" placeholder="Enter notes "></textarea>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+  <div class="modal-footer bidder-detail-modal-footer">
+    <button type="button" class="btn btn-bidder-detail-cancel" (click)="closeBidModal()">Cancel</button>
+    <button type="button" class="btn btn-bidder-detail-submit" (click)="submitBid()" [disabled]="bidForm.invalid || !canPlaceBid()">Place bid</button>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>

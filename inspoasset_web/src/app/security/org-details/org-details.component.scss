@@ -1,0 +1,43 @@
+@import "../../../style_variables";
+.wdth-30 {
+  width: 30% !important;
+}
+
+.wdth-70 {
+  width: 70% !important;
+  margin: 0 30px;
+  // overflow-y: scroll;
+}
+
+.bg-org {
+  // background-image: url(../../../assets/images/organization.png) !important;
+  background-color: $theme-primeColor;
+  text-align: center;
+}
+
+.flx-strt {
+  justify-content: flex-start !important;
+}
+
+.ovrflw-hd {
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: row;
+}
+
+.title-head {
+  margin-top: 260px;
+  color: white;
+}
+
+.width-30{
+  width: 30% !important;
+}
+
+.width-100{
+  width: 100% !important;
+}
+
+.max-wdth-none{
+  max-width: none !important;
+}

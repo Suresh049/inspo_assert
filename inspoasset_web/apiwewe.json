@@ -1,0 +1,65 @@
+post http://localhost:9090/rest/api/v1/contractDocuments/upload/CON035
+response
+ {
+    "code": "0000",
+    "message": "Documents uploaded and mapped successfully",
+    "data": [
+        {
+            "createdOn": null,
+            "modifiedOn": null,
+            "createdBy": null,
+            "modifiedBy": null,
+            "versionNo": null,
+            "docId": "e29272cb-69f6-4fbf-8d21-a0dc141cc290",
+            "contractId": "CON035",
+            "fileId": "c28ec2ae-79ea-42be-b599-81218e7e333d",
+            "fileName": "Screenshot (1).png",
+            "fileType": "image/png",
+            "fileUrl": "/download/c28ec2ae-79ea-42be-b599-81218e7e333d",
+            "filePath": "C:\\Asset\\uploads\\c28ec2ae-79ea-42be-b599-81218e7e333d_Screenshot (1).png",
+            "fileSize": 323681,
+            "uploadedDate": "2026-07-09T05:50:43.142+00:00",
+            "description": "vinoth",
+            "id": "e29272cb-69f6-4fbf-8d21-a0dc141cc290",
+            "new": false
+        }
+    ]
+}
+this api use to upload document by contract id .
+----------------------------------------------------------
+API DELETE   http://localhost:9090/rest/api/v1/contractDocuments/c28ec2ae-79ea-42be-b599-81218e7e333d
+response
+ {
+    "code": "0000",
+    "message": "Document deleted successfully",
+    "data": "c28ec2ae-79ea-42be-b599-81218e7e333d"
+}
+this delete api use to delete the contract document by feilid .
+----------------------------------------------------------
+get document data by contract id http://localhost:9090/rest/api/v1/contractDocuments/CON035
+Response
+ {
+    "code": "0000",
+    "message": "Success",
+    "data": [
+        {
+            "createdOn": null,
+            "modifiedOn": null,
+            "createdBy": null,
+            "modifiedBy": null,
+            "versionNo": null,
+            "docId": "89d3cc7d-8a4f-4a46-a2e1-6cd0d8f63d0a",
+            "contractId": "CON035",
+            "fileId": "c1ec4c55-2951-4244-b73f-f9c22bbe2d8c",
+            "fileName": "1234.pdf",
+            "fileType": "application/pdf",
+            "fileUrl": "/download/c1ec4c55-2951-4244-b73f-f9c22bbe2d8c",
+            "filePath": "C:\\Asset\\uploads\\c1ec4c55-2951-4244-b73f-f9c22bbe2d8c_1234.pdf",
+            "fileSize": 58576,
+            "uploadedDate": "2026-07-09T05:49:09.260+00:00",
+            "description": "vinoth",
+            "id": "89d3cc7d-8a4f-4a46-a2e1-6cd0d8f63d0a",
+            "new": false
+        }
+    ]
+}

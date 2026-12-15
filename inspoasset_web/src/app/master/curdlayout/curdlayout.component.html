@@ -1,0 +1,392 @@
+<section class="curdlayout-page content">
+  <header class="curdlayout-header">
+    <div class="curdlayout-header-inner">
+      <div class="curdlayout-title-wrap">
+        <h1 class="curdlayout-title">{{ (masterScreen?.name ?? '') | translate }}</h1>
+        <p class="curdlayout-description mb-0" *ngIf="masterScreen?.description">
+          {{ (masterScreen?.description ?? '') | translate }}
+        </p>
+      </div>
+
+      <div class="curdlayout-toolbar">
+        <!-- Search box -->
+        <div class="curdlayout-search">
+          <div class="input-group curdlayout-search-input">
+            <span class="input-group-text"><i class="fa fa-search"></i></span>
+            <input
+              type="search"
+              class="form-control"
+              placeholder="{{ 'Search' }}..."
+              [(ngModel)]="searchText"
+              (keyup)="onSearchKeyup()"
+              (search)="onSearchKeyup()"
+              aria-label="Search" />
+          </div>
+        </div>
+
+        <!-- Toolbar actions -->
+        <div class="curdlayout-actions">
+
+          <!-- Inline buttons mode -->
+          <ng-container *ngIf="!useDropdownActions">
+            <button type="button" class="btn curdlayout-btn-secondary"
+              (click)="downloadFormat()"
+              *ngIf="masterScreen?.permission?.downloadFile"
+              title="Import Format">
+              <i class="fa fa-download"></i> Import Format
+            </button>
+
+            <ng-container *ngIf="masterScreen?.permission?.uploadFile">
+              <input #fileUpload type="file" id="curd-upload" hidden
+                (click)="fileUpload.value = ''"
+                (change)="fileChange($event)" />
+              <button type="button" class="btn curdlayout-btn-secondary"
+                (click)="fileUpload.click()" title="Upload">
+                <i class="fa fa-upload"></i> Upload
+              </button>
+            </ng-container>
+
+            <button type="button" class="btn curdlayout-btn-secondary"
+              (click)="downloadAsExcel()" title="Export Excel">
+              <i class="fa fa-file-excel-o"></i> Export
+            </button>
+
+            <button type="button" class="btn curdlayout-btn-secondary"
+              (click)="onRefresh()" title="Refresh">
+              <i class="fa fa-refresh"></i>
+            </button>
+          </ng-container>
+
+          <!-- Dropdown mode -->
+          <ng-container *ngIf="useDropdownActions">
+            <div class="dropdown" ngbDropdown>
+              <button type="button" class="btn curdlayout-btn-secondary curdlayout-btn-more"
+                [id]="actionsMenuId" ngbDropdownToggle
+                title="More actions" aria-label="More actions">
+                <i class="fa fa-ellipsis-v"></i>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end curdlayout-dropdown-menu"
+                ngbDropdownMenu [attr.aria-labelledby]="actionsMenuId">
+
+                <li *ngIf="masterScreen?.permission?.downloadFile">
+                  <button type="button" class="dropdown-item" (click)="downloadFormat()">
+                    <i class="fa fa-download me-2"></i>Import format
+                  </button>
+                </li>
+
+                <li *ngIf="masterScreen?.permission?.uploadFile">
+                  <button type="button" class="dropdown-item" (click)="fileUploadDropdown.click()">
+                    <i class="fa fa-upload me-2"></i>Upload
+                  </button>
+                </li>
+
+                <li>
+                  <button type="button" class="dropdown-item" (click)="downloadAsExcel()">
+                    <i class="fa fa-file-excel-o me-2"></i>Export
+                  </button>
+                </li>
+
+                <li><hr class="dropdown-divider"></li>
+
+                <li>
+                  <button type="button" class="dropdown-item" (click)="onRefresh()">
+                    <i class="fa fa-refresh me-2"></i>Refresh
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <input #fileUploadDropdown type="file" id="curd-upload-dropdown" hidden
+              (click)="fileUploadDropdown.value = ''"
+              (change)="fileChange($event)" />
+
+            <a *ngIf="showBackToCategory"
+              [routerLink]="['/', langRoute, 'home', 'admin-overview']"
+              class="btn curdlayout-btn-secondary">
+              Back to Category
+            </a>
+          </ng-container>
+
+          <button type="button" class="btn curdlayout-btn-primary"
+            (click)="openNew(myModal)"
+            *ngIf="masterScreen?.permission?.create"
+            title="Add New">
+            <i class="fa fa-plus"></i> Add New
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Data table ────────────────────────────────────────────────────────── -->
+  <div class="curdlayout-card card">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 curdlayout-table">
+          <caption class="d-none">{{ (masterScreen?.name ?? '') | translate }} list</caption>
+
+          <thead>
+            <tr>
+              <th
+                *ngFor="let c of columnConfig"
+                [attr.sortable-column]="c.columnKey"
+                [attr.isNumeric]="c.dataType === 'Price' || c.dataType === 'Number'"
+                [class.text-end]="c.dataType === 'Price' || c.dataType === 'Number'"
+                scope="col">
+                {{ c.columnName | translate }}
+              </th>
+              <th class="curdlayout-th-actions text-end" scope="col">
+                {{ 'CURDLAYOUT.C-101' | translate }}
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <!-- ── Empty state ───────────────────────────────────────────── -->
+            <!--
+              Server-side mode  : show when rowData is empty.
+              Client-side mode  : show when filtered result is empty.
+            -->
+            <ng-container *ngIf="serverSide; else clientEmptyCheck">
+              <tr *ngIf="!rowData?.length" class="curdlayout-empty-row">
+                <td [attr.colspan]="(columnConfig?.length ?? 0) + 1"
+                  class="text-center curdlayout-empty-cell">
+                  No records found.
+                </td>
+              </tr>
+            </ng-container>
+
+            <ng-template #clientEmptyCheck>
+              <tr *ngIf="(rowData | filter:searchText)?.length === 0"
+                class="curdlayout-empty-row">
+                <td [attr.colspan]="(columnConfig?.length ?? 0) + 1"
+                  class="text-center curdlayout-empty-cell">
+                  No records found.
+                </td>
+              </tr>
+            </ng-template>
+
+            <!-- ── Data rows ─────────────────────────────────────────────── -->
+            <!--
+              Server-side: rowData already holds the current page – skip the
+              filter pipe and use the raw paginate (totalItems drives paging).
+              Client-side: keep the filter pipe as before.
+            -->
+            <ng-container *ngIf="serverSide; else clientRows">
+              <tr
+                *ngFor="let row of rowData | paginate: config; let i = index"
+                class="curdlayout-data-row"
+                (dblclick)="view && openView(myModal, row)">
+
+                <td *ngFor="let r of columnConfig"
+                  [class.text-end]="r.dataType === 'Price' || r.dataType === 'Number'">
+                  <ng-container *ngIf="r.dataType === 'Date'">
+                    <ngb-highlight [result]="row[r.columnKey] | dateFormat"></ngb-highlight>
+                  </ng-container>
+                  <ng-container *ngIf="r.dataType === 'String'">
+                    <ngb-highlight [result]="row[r.columnKey]"></ngb-highlight>
+                  </ng-container>
+                  <ng-container *ngIf="r.dataType === 'Status'">
+                    <span class="curdlayout-badge" [ngClass]="getBadgeClass(row[r.columnKey])">
+                      {{ row[r.columnKey] }}
+                    </span>
+                  </ng-container>
+                  <ng-container *ngIf="r.dataType === 'Price'">
+                    <ngb-highlight [result]="row[r.columnKey] | currency"></ngb-highlight>
+                  </ng-container>
+                  <ng-container *ngIf="r.dataType === 'Number'">
+                    <ngb-highlight [result]="row[r.columnKey]"></ngb-highlight>
+                  </ng-container>
+                  <img *ngIf="r.dataType === 'Image'"
+                    [src]="row[r.columnKey]" alt="" class="curdlayout-cell-img" />
+                  <a *ngIf="r.dataType === 'Link'" class="curdlayout-link"
+                    [href]="hashHref(langRoute + '/home/asset-detail/' + row[r.columnKey])">
+                    {{ row[r.columnKey] }}
+                  </a>
+                  <a *ngIf="r.dataType === 'code'" class="curdlayout-link"
+                    [href]="hashHref(langRoute + '/home/contractdetails/' + row[r.columnKey])">
+                    {{ row[r.columnKey] }}
+                  </a>
+                  <a *ngIf="r.dataType === 'dir'" class="curdlayout-link"
+                    [href]="hashHref(langRoute + '/home/insurancedetails/' + row[r.columnKey])">
+                    {{ row[r.columnKey] }}
+                  </a>
+                </td>
+
+                <td class="curdlayout-td-actions text-end" (click)="$event.stopPropagation()">
+                  <div class="curdlayout-row-actions btn-group btn-group-sm">
+                    <button type="button" class="btn curdlayout-btn-view"
+                      (click)="openView(myModal, row)"
+                      *ngIf="masterScreen?.permission?.view && view"
+                      [attr.title]="'CURDLAYOUT.C-106' | translate"
+                      [attr.aria-label]="'CURDLAYOUT.C-106' | translate">
+                      {{ 'CURDLAYOUT.C-106' | translate }}
+                    </button>
+                    <button type="button" class="btn curdlayout-btn-edit"
+                      (click)="openUpdate(myModal, row)"
+                      *ngIf="masterScreen?.permission?.edit"
+                      [attr.title]="'CURDLAYOUT.C-107' | translate"
+                      [attr.aria-label]="'CURDLAYOUT.C-107' | translate">
+                      {{ 'CURDLAYOUT.C-107' | translate }}
+                    </button>
+                    <button type="button" class="btn curdlayout-btn-delete"
+                      (click)="openDelete(deleteModal, row)"
+                      *ngIf="masterScreen?.permission?.delete && delete"
+                      [attr.title]="'CURDLAYOUT.C-108' | translate"
+                      [attr.aria-label]="'CURDLAYOUT.C-108' | translate">
+                      {{ 'CURDLAYOUT.C-108' | translate }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </ng-container>
+
+            <!-- Client-side rows (original behaviour) -->
+            <ng-template #clientRows>
+              <tr
+                *ngFor="let row of rowData | filter:searchText | paginate: config; let i = index"
+                class="curdlayout-data-row"
+                (dblclick)="view && openView(myModal, row)">
+
+                <td *ngFor="let r of columnConfig"
+                  [class.text-end]="r.dataType === 'Price' || r.dataType === 'Number'">
+                  <ng-container *ngIf="r.dataType === 'Date'">
+                    <ngb-highlight [result]="row[r.columnKey] | dateFormat"></ngb-highlight>
+                  </ng-container>
+                  <ng-container *ngIf="r.dataType === 'String'">
+                    <ngb-highlight [result]="row[r.columnKey]"></ngb-highlight>
+                  </ng-container>
+                  <ng-container *ngIf="r.dataType === 'Status'">
+                    <span class="curdlayout-badge" [ngClass]="getBadgeClass(row[r.columnKey])">
+                      {{ row[r.columnKey] }}
+                    </span>
+                  </ng-container>
+                  <ng-container *ngIf="r.dataType === 'Price'">
+                    <ngb-highlight [result]="row[r.columnKey] | currency"></ngb-highlight>
+                  </ng-container>
+                  <ng-container *ngIf="r.dataType === 'Number'">
+                    <ngb-highlight [result]="row[r.columnKey]"></ngb-highlight>
+                  </ng-container>
+                  <img *ngIf="r.dataType === 'Image'"
+                    [src]="row[r.columnKey]" alt="" class="curdlayout-cell-img" />
+                  <a *ngIf="r.dataType === 'Link'" class="curdlayout-link"
+                    [href]="hashHref(langRoute + '/home/asset-detail/' + row[r.columnKey])">
+                    {{ row[r.columnKey] }}
+                  </a>
+                  <a *ngIf="r.dataType === 'code'" class="curdlayout-link"
+                    [href]="hashHref(langRoute + '/home/contractdetails/' + row[r.columnKey])">
+                    {{ row[r.columnKey] }}
+                  </a>
+                  <a *ngIf="r.dataType === 'dir'" class="curdlayout-link"
+                    [href]="hashHref(langRoute + '/home/insurancedetails/' + row[r.columnKey])">
+                    {{ row[r.columnKey] }}
+                  </a>
+                </td>
+
+                <td class="curdlayout-td-actions text-end" (click)="$event.stopPropagation()">
+                  <div class="curdlayout-row-actions btn-group btn-group-sm">
+                    <button type="button" class="btn curdlayout-btn-view"
+                      (click)="openView(myModal, row)"
+                      *ngIf="masterScreen?.permission?.view && view"
+                      [attr.title]="'CURDLAYOUT.C-106' | translate"
+                      [attr.aria-label]="'CURDLAYOUT.C-106' | translate">
+                      {{ 'CURDLAYOUT.C-106' | translate }}
+                    </button>
+                    <button type="button" class="btn curdlayout-btn-edit"
+                      (click)="openUpdate(myModal, row)"
+                      *ngIf="masterScreen?.permission?.edit"
+                      [attr.title]="'CURDLAYOUT.C-107' | translate"
+                      [attr.aria-label]="'CURDLAYOUT.C-107' | translate">
+                      {{ 'CURDLAYOUT.C-107' | translate }}
+                    </button>
+                    <button type="button" class="btn curdlayout-btn-delete"
+                      (click)="openDelete(deleteModal, row)"
+                      *ngIf="masterScreen?.permission?.delete && delete"
+                      [attr.title]="'CURDLAYOUT.C-108' | translate"
+                      [attr.aria-label]="'CURDLAYOUT.C-108' | translate">
+                      {{ 'CURDLAYOUT.C-108' | translate }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── Pagination footer ─────────────────────────────────────────────── -->
+    <div class="card-footer curdlayout-pagination-wrap"
+      *ngIf="effectiveTotal > config.itemsPerPage">
+      <div class="dataTables_paginate paging_simple_numbers pagination_Custom">
+        <pagination-controls
+          id="advanced"
+          [maxSize]="maxSize"
+          [directionLinks]="directionLinks"
+          [autoHide]="autoHide"
+          [previousLabel]="labels.previousLabel"
+          [nextLabel]="labels.nextLabel"
+          [screenReaderPaginationLabel]="labels.screenReaderPaginationLabel"
+          [screenReaderPageLabel]="labels.screenReaderPageLabel"
+          [screenReaderCurrentLabel]="labels.screenReaderCurrentLabel"
+          (pageChange)="onPageChange($event)">
+        </pagination-controls>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Create / Edit / View modal ───────────────────────────────────────────── -->
+<ng-template #myModal let-modal>
+  <div class="modal-header curdlayout-modal-header">
+    <h4 class="modal-title" id="modal-basic-title">
+      {{ headerText }} {{ (masterScreen?.name ?? '') | translate }}
+    </h4>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close"
+      (click)="modal.dismiss('Cross click')">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="curdlayout-modal-desc text-muted small mb-3" *ngIf="masterScreen?.description">
+      {{ (masterScreen?.description ?? '') | translate }}
+    </p>
+    <ng-content></ng-content>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-cancel"
+      (click)="modal.dismiss()" title="Close">
+      {{ 'HOME.H-122' | translate }}
+    </button>
+    <button type="button" class="btn curdlayout-btn-save"
+      *ngIf="saveCloseBtn" (click)="preSave()" title="Save">
+      {{ 'HOME.H-123' | translate }}
+    </button>
+  </div>
+</ng-template>
+
+<!-- ── Delete confirmation modal ────────────────────────────────────────────── -->
+<ng-template #deleteModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title">{{ (masterScreen?.name ?? '') | translate }}</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close"
+      (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">Are you sure?</p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm"
+      (click)="preDelete()">
+      {{ 'CTO.C-127' | translate }}
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel"
+      (click)="modal.dismiss()">
+      {{ 'CTO.C-126' | translate }}
+    </button>
+  </div>
+</ng-template>
+
+<notifier-container></notifier-container>

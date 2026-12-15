@@ -1,0 +1,115 @@
+<div class="content">
+  <section class="container pb-3">
+    <div class="editor-card">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="page-title mb-0">{{ isNewForm ? 'New inspection form' : 'Edit inspection form' }}</h4>
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="backToList()">
+          Back to list
+        </button>
+      </div>
+
+      <form [formGroup]="formGroup" class="form-validation">
+        <div class="row" *ngIf="!isNewForm && formData?.version != null">
+          <div class="col-sm-12">
+            <p class="text-muted mb-2"><strong>Version:</strong> {{ formData?.version ?? 1 }} — New inspections use the latest version; editing and saving may create a new version on the backend.</p>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-sm-12 col-md-6">
+            <div class="form-group">
+              <label for="name">Form name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="name" placeholder="e.g. Safety Inspection"
+                formControlName="name" [readOnly]="!canManageInspectionForms">
+              <div *ngIf="formValidAndTouched('name')" class="text-danger fs-12">
+                <span *ngIf="formGroup.get('name')?.errors?.['required']">Required</span>
+                <span *ngIf="formGroup.get('name')?.errors?.['whiteSpace']">Enter valid text</span>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-12 col-md-6">
+            <div class="form-group">
+              <label for="status">Status <span class="text-danger">*</span></label>
+              <select class="form-control" id="status" formControlName="status" [disabled]="!canManageInspectionForms">
+                <option *ngFor="let s of formStatuses" [value]="s">{{ s }}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-sm-12">
+            <div class="form-group">
+              <label for="description">Description</label>
+              <textarea class="form-control" id="description" rows="2" placeholder="What this form is used for"
+                formControlName="description" [readOnly]="!canManageInspectionForms"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions mb-4" *ngIf="canManageInspectionForms">
+          <ng-container *ngIf="isNewForm">
+            <button type="button" class="btn btn-primary" (click)="createForm()" [disabled]="savingForm || formGroup.invalid">
+              {{ savingForm ? 'Creating...' : 'Create form' }}
+            </button>
+          </ng-container>
+          <ng-container *ngIf="!isNewForm">
+            <button type="button" class="btn btn-primary" (click)="saveForm()" [disabled]="savingForm || formGroup.invalid">
+              {{ savingForm ? 'Saving...' : 'Save form' }}
+            </button>
+          </ng-container>
+        </div>
+        <p *ngIf="!canManageInspectionForms" class="text-muted small">You have view-only access. Contact an admin to edit forms.</p>
+      </form>
+
+      <!-- Checklist (only when editing existing form) -->
+      <ng-container *ngIf="!isNewForm && formId">
+        <hr>
+        <h5 class="mb-3">Checklist items</h5>
+        <p class="text-muted small">Add at least one item. Reorder with Up/Down.</p>
+
+        <div *ngIf="loading" class="text-center py-3">Loading...</div>
+
+        <div *ngIf="!loading" class="checklist-table-wrap">
+          <table class="table table-bordered table-sm">
+            <thead>
+              <tr>
+                <th style="width: 50px">#</th>
+                <th>Label</th>
+                <th style="width: 140px">Type</th>
+                <th style="width: 80px">Required</th>
+                <th style="width: 140px" *ngIf="canManageInspectionForms">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of items; trackBy: trackByIndex; let i = index">
+                <td class="align-middle">{{ item.sequence }}</td>
+                <td class="align-middle">
+                  <input type="text" class="form-control form-control-sm" [(ngModel)]="item.label"
+                    placeholder="Item label" [ngModelOptions]="{standalone: true}" [readOnly]="!canManageInspectionForms">
+                </td>
+                <td class="align-middle">
+                  <select class="form-control form-control-sm" [(ngModel)]="item.itemType" [ngModelOptions]="{standalone: true}" [disabled]="!canManageInspectionForms">
+                    <option *ngFor="let t of itemTypes" [value]="t.value">{{ t.label }}</option>
+                  </select>
+                </td>
+                <td class="align-middle text-center">
+                  <input type="checkbox" [(ngModel)]="item.required" [ngModelOptions]="{standalone: true}" [disabled]="!canManageInspectionForms">
+                </td>
+                <td class="align-middle" *ngIf="canManageInspectionForms">
+                  <button type="button" class="btn btn-sm btn-outline-secondary me-1" (click)="moveUp(i)" [disabled]="i === 0" title="Move up">↑</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary me-1" (click)="moveDown(i)" [disabled]="i === items.length - 1" title="Move down">↓</button>
+                  <button type="button" class="btn btn-sm btn-outline-danger" (click)="removeItem(i)" title="Remove">Remove</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="mb-2" *ngIf="canManageInspectionForms">
+            <button type="button" class="btn btn-outline-primary btn-sm" (click)="addItem()">Add item</button>
+          </div>
+          <button *ngIf="canManageInspectionForms" type="button" class="btn btn-success" (click)="saveItems()" [disabled]="savingItems || items.length === 0">
+            {{ savingItems ? 'Saving...' : 'Save checklist' }}
+          </button>
+        </div>
+      </ng-container>
+    </div>
+  </section>
+</div>

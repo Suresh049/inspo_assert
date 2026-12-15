@@ -1,0 +1,135 @@
+/* Maintenance list – theme #72c052 / #000000 */
+.maintenance-page { padding: 0 15px 20px; max-width: 100%; box-sizing: border-box; }
+.maintenance-header { border-bottom: 1px solid #eee; margin-bottom: 20px; }
+.maintenance-header-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 0 16px; }
+.maintenance-title-wrap { min-width: 0; }
+.maintenance-title { font-size: 22px; font-weight: 600; color: #000000; margin: 0 0 2px 0; line-height: 1.3; }
+.maintenance-description { font-size: 13px; color: #666; line-height: 1.4; }
+.btn-maintenance-primary { padding: 8px 16px; font-size: 14px; font-weight: 600; color: #fff; background: #72c052; border: 1px solid #72c052; border-radius: 6px; }
+.btn-maintenance-primary:hover { background: #5fa83d; border-color: #5fa83d; color: #fff; }
+.maintenance-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #000;
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  &:hover {
+    background: #f8f9fa;
+    color: #000;
+    border-color: #72c052;
+  }
+}
+.maintenance-btn-icon {
+  width: 2.5rem;
+  padding: 0.5rem 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.maintenance-card { border: 1px solid #e8e8e8; border-radius: 8px; overflow: hidden; }
+.maintenance-table { font-size: 14px; }
+.maintenance-table thead th { font-weight: 600; color: #333; background: #fafafa; border-bottom: 1px solid #eee; padding: 12px 16px; font-size: 12px; text-transform: uppercase; }
+.maintenance-table tbody td { padding: 12px 16px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+.maintenance-table tbody tr:hover { background: rgba(114, 192, 82, 0.04); }
+.maintenance-actions-cell {
+  width: 1%;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.maintenance-row-actions {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.maintenance-row-actions .btn { flex-shrink: 0; }
+.maintenance-btn-view {
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #72c052;
+  background: #fff;
+  border: 1px solid #72c052;
+  border-radius: 6px;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  &:hover {
+    background: rgba(114, 192, 82, 0.08);
+    color: #5fa83d;
+    border-color: #5fa83d;
+  }
+}
+.maintenance-btn-edit {
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #495057;
+  background: #fff;
+  border: 1px solid #adb5bd;
+  border-radius: 6px;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+  &:hover {
+    border-color: #6c757d;
+    color: #343a40;
+    background: #f8f9fa;
+  }
+}
+.maintenance-btn-delete {
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #f44336;
+  background: #fff;
+  border: 1px solid #f44336;
+  border-radius: 6px;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  &:hover {
+    background: rgba(244, 67, 54, 0.08);
+    color: #e53935;
+    border-color: #e53935;
+  }
+}
+.maintenance-view-modal-header {
+  border-bottom: 1px solid #eee;
+  padding: 16px 20px;
+  background: #fafafa;
+  align-items: center;
+}
+.maintenance-view-modal-footer {
+  border-top: 1px solid #eee;
+  background: #fafafa;
+  padding: 12px 20px;
+}
+.maintenance-view .text-muted { color: #6c757d !important; }
+.maintenance-view .col-sm-8 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.maintenance-empty { padding: 48px 16px !important; color: #666; font-size: 14px; }
+.maintenance-modal.show { display: block; background: rgba(0, 0, 0, 0.5); }
+.maintenance-modal.hide { display: none; }
+.maintenance-modal-content { border: 1px solid #e8e8e8; border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
+.maintenance-modal-header { border-bottom: 1px solid #eee; padding: 16px 20px; background: #fafafa; border-radius: 8px 8px 0 0; }
+.maintenance-modal-header .modal-title { font-size: 18px; font-weight: 600; color: #000; margin: 0; }
+.maintenance-modal-close { background: transparent; border: 0; font-size: 24px; color: #666; padding: 0 4px; }
+.maintenance-modal .modal-body { padding: 20px; }
+.maintenance-input { border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+.maintenance-input:focus { border-color: #72c052; outline: 0; }
+.maintenance-modal-footer { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 20px; border-top: 1px solid #eee; background: #fafafa; }
+.btn-maintenance-cancel { padding: 8px 20px; font-size: 14px; color: #333; background: #fff; border: 1px solid #ddd; border-radius: 6px; }
+.btn-maintenance-cancel:hover { border-color: #72c052; color: #72c052; }
+.btn-maintenance-submit { padding: 8px 20px; font-size: 14px; font-weight: 600; color: #fff; background: #72c052; border: 1px solid #72c052; border-radius: 6px; }
+.btn-maintenance-submit:hover { background: #5fa83d; border-color: #5fa83d; color: #fff; }
+.maintenance-pagination-wrap { border: 1px solid #e8e8e8; border-top: 0; border-radius: 0 0 8px 8px; }
+
+/* Toasts above Bootstrap-style modal (z-index ~1055) so success/error are visible */
+:host ::ng-deep .notifier__container {
+  z-index: 12000 !important;
+}

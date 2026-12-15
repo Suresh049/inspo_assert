@@ -1,0 +1,518 @@
+<div class="container">
+  <div class="row">
+    <div class="col-md-12">
+      <div class="row">
+        <div class="col-md-6">
+          <h5>Auditing Details</h5>
+          <div class="table-responsive ovr-x-hid">
+            <table class="table mt-3 with-border mrg-13 ">
+              <thead>
+                <tr>
+                  <th class="bb-2 odd-bg-color">Audit Id</th>
+                  <th class="bb-2 even-bg-color">{{assetAuditDataById?.auditId}}</th>
+                </tr>
+              </thead>
+            </table>
+
+            <table class="table mt-3 with-border mrg-13">
+              <thead>
+                <tr>
+                  <th class="bb-2 odd-bg-color">Audit By</th>
+                  <th class="bb-2 even-bg-color">{{assetAuditDataById?.auditBy}}</th>
+                </tr>
+              </thead>
+            </table>
+
+            <table class="table mt-3 with-border mrg-13">
+              <thead>
+                <tr>
+                  <th class="bb-2 odd-bg-color">Audit Name</th>
+                  <th class="bb-2 even-bg-color">{{assetAuditDataById?.auditName}}</th>
+                </tr>
+              </thead>
+            </table>
+
+            <table class="table mt-3 with-border mrg-13">
+              <thead>
+                <tr>
+                  <th class="bb-2 odd-bg-color">Audit Status</th>
+                  <th class="bb-2 even-bg-color">{{assetAuditDataById?.auditStatus}}</th>
+                </tr>
+              </thead>
+            </table>
+
+            <table class="table mt-3 with-border">
+              <thead>
+                <tr>
+                  <th class="bb-2 odd-bg-color">Start Date</th>
+                  <th class="bb-2 even-bg-color">{{assetAuditDataById?.startDate | dateFormat}}</th>
+                </tr>
+              </thead>
+            </table>
+
+
+          </div>
+        </div>
+
+
+        <div class="col-md-6 col-mrg-top">
+          <div class="table-responsive ovr-x-hid">
+            <table class="table mt-3 with-border mrg-13">
+              <thead>
+                <tr>
+                  <th class="bb-2 odd-bg-color">Site</th>
+                  <th class="bb-2 even-bg-color">{{assetAuditDataById?.siteName}}</th>
+                </tr>
+              </thead>
+            </table>
+
+            <table class="table mt-3 with-border mrg-13">
+              <thead>
+                <tr>
+                  <th class="bb-2 odd-bg-color">Department</th>
+                  <th class="bb-2 even-bg-color">{{assetAuditDataById?.departmentName}}</th>
+                </tr>
+              </thead>
+            </table>
+
+            <table class="table mt-3 with-border mrg-13">
+              <thead>
+                <tr>
+                  <th class="bb-2 odd-bg-color">Building</th>
+                  <th class="bb-2 even-bg-color">{{assetAuditDataById?.buildingName}}</th>
+                </tr>
+              </thead>
+            </table>
+
+            <table class="table mt-3 with-border mrg-13">
+              <thead>
+                <tr>
+                  <th class="bb-2 odd-bg-color">Category</th>
+                  <th class="bb-2 even-bg-color">{{assetAuditDataById?.categoryName}}</th>
+                </tr>
+              </thead>
+            </table>
+
+            <table class="table mt-3 with-border">
+              <thead>
+                <tr>
+                  <th class="bb-2 odd-bg-color">End Date</th>
+                  <th class="bb-2 even-bg-color">{{assetAuditDataById?.endDate | dateFormat}}</th>
+                </tr>
+              </thead>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- <h5 class="pad-title">Auditing Details</h5> -->
+
+  <div class="box-body p-15 pt-0">
+    <table class="table mt-3 with-border">
+      <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+      <thead>
+        <tr >
+          <th>S.No</th>
+          <th>Audit ID</th>
+          <th>Asset ID</th>
+          <th>Audit Status</th>
+          <th>View Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container>
+          <tr *ngFor="let at of assetDataById | filter: searchEnquiry | paginate: { itemsPerPage: 10, currentPage: p, totalItems: assetDataById?.length }; let i = index; ">
+            <td>0{{i+1}}</td>
+            <td>{{at?.auditId}}</td>
+            <td>{{at?.assetId}}</td>
+            <td>{{at?.status}}</td>
+
+            <td class="actionColumn">
+              <div class="btn-group">
+                <a class="dropdown-item" href="javascript:void(0)" (click)="openReqApt(at.assetId)"><i class="ti-eye me-2"></i></a>
+              </div>
+            </td>
+          </tr>
+        </ng-container>
+        <ng-template #noItems>
+          <div class="text-center pt-10 pb-10">
+            <p class="noVeteranData">
+              No records to display
+            </p>
+          </div>
+        </ng-template>
+      </tbody>
+    </table>
+    <!-- <div class="dataTables_paginate paging_simple_numbers pagination_Custom mt-3">
+      <pagination-controls (pageChange)="p = $event"></pagination-controls>
+    </div> -->
+
+  </div>
+
+  <div class="box-body p-15 pt-0 mt-4">
+    <h5 class="mb-3">Inspections for this audit</h5>
+    <div class="d-flex gap-2 mb-3 flex-wrap">
+      <button type="button" class="btn btn-outline-primary btn-sm" (click)="goToCreateInspection()">Add inspection</button>
+      <button type="button" class="btn btn-primary btn-sm" (click)="openCreateInspectionsModal()">Create inspections for all assets in this audit</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="goToInspectionList()">View all inspections (filtered by this audit)</button>
+    </div>
+    <table class="table mt-3 with-border">
+      <caption class="d-none">Inspections for this audit</caption>
+      <thead>
+        <tr>
+          <th>Inspection ID</th>
+          <th>Form</th>
+          <th>Asset</th>
+          <th>Status</th>
+          <th>Scheduled</th>
+          <th>Completed</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let inv of auditInspections">
+          <td>{{ inv?.inspectionId }}</td>
+          <td>{{ inv?.formName || inv?.formId || '—' }}</td>
+          <td>{{ inv?.assetName || inv?.assetId || '—' }}</td>
+          <td>{{ inv?.status }}</td>
+          <td>{{ inv?.scheduledDate | dateFormat }}</td>
+          <td>{{ inv?.completedDate | dateFormat }}</td>
+          <td>
+            <button type="button" class="btn btn-sm btn-link p-0" (click)="viewInspection(inv?.inspectionId)">View</button>
+          </td>
+        </tr>
+        <tr *ngIf="!auditInspections?.length">
+          <td colspan="7" class="text-center text-muted">No inspections linked to this audit.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="modal fade" [class.show]="showCreateInspectionsModal" [style.display]="showCreateInspectionsModal ? 'block' : 'none'" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Create inspections for all assets in this audit</h5>
+          <button type="button" class="btn-close" (click)="closeCreateInspectionsModal()" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" *ngIf="createInspectionsForm">
+          <form [formGroup]="createInspectionsForm">
+            <div class="mb-3">
+              <label class="form-label">Inspection form <span class="text-danger">*</span></label>
+              <select class="form-select" formControlName="formId">
+                <option [ngValue]="null">Select form</option>
+                <option *ngFor="let f of inspectionForms" [ngValue]="f.formId">{{ f.name }}</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Scheduled date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control" formControlName="scheduledDate">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Inspector </label>
+              <select class="form-select" formControlName="inspectorId">
+                <option [ngValue]="null" disabled>Select inspector</option>
+                <option *ngFor="let u of inspectionUsers" [ngValue]="u.userId || u.id">{{ u.firstName || u.name || u.userName || u.email || u.userId || u.id }}</option>
+              </select>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeCreateInspectionsModal()">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="createInspectionsForAudit()" [disabled]="creatingBulk || !createInspectionsForm?.valid">
+            {{ creatingBulk ? 'Creating...' : 'Create' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade" [class.show]="showCreateInspectionsModal" *ngIf="showCreateInspectionsModal"></div>
+</div>
+
+
+<div id="cloneform" class="modal fade hide">
+  <div class="modal-dialog customModal modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title" id="modal-basic-title">Asset Details
+        </h4>
+        <button type="button" class="btn btn-danger" aria-label="Close" id="closeModal"
+          (click)="closeModal()">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <div class="pd-ast-dtls">
+        <form class="form">
+          <div class="row">
+            <div class="col-md-4">
+              <div class="table-responsive">
+                <table class="table mt-3 with-border mrg-13 ">
+                  <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Asset Name</th>
+                      <th class="bb-2 even-bg-color">{{assetValues?.data?.assetName}}</th>
+                    </tr>
+                  </thead>
+                </table>
+
+                <table class="table mt-3 with-border mrg-13">
+                  <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Description</th>
+                      <th class="bb-2 even-bg-color">{{assetValues?.data?.description}}</th>
+                    </tr>
+                  </thead>
+                </table>
+
+                <table class="table mt-3 with-border mrg-13">
+                  <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Category</th>
+                      <th class="bb-2 even-bg-color">{{assetValues?.data?.category}}</th>
+                    </tr>
+                  </thead>
+                </table>
+
+                <table class="table mt-3 with-border">
+                  <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Asset State</th>
+                      <th class="bb-2 even-bg-color">{{assetValues?.data?.assetState}}</th>
+                    </tr>
+                  </thead>
+                </table>
+  <!--
+                <table class="table mt-3 with-border mrg-13">
+                  <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Department</th>
+                      <th class="bb-2 even-bg-color">{{assetValues?.data?.department}}</th>
+                    </tr>
+                  </thead>
+                </table>
+
+                <table class="table mt-3 with-border mrg-13">
+                  <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Model</th>
+                      <th class="bb-2 even-bg-color">{{assetValues?.data?.model}}</th>
+                    </tr>
+                  </thead>
+                </table>
+
+                <table class="table mt-3 with-border mrg-13">
+                  <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Manufacturer</th>
+                      <th class="bb-2 even-bg-color">{{assetValues?.data?.manufacturer}}</th>
+                    </tr>
+                  </thead>
+                </table> -->
+
+                <!-- <table class="table mt-3 with-border ">
+                  <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Serial Number</th>
+                      <th class="bb-2 even-bg-color">{{assetValues?.data?.serialNumber}}</th>
+                    </tr>
+                  </thead>
+                </table> -->
+
+              </div>
+            </div>
+
+
+            <div class="col-md-4">
+              <div class="table-responsive">
+                <table class="table mt-3 with-border mrg-13">
+                  <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Purchased From</th>
+                      <th class="bb-2 even-bg-color">{{assetValues?.data?.vendor}}</th>
+                    </tr>
+                  </thead>
+                </table>
+
+                <table class="table mt-3 with-border mrg-13">
+                  <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Purchased Date</th>
+                      <th class="bb-2 even-bg-color">{{assetValues?.data?.purchasedOn | dateFormat}}</th>
+                    </tr>
+                  </thead>
+                </table>
+
+                <table class="table mt-3 with-border mrg-13">
+                  <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Purchased Cost</th>
+                      <th class="bb-2 even-bg-color">{{assetValues?.data?.cost}}</th>
+                    </tr>
+                  </thead>
+                </table>
+
+                <table class="table mt-3 with-border">
+                  <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Serial Number</th>
+                      <th class="bb-2 even-bg-color">{{assetValues?.data?.serialNumber}}</th>
+                    </tr>
+                  </thead>
+                </table>
+
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <div class="table-responsive">
+                <table class="table mt-3 with-border mrg-13">
+                  <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Depreciation</th>
+                      <th class="bb-2 even-bg-color">{{assetValues?.data?.depreciation}}</th>
+                    </tr>
+                  </thead>
+                </table>
+
+
+                <table class="table mt-3 with-border mrg-13">
+                  <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Dep Method</th>
+                      <th class="bb-2 even-bg-color">{{assetValues?.data?.depreciationMethod}}</th>
+                    </tr>
+                  </thead>
+                </table>
+
+                <table class="table mt-3 with-border mrg-13">
+                  <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Asset Life</th>
+                      <th class="bb-2 even-bg-color">{{assetValues?.data?.assetLife}}</th>
+                    </tr>
+                  </thead>
+                </table>
+
+
+                <table class="table mt-3 with-border">
+                  <caption class="d-none">{{'V_ONBOARD.v-325'|translate}}</caption>
+                  <thead>
+                    <tr>
+                      <th class="bb-2 odd-bg-color">Salvage Value</th>
+                      <th class="bb-2 even-bg-color">{{assetValues?.data?.salvageValue}}</th>
+                    </tr>
+                  </thead>
+                </table>
+
+
+              </div>
+            </div>
+
+          </div>
+
+
+        </form>
+
+        <div class="auditCheckWrapper mrg-wrp">
+          <form [formGroup]="auditForm" id="myForm">
+            <div class="row mrg-row">
+              <div class="col-md-1">
+                <p class="fs-style">S.No</p>
+              </div>
+
+              <div class="col-md-9">
+                <p class="fs-style">Questions</p>
+              </div>
+
+              <div class="col-md-1">
+                <p class="fs-style">Yes</p>
+              </div>
+
+              <div class="col-md-1">
+                <p class="fs-style">No</p>
+              </div>
+
+            </div>
+
+            <div class="row mrg-row" *ngFor="let q of questionsDatas; let i = index;">
+              <div class="col-md-1">
+                <p>0{{i+1}}</p>
+              </div>
+
+              <div class="col-md-9">
+                <p>{{q?.question}}</p>
+              </div>
+
+              <div class="col-md-1">
+                <input id="hd_yes" type="radio" id="yes" value="Yes" #quesY (change)="getValueQues(q, quesY.value)"/>
+              </div>
+
+              <div class="col-md-1">
+                <input id="hd_no"  type="radio" id="no" value="No" #quesN (change)="getValueQues(q, quesN.value)"/>
+              </div>
+            </div>
+
+              <!-- <div class="col-md-1">
+                <p>02</p>
+              </div>
+
+              <div class="col-md-9">
+                <p>An appropriate level of insurance cover is in place to cover fixed assets</p>
+              </div>
+              <div class="col-md-1">
+                <input type="radio" id="ques2Yes" value="Yes" formControlName="question2">
+              </div>
+              <div class="col-md-1">
+                <input type="radio" id="ques2No" value="No" formControlName="question2">
+              </div>
+
+              <div class="col-md-1">
+                <p>03</p>
+              </div>
+
+              <div class="col-md-9">
+                <p>In working condition</p>
+              </div>
+              <div class="col-md-1">
+                <input type="radio" id="ques3Yes" value="Yes" formControlName="question3">
+              </div>
+              <div class="col-md-1">
+                <input type="radio" id="ques3No" value="No" formControlName="question3">
+              </div> -->
+
+        </form>
+        </div>
+
+
+
+        <div class="btnWrapper">
+          <button class="btn btn-md btn-default me-4" (click)="closeModal()">Cancel</button>
+          <button class="btn btn-md btn-primary" (click)="saveAuditForm()">Save</button>
+
+        </div>
+
+      </div>
+
+
+
+    </div>
+  </div>
+</div>

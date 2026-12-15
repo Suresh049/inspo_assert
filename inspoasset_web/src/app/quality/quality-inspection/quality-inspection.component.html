@@ -1,0 +1,1110 @@
+<section class="qi-page">
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Header                                                     -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <header class="qi-header">
+    <div class="qi-header-inner">
+      <div class="qi-title-wrap">
+        <h1 class="qi-title">Quality Checking</h1>
+        <p class="qi-desc mb-0">Manage and track quality checking records.</p>
+      </div>
+
+      <div class="qi-header-stats">
+        <div class="qi-header-stat">
+          <div class="qi-header-stat-icon"><i class="fa fa-list"></i></div>
+          <div class="qi-header-stat-content">
+            <span class="qi-header-stat-value">{{ count?.totalCount ?? 0 }}</span>
+            <span class="qi-header-stat-label">Total</span>
+          </div>
+        </div>
+        <div class="qi-header-stat">
+          <div class="qi-header-stat-icon qi-header-stat-icon-grn"><i class="fa fa-truck"></i></div>
+          <div class="qi-header-stat-content">
+            <span class="qi-header-stat-value">{{ count?.grnCount ?? 0 }}</span>
+            <span class="qi-header-stat-label">GRN</span>
+          </div>
+        </div>
+        <div class="qi-header-stat">
+          <div class="qi-header-stat-icon qi-header-stat-icon-prod"><i class="fa fa-cogs"></i></div>
+          <div class="qi-header-stat-content">
+            <span class="qi-header-stat-value">{{ count?.productionCount ?? 0 }}</span>
+            <span class="qi-header-stat-label">Production</span>
+          </div>
+        </div>
+        <div class="qi-header-stat">
+          <div class="qi-header-stat-icon qi-header-stat-icon-return"><i class="fa fa-undo"></i></div>
+          <div class="qi-header-stat-content">
+            <span class="qi-header-stat-value">{{ count?.returnCount ?? 0 }}</span>
+            <span class="qi-header-stat-label">Return</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="qi-header-actions">
+        <div class="dropdown" ngbDropdown>
+          <button type="button" class="btn qi-btn-outline qi-btn-more"
+            id="qiActionsMenu" ngbDropdownToggle title="More actions">
+            <i class="fa fa-ellipsis-v"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end qi-dropdown-menu"
+            ngbDropdownMenu aria-labelledby="qiActionsMenu">
+            <li>
+              <button type="button" class="dropdown-item" (click)="exportInspections()">
+                <i class="fa fa-file-excel-o me-2"></i>Export
+              </button>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <button type="button" class="dropdown-item" (click)="refreshPage()">
+                <i class="fa fa-refresh me-2"></i>Refresh
+              </button>
+            </li>
+          </ul>
+        </div>
+        <button type="button" class="btn qi-btn-primary" (click)="openNew()" title="New Inspection">
+          <i class="fa fa-plus me-1"></i> Add
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Filter bar                                                 -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <div class="qi-filter-card card">
+    <div class="card-body">
+      <div class="qi-filter-row">
+        <div class="qi-filter-search">
+          <div class="input-group">
+            <span class="input-group-text"><i class="fa fa-search"></i></span>
+            <input type="search" class="form-control qi-input"
+              placeholder="Search by QC No, products..."
+              [(ngModel)]="searchText"
+              (input)="onSearch()"
+              (search)="onSearch()" />
+          </div>
+        </div>
+        <div class="qi-filter-selects">
+          <div class="qi-filter-date-group">
+            <label>From</label>
+            <input type="date" class="form-control qi-input-date"
+              [(ngModel)]="startDate" (change)="onFilterChange()" />
+          </div>
+          <div class="qi-filter-date-group">
+            <label>To</label>
+            <input type="date" class="form-control qi-input-date"
+              [(ngModel)]="endDate" [min]="startDate" (change)="onFilterChange()" />
+          </div>
+          <button type="button" class="btn qi-btn-clear-filter"
+            (click)="searchText=''; startDate=''; endDate=''; onFilterChange()">Clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Data table                                                 -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <div class="qi-table-card card">
+    <div class="card-body p-0">
+      <div class="table-responsive" *ngIf="!loading">
+        <table class="table qi-table table-hover mb-0">
+          <caption class="d-none">Quality Checking list</caption>
+          <thead>
+            <tr>
+              <th scope="col">QC No</th>
+              <th scope="col">Type</th>
+              <th scope="col">Posting Date</th>
+              <th scope="col">Document Date</th>
+              <th scope="col">Products</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="inspections.length === 0">
+              <td colspan="6" class="text-center qi-empty">No inspections found.</td>
+            </tr>
+            <tr *ngFor="let item of inspections" class="qi-row" (dblclick)="openEdit(item)">
+              <td class="qi-code-cell">
+                <a href="javascript:void(0)" (click)="openEdit(item)" class="qi-id-link">
+                  {{ item.documentNumber }}
+                </a>
+              </td>
+              <td>
+                <span class="qi-badge" [ngClass]="docTypeBadgeClass(item.documentType)">
+                  {{ docTypeLabel(item.documentType) }}
+                </span>
+              </td>
+              <td class="qi-date-cell">{{ formatDateTime(item.postingDate) }}</td>
+              <td class="qi-date-cell">{{ formatDateTime(item.documentDate) }}</td>
+              <td>
+                <div class="qi-thumb-row" *ngIf="item.products && item.products.length > 0">
+                  <span class="qi-product-chip" *ngFor="let code of (item.products | slice:0:2)">{{ code }}</span>
+                  <span *ngIf="(item.products?.length ?? 0) > 2" class="qi-thumb-more">
+                    +{{ (item.products?.length ?? 0) - 2 }}
+                  </span>
+                </div>
+                <ng-container *ngIf="!item.products || item.products.length === 0">-</ng-container>
+              </td>
+              <td class="text-end qi-actions-cell">
+                <div class="qi-row-actions" (click)="$event.stopPropagation()">
+                  <button type="button" class="btn qi-btn-view"       (click)="openView(item)"              title="View">View</button>
+                  <button type="button" class="btn qi-btn-row-edit"   (click)="openEdit(item)"              title="Edit">Edit</button>
+                  <!-- <button type="button" class="btn qi-btn-delete-row" (click)="openDelete(item, deleteModal)" title="Delete">Delete</button> -->
+               <button type="button" class="btn qi-btn-pdf"
+
+    (click)="generateInspectionPdf(item)"
+    title="Download PDF">
+    <i class="fa fa-file-pdf-o me-1"></i>PDF
+  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="qi-loading" *ngIf="loading">
+        <i class="fa fa-spinner fa-spin fa-2x"></i>
+        <span>Loading...</span>
+      </div>
+    </div>
+
+    <div class="qi-card-footer card-footer d-flex justify-content-between align-items-center"
+      *ngIf="totalItems > pageSize">
+      <span class="qi-pagination-text">{{ paginationRangeText }}</span>
+      <div class="qi-pagination">
+        <button type="button" class="btn qi-btn-page" [disabled]="currentPage <= 1"
+          (click)="changePage(currentPage - 1)">Previous</button>
+        <span class="qi-page-info">{{ currentPage }} / {{ totalPages }}</span>
+        <button type="button" class="btn qi-btn-page" [disabled]="currentPage >= totalPages"
+          (click)="changePage(currentPage + 1)">Next</button>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- Modal: Add / Edit / View Inspection                                        -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div id="qualityInspectionModal" class="modal qi-modal fade hide"
+  tabindex="-1" role="dialog"
+  aria-labelledby="qi-modal-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-xl" role="document">
+    <div class="modal-content qi-modal-content">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h5 class="modal-title" id="qi-modal-title">
+          <i class="fa fa-truck me-2 text-muted" aria-hidden="true"></i>
+          <span *ngIf="viewMode">View {{ docTypeLabel(inspectionForm.get('documentType')?.value) }} Inspection</span>
+          <span *ngIf="!viewMode">{{ editMode ? 'Edit ' + docTypeLabel(inspectionForm.get('documentType')?.value) + ' Inspection' : 'New QC Checking' }}</span>
+        </h5>
+        <button type="button" class="btn-close" aria-label="Close" (click)="closeModal()"></button>
+      </div>
+
+      <!-- Modal Body / Form -->
+      <form class="modal-body" [formGroup]="inspectionForm" (ngSubmit)="saveForm()" novalidate>
+        <div class="row g-3">
+
+          <!-- Document Type — Icon Toggle Cards -->
+          <div class="col-12">
+            <label class="form-label small fw-500">
+              Document Type <span class="text-danger">*</span>
+            </label>
+            <div class="qi-doctype-cards">
+              <div *ngFor="let opt of documentTypeOptions"
+                class="qi-doctype-card"
+                [class.active]="inspectionForm.get('documentType')?.value === opt.value"
+                [class.qi-doctype-card-disabled]="editMode || viewMode"
+                [attr.aria-disabled]="editMode || viewMode"
+                (click)="!(editMode || viewMode) && inspectionForm.get('documentType')?.setValue(opt.value)">
+                <i class="fa" [ngClass]="opt.icon" aria-hidden="true"></i>
+                <span>{{ opt.label }}</span>
+              </div>
+            </div>
+            <div *ngIf="formValidAndTouched('documentType')"
+              class="text-danger fs-12 mt-1">Document type is required.</div>
+          </div>
+          <!-- QC Number -->
+          <div class="col-12 col-md-6">
+            <label for="qi-docno" class="form-label small fw-500">
+              QC Number <span class="qi-auto-badge ms-1">Auto-generated</span>
+            </label>
+            <div class="input-group">
+              <span class="input-group-text qi-docno-prefix">
+                <i class="fa fa-barcode" aria-hidden="true"></i>
+              </span>
+              <input id="qi-docno" type="text"
+                class="form-control qi-list-input qi-docno-input"
+                formControlName="documentNumber" readonly
+                [placeholder]="docNumberLoading ? 'Loading...' : ''" />
+            </div>
+          </div>
+
+          <!-- GR / Production Number — new mode (dropdown) -->
+          <div class="col-12 col-md-6" *ngIf="!editMode && !viewMode">
+            <label for="qi-grno" class="form-label small fw-500">
+              {{ numberFieldLabel }} <span class="text-danger">*</span>
+            </label>
+            <select id="qi-grno" class="form-select qi-list-input" formControlName="grNumber">
+              <option [ngValue]="null">Select {{ numberFieldLabel }}</option>
+            <option *ngFor="let gr of currentNumberOptions"
+  [ngValue]="inspectionForm.get('documentType')?.value === 'production' ? gr.docNum : gr.docEntry">
+  {{ formatNumberOption(gr) }}
+</option>
+            </select>
+            <div *ngIf="getFieldError('grNumber', numberFieldLabel)" class="text-danger fs-12 mt-1">
+              {{ getFieldError('grNumber', numberFieldLabel) }}
+            </div>
+          </div>
+
+          <!-- GR / Production Number — view / edit mode (readonly) -->
+          <div class="col-12 col-md-6" *ngIf="viewMode || editMode">
+            <label class="form-label small fw-500">{{ numberFieldLabel }}</label>
+            <input type="text" class="form-control qi-list-input"
+              [value]="grNumberDisplayValue" readonly />
+          </div>
+
+          <!-- Posting Date -->
+          <div class="col-12 col-md-6">
+            <label for="qi-posting" class="form-label small fw-500">
+              Posting Date &amp; Time <span class="text-danger">*</span>
+            </label>
+            <input id="qi-posting" type="datetime-local"
+              class="form-control qi-list-input"
+              formControlName="postingDate"
+              [readonly]="viewMode || editMode"
+              [class.is-invalid]="formValidAndTouched('postingDate')" />
+            <div *ngIf="getFieldError('postingDate','Posting Date')" class="text-danger fs-12 mt-1">
+              {{ getFieldError('postingDate','Posting Date') }}
+            </div>
+          </div>
+
+          <!-- Document Date -->
+          <div class="col-12 col-md-6">
+            <label for="qi-docdate" class="form-label small fw-500">
+              Document Date <span class="text-danger">*</span>
+            </label>
+            <input id="qi-docdate" type="date"
+              class="form-control qi-list-input"
+              formControlName="documentDate"
+              [readonly]="viewMode || editMode"
+              [class.is-invalid]="formValidAndTouched('documentDate')" />
+            <div *ngIf="getFieldError('documentDate','Document Date')" class="text-danger fs-12 mt-1">
+              {{ getFieldError('documentDate','Document Date') }}
+            </div>
+          </div>
+
+          <!-- Products chips -->
+          <!-- <div class="col-12" *ngIf="!viewMode">
+            <label class="form-label small fw-500">Products</label>
+            <div class="qi-product-chips" *ngIf="grnProducts.length > 0; else qiNoProducts">
+              <ng-container *ngFor="let p of grnProducts">
+                <span *ngIf="isProductUnmapped(p.productCode)"
+                  class="qi-product-chip qi-product-chip-unmapped"
+                  [title]="p.productName + ' — no checkpoint rules configured'">
+                  <i class="fa fa-exclamation-triangle me-1 fs-11" aria-hidden="true"></i>
+                  {{ p.productCode }} - {{ p.productName }}
+                </span>
+                <span *ngIf="!isProductUnmapped(p.productCode)"
+                  class="qi-product-chip"
+                  [title]="p.productName">
+                  {{ p.productCode }} - {{ p.productName }}
+                </span>
+              </ng-container>
+            </div>
+            <ng-template #qiNoProducts>
+              <span class="text-muted">—</span>
+            </ng-template>
+          </div> -->
+
+        </div><!-- /row -->
+
+        <!-- ══════════════════════════════════════════════════════════ -->
+        <!-- Tabs section                                               -->
+        <!-- ══════════════════════════════════════════════════════════ -->
+        <div class="qi-tab-section mt-4"
+          *ngIf="checkpointLoading || summaryLoading ||
+                 checkpointRows.length > 0 || summaryRows.length > 0 ||
+                 unmappedProducts.length > 0 ||
+                 (inspectionForm.get('products')?.value?.length ?? 0) > 0 ||
+                 editMode || viewMode">
+
+          <!-- Tab bar -->
+          <div class="qi-tab-bar">
+
+            <button type="button" class="qi-tab"
+              [class.qi-tab-active]="activeTab === 'checkpoints'"
+              (click)="activeTab = 'checkpoints'">
+              <i class="fa fa-list-alt" aria-hidden="true"></i>
+              Checkpoints
+              <!-- Unmapped warning badge takes priority over normal count -->
+              <span class="qi-tab-count qi-tab-count-warn"
+                *ngIf="!checkpointLoading && unmappedProducts.length > 0 && !editMode && !viewMode">
+                {{ unmappedProducts.length }} unmapped
+              </span>
+              <span class="qi-tab-count"
+                *ngIf="!checkpointLoading && checkpointRows.length > 0 && (unmappedProducts.length === 0 || editMode || viewMode)">
+                {{ checkpointRows.length }}
+              </span>
+              <span class="qi-tab-spinner" *ngIf="checkpointLoading">
+                <i class="fa fa-spinner fa-spin"></i>
+              </span>
+            </button>
+
+            <button type="button" class="qi-tab"
+              [class.qi-tab-active]="activeTab === 'item-summary'"
+              (click)="activeTab = 'item-summary'">
+              <i class="fa fa-table" aria-hidden="true"></i>
+              Item Summary
+              <span class="qi-tab-count qi-tab-count-green"
+                *ngIf="!summaryLoading && summaryRows.length > 0">
+                {{ summaryRows.length }}
+              </span>
+              <span class="qi-tab-spinner" *ngIf="summaryLoading">
+                <i class="fa fa-spinner fa-spin"></i>
+              </span>
+            </button>
+
+            <button type="button" class="qi-tab"
+              [class.qi-tab-active]="activeTab === 'attachments'"
+              (click)="activeTab = 'attachments'">
+              <i class="fa fa-paperclip" aria-hidden="true"></i>
+              Attachments
+              <span class="qi-tab-count qi-tab-count-amber"
+                *ngIf="attachments.length > 0">
+                {{ attachments.length }}
+              </span>
+            </button>
+
+          </div><!-- /qi-tab-bar -->
+
+          <!-- ════════════════════════════════════════════════════════ -->
+          <!-- Checkpoints Tab                                          -->
+          <!-- ════════════════════════════════════════════════════════ -->
+          <div class="qi-tab-pane" *ngIf="activeTab === 'checkpoints'">
+
+            <!-- Loading -->
+            <div class="qi-checkpoint-loading" *ngIf="checkpointLoading">
+              <i class="fa fa-spinner fa-spin me-2"></i> Loading checkpoints...
+            </div>
+
+            <ng-container *ngIf="!checkpointLoading">
+
+              <!-- ── UNMAPPED PRODUCTS BANNER ──────────────────────────── -->
+              <div class="qi-unmapped-banner alert-warning"
+                *ngIf="unmappedProducts.length > 0 && !editMode && !viewMode">
+                <div class="qi-unmapped-banner-icon">
+                  <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
+                </div>
+                <div class="qi-unmapped-banner-body">
+                  <div class="qi-unmapped-banner-title">
+                    {{ unmappedProducts.length }} product{{ unmappedProducts.length !== 1 ? 's' : '' }}
+                    received from SAP have no checkpoint rules configured
+                  </div>
+                  <div class="qi-unmapped-banner-desc">
+                    These products cannot be inspected. The inspector must wait until a QC administrator
+                    configures rules for them.
+                    <strong>Submission is blocked</strong> until all products are mapped.
+                  </div>
+                  <div class="qi-unmapped-chips">
+                    <span class="qi-unmapped-chip" *ngFor="let p of unmappedProducts"
+                      [title]="p.productName">
+                      <i class="fa fa-times-circle me-1" aria-hidden="true"></i>
+                      {{ p.productCode }} — {{ p.productName }}
+                    </span>
+                  </div>
+                  <div class="qi-unmapped-banner-action">
+                    <button type="button" class="btn qi-btn-setup-link"
+                      (click)="navigateToRuleSetup()">
+                      <i class="fa fa-cog me-1" aria-hidden="true"></i>
+                      Go to Product Rule Setup
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <!-- ── /UNMAPPED PRODUCTS BANNER ─────────────────────────── -->
+
+              <!-- Submit-blocked error banner (shown after user attempts submit with unmapped) -->
+              <div class="qi-error-banner"
+                *ngIf="unmappedProducts.length > 0 && !editMode && !viewMode && checkpointRows.length === 0">
+                <div class="qi-error-banner-icon"><i class="fa fa-ban" aria-hidden="true"></i></div>
+                <div class="qi-error-banner-body">
+                  No checkpoints can be loaded because all products in this GRN are unmapped.
+                  Please configure product rules first.
+                </div>
+              </div>
+
+              <!-- Checkpoint table — only mapped products -->
+              <div class="qi-checkpoint-table-wrap"
+                *ngIf="checkpointRows.length > 0">
+                <table class="table qi-checkpoint-table mb-0">
+                  <caption class="d-none">Checkpoint readings</caption>
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Checkpoint</th>
+                      <th>Type</th>
+                      <th>Floor</th>
+                      <th>Standard</th>
+                      <th>Ceiling</th>
+                      <th>Unit</th>
+                      <th>Reading <span class="text-danger">*</span></th>
+                      <th>Verdict</th>
+                      <th>Remarks</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let row of checkpointRows; let i = index"
+                      [class.qi-row-pass]="row.verdict === 'Pass'"
+                      [class.qi-row-fail]="row.verdict === 'Fail'">
+                      <td><span class="qi-option-code">{{ row.productCode }}</span></td>
+                      <td><span class="qi-cp-badge">{{ row.checkPoint }}</span></td>
+                      <td><span class="qi-type-badge">{{ row.inspectionType }}</span></td>
+                      <td class="qi-range-cell qi-floor-cell">{{ row.floorValue }}</td>
+                      <td class="qi-range-cell">{{ row.standardValue }}</td>
+                      <td class="qi-range-cell qi-ceil-cell">{{ row.ceilingValue }}</td>
+                      <td class="qi-unit-cell">{{ row.unit }}</td>
+                      <td class="qi-reading-cell">
+                        <input type="number" class="form-control qi-reading-input"
+                          [class.qi-reading-pass]="row.verdict === 'Pass'"
+                          [class.qi-reading-fail]="row.verdict === 'Fail'"
+                          [ngModel]="row.reading"
+                          (ngModelChange)="onReadingChange(row, $event === null || $event === '' ? '' : '' + $event)"
+                          [ngModelOptions]="{ standalone: true }"
+                          [readonly]="viewMode"
+                          placeholder="Enter value" step="any" />
+                      </td>
+                      <td class="qi-verdict-cell">
+                        <span *ngIf="row.verdict === 'Pass'" class="qi-verdict qi-verdict-pass">
+                          <i class="fa fa-check-circle me-1" aria-hidden="true"></i>Pass
+                        </span>
+                        <span *ngIf="row.verdict === 'Fail'" class="qi-verdict qi-verdict-fail">
+                          <i class="fa fa-times-circle me-1" aria-hidden="true"></i>Fail
+                        </span>
+                        <span *ngIf="row.verdict === null" class="qi-verdict-pending">—</span>
+                      </td>
+                      <td class="qi-remarks-cell">
+                        <textarea class="form-control qi-remarks-input"
+                          [(ngModel)]="row.remarks"
+                          [ngModelOptions]="{ standalone: true }"
+                          [readonly]="viewMode"
+                          placeholder="Optional remark" rows="2"></textarea>
+                      </td>
+                    </tr>
+
+                    <!-- Unmapped product placeholder rows (dimmed) -->
+                    <ng-container *ngIf="!editMode && !viewMode">
+                      <tr *ngFor="let p of unmappedProducts" class="qi-unmapped-row">
+                        <td>
+                          <span class="qi-option-code">{{ p.productCode }}</span>
+                          <span class="qi-unmapped-row-badge ms-1">
+                            <i class="fa fa-exclamation-triangle me-1" aria-hidden="true"></i>No rules
+                          </span>
+                        </td>
+                        <td colspan="8" class="qi-unmapped-row-msg">
+                          No checkpoint rules configured for this product.
+                          <a href="javascript:void(0)" (click)="navigateToRuleSetup()" class="qi-link-setup">
+                            Configure now →
+                          </a>
+                        </td>
+                        <td>—</td>
+                      </tr>
+                    </ng-container>
+                  </tbody>
+                </table>
+
+                <!-- Checkpoint summary strip -->
+                <div class="qi-checkpoint-summary">
+                  <span class="qi-summary-item qi-summary-total">
+                    <i class="fa fa-th-list me-1"></i>
+                    {{ checkpointRows.length }} checkpoint{{ checkpointRows.length !== 1 ? 's' : '' }}
+                  </span>
+                  <span class="qi-summary-item qi-summary-pass">
+                    <i class="fa fa-check-circle me-1"></i>Pass: {{ checkpointPassCount }}
+                  </span>
+                  <span class="qi-summary-item qi-summary-fail">
+                    <i class="fa fa-times-circle me-1"></i>Fail: {{ checkpointFailCount }}
+                  </span>
+                  <span class="qi-summary-item qi-summary-pending">
+                    <i class="fa fa-clock-o me-1"></i>Pending: {{ checkpointPendingCount }}
+                  </span>
+                  <span class="qi-summary-item qi-summary-warn" *ngIf="unmappedProducts.length > 0 && !editMode && !viewMode">
+                    <i class="fa fa-exclamation-triangle me-1"></i>
+                    Unmapped: {{ unmappedProducts.length }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Empty state — no checkpoints AND no unmapped (nothing selected yet) -->
+              <div class="qi-checkpoint-empty"
+                *ngIf="checkpointRows.length === 0 && unmappedProducts.length === 0">
+                <i class="fa fa-info-circle me-1"></i>
+                No checkpoints found for the selected GR number.
+              </div>
+
+            </ng-container>
+          </div><!-- /checkpoints tab pane -->
+
+          <!-- ════════════════════════════════════════════════════════ -->
+          <!-- Item Summary Tab                                         -->
+          <!-- ════════════════════════════════════════════════════════ -->
+          <div class="qi-tab-pane" *ngIf="activeTab === 'item-summary'">
+
+            <div class="qi-checkpoint-loading" *ngIf="summaryLoading">
+              <i class="fa fa-spinner fa-spin me-2"></i> Loading item summary...
+            </div>
+
+            <ng-container *ngIf="!summaryLoading && summaryRows.length > 0">
+
+              <!-- Summary cards -->
+              <div class="qi-summary-cards">
+                <div class="qi-summary-card qi-summary-card-accepted">
+                  <div class="qi-summary-card-icon"><i class="fa fa-check-circle"></i></div>
+                  <div class="qi-summary-card-body">
+                    <span class="qi-summary-card-value">{{ getTotalAccepted() }}</span>
+                    <span class="qi-summary-card-label">Total Accepted Qty</span>
+                  </div>
+                </div>
+                <div class="qi-summary-card qi-summary-card-rejected">
+                  <div class="qi-summary-card-icon"><i class="fa fa-times-circle"></i></div>
+                  <div class="qi-summary-card-body">
+                    <span class="qi-summary-card-value">{{ getTotalRejected() }}</span>
+                    <span class="qi-summary-card-label">Total Rejected Qty</span>
+                  </div>
+                </div>
+                <div class="qi-summary-card qi-summary-card-quarantine">
+                  <div class="qi-summary-card-icon"><i class="fa fa-shield"></i></div>
+                  <div class="qi-summary-card-body">
+                    <span class="qi-summary-card-value">{{ getTotalQuarantine() }}</span>
+                    <span class="qi-summary-card-label">Total Quarantine Qty</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Item summary table -->
+              <div class="qi-checkpoint-table-wrap mt-3">
+                <table class="table qi-checkpoint-table mb-0">
+                  <caption class="d-none">Item quantity summary</caption>
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Batch / Serial No.</th>
+                      <th>Tracking Type</th>
+                      <th class="text-end">Inspection Qty</th>
+                      <th class="text-end">Accepted Qty <span class="text-danger">*</span></th>
+                      <th class="text-end">Rejected Qty <span class="text-danger">*</span></th>
+                      <th class="text-end">Quarantine Qty <span class="text-danger">*</span></th>
+                      <th>Inventory Transfer</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let row of summaryRows; let i = index"
+                      [class.qi-summary-row-error]="isSummaryRowInvalid(row)">
+
+                      <!-- Product — with "No Rules" badge if unmapped -->
+                      <td>
+                        <span class="qi-option-code">{{ row.itemCode }}</span>
+                        <span class="qi-desc-cell d-block">{{ row.itemDescription }}</span>
+                        <span class="qi-no-rules-badge"
+                          *ngIf="isProductUnmapped(row.itemCode) && !editMode && !viewMode"
+                          title="This product has no checkpoint rules — inspection readings were not captured">
+                          <i class="fa fa-exclamation-triangle me-1" aria-hidden="true"></i>No Rules
+                        </span>
+                      </td>
+
+                      <td><code class="qi-tracking-no">{{ row.trackingNumber }}</code></td>
+
+                      <td>
+                        <span class="qi-tracking-badge"
+                          [class.qi-tracking-batch]="row.trackingType === 'BATCH'"
+                          [class.qi-tracking-serial]="row.trackingType === 'SERIAL'">
+                          {{ row.trackingType }}
+                        </span>
+                      </td>
+
+                      <td class="qi-qty-cell">{{ row.quantity }}</td>
+
+                      <!-- Accepted Qty -->
+                      <td class="qi-qty-input-cell">
+                        <input type="text" inputmode="decimal"
+                          class="form-control qi-qty-input qi-qty-accepted"
+                          [class.is-invalid]="isSummaryRowInvalid(row)"
+                          [ngModel]="getSummaryQtyDisplay(row, 'acceptedQty')"
+                          (ngModelChange)="onSummaryQtyInput(row, 'acceptedQty', $event)"
+                          (blur)="onSummaryQtyBlur(row, 'acceptedQty')"
+                          [ngModelOptions]="{ standalone: true }"
+                          [readonly]="viewMode" placeholder="0" />
+                      </td>
+
+                      <!-- Rejected Qty -->
+                      <td class="qi-qty-input-cell">
+                        <input type="text" inputmode="decimal"
+                          class="form-control qi-qty-input qi-qty-rejected"
+                          [class.is-invalid]="isSummaryRowInvalid(row)"
+                          [ngModel]="getSummaryQtyDisplay(row, 'rejectedQty')"
+                          (ngModelChange)="onSummaryQtyInput(row, 'rejectedQty', $event)"
+                          (blur)="onSummaryQtyBlur(row, 'rejectedQty')"
+                          [ngModelOptions]="{ standalone: true }"
+                          [readonly]="viewMode" placeholder="0" />
+                      </td>
+
+                      <!-- Quarantine Qty -->
+                      <td class="qi-qty-input-cell">
+                        <input type="text" inputmode="decimal"
+                          class="form-control qi-qty-input qi-qty-quarantine"
+                          [class.is-invalid]="isSummaryRowInvalid(row)"
+                          [ngModel]="getSummaryQtyDisplay(row, 'quarantineQty')"
+                          (ngModelChange)="onSummaryQtyInput(row, 'quarantineQty', $event)"
+                          (blur)="onSummaryQtyBlur(row, 'quarantineQty')"
+                          [ngModelOptions]="{ standalone: true }"
+                          [readonly]="viewMode" placeholder="0" />
+                      </td>
+
+                      <td>
+                        <span class="qi-basetype-chip">{{ row.baseEntry ?? '—' }}</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <!-- Qty validation error -->
+                <div class="qi-summary-validation-error" *ngIf="hasSummaryValidationErrors()">
+                  <i class="fa fa-exclamation-triangle me-2" aria-hidden="true"></i>
+                  <span>
+                    <strong>Validation failed:</strong>
+                    Accepted + Rejected + Quarantine Qty must equal Inspection Qty for each item
+                    ({{ getInvalidSummaryRowCount() }} of {{ summaryRows.length }}
+                    item{{ summaryRows.length !== 1 ? 's' : '' }} invalid).
+                  </span>
+                </div>
+
+                <!-- Summary strip -->
+                <div class="qi-checkpoint-summary">
+                  <span class="qi-summary-item qi-summary-total">
+                    <i class="fa fa-th-list me-1"></i>
+                    {{ summaryRows.length }} item{{ summaryRows.length !== 1 ? 's' : '' }}
+                  </span>
+                  <span class="qi-summary-item qi-summary-pass">
+                    <i class="fa fa-check-circle me-1"></i>Accepted: {{ getTotalAccepted() }}
+                  </span>
+                  <span class="qi-summary-item qi-summary-fail">
+                    <i class="fa fa-times-circle me-1"></i>Rejected: {{ getTotalRejected() }}
+                  </span>
+                  <span class="qi-summary-item qi-summary-quarantine">
+                    <i class="fa fa-shield me-1"></i>Quarantine: {{ getTotalQuarantine() }}
+                  </span>
+                </div>
+              </div>
+
+            </ng-container>
+
+            <div class="qi-checkpoint-empty"
+              *ngIf="!summaryLoading && summaryRows.length === 0">
+              <i class="fa fa-info-circle me-1"></i>
+              No tracking details found for the selected GR number.
+            </div>
+
+          </div><!-- /item-summary tab pane -->
+
+          <!-- ════════════════════════════════════════════════════════ -->
+          <!-- Attachments Tab                                          -->
+          <!-- ════════════════════════════════════════════════════════ -->
+          <div class="qi-tab-pane" *ngIf="activeTab === 'attachments'">
+
+            <div class="qi-attachment-upload-area" *ngIf="!viewMode">
+              <div class="qi-attachment-upload-inner">
+                <i class="fa fa-cloud-upload qi-upload-icon" aria-hidden="true"></i>
+                <p class="qi-upload-label">Drag &amp; drop files here, or</p>
+                <label for="qi-attachment-tab" class="btn qi-btn-upload-file"
+                  [class.disabled]="hasUploadingInProgress"
+                  [attr.aria-disabled]="hasUploadingInProgress">
+                  <i class="fa fa-folder-open-o me-1"></i> Browse Files
+                </label>
+                <input id="qi-attachment-tab" #fileInput type="file"
+                  class="d-none" multiple [disabled]="hasUploadingInProgress"
+                  (change)="onFileSelected($event)" />
+                <p class="qi-upload-hint">Any file type accepted. Multiple files uploaded at once.</p>
+              </div>
+            </div>
+
+            <!-- Attachments -->
+            <div class="qi-attachment-group mt-3" *ngIf="attachments.length > 0">
+              <div class="qi-attachment-group-header">
+                <span class="qi-attachment-group-title">
+                  <i class="fa fa-paperclip me-1 text-success"></i>Attachments
+                </span>
+                <span class="qi-attachment-group-count qi-attachment-group-count-green">{{ attachments.length }}</span>
+              </div>
+              <div class="qi-attachment-list">
+                <div *ngFor="let file of attachments; let i = index"
+                  class="qi-attachment-row"
+                  [class.qi-attachment-row-uploading]="file.uploading">
+                  <div class="qi-attachment-thumb-wrap"
+                    [ngSwitch]="file.uploading ? 'uploading' : getAttachmentKind(file)">
+                    <div *ngSwitchCase="'uploading'" class="qi-attachment-thumb qi-attachment-thumb-uploading">
+                      <i class="fa fa-spinner fa-spin"></i>
+                    </div>
+                    <div *ngSwitchCase="'image'" class="qi-attachment-thumb qi-attachment-thumb-clickable"
+                      (click)="openAttachmentPreview(file)" title="Preview image">
+                      <img *ngIf="isPhotoThumbnailReady(getAttachmentUrl(file))"
+                        [src]="getPhotoThumbnailSrc(getAttachmentUrl(file))"
+                        class="qi-attachment-thumb-img" [alt]="file.fileName">
+                      <div *ngIf="getAttachmentUrl(file) && !isPhotoThumbnailReady(getAttachmentUrl(file))"
+                        class="qi-attachment-thumb-loading text-muted small" aria-busy="true">Loading…</div>
+                    </div>
+                    <div *ngSwitchCase="'video'" class="qi-attachment-thumb qi-attachment-thumb-video qi-attachment-thumb-clickable"
+                      (click)="openAttachmentPreview(file)" title="Preview video">
+                      <img *ngIf="getVideoThumbnailSrc(getAttachmentUrl(file))"
+                        [src]="getVideoThumbnailSrc(getAttachmentUrl(file))"
+                        class="qi-attachment-thumb-img" [alt]="file.fileName">
+                      <video *ngIf="!getVideoThumbnailSrc(getAttachmentUrl(file)) && getVideoPlayableSrc(getAttachmentUrl(file))"
+                        [src]="getVideoPlayableSrc(getAttachmentUrl(file))"
+                        class="qi-attachment-thumb-img qi-attachment-thumb-video-live"
+                        muted playsinline preload="metadata"
+                        (loadedmetadata)="seekVideoPreviewFrame($event.target)"></video>
+                      <span class="qi-attachment-video-play" aria-hidden="true"><i class="fa fa-play"></i></span>
+                      <div *ngIf="!getVideoThumbnailSrc(getAttachmentUrl(file)) && !getVideoPlayableSrc(getAttachmentUrl(file))"
+                        class="qi-attachment-thumb-loading text-muted small" aria-busy="true">Loading…</div>
+                    </div>
+                    <div *ngSwitchCase="'audio'" class="qi-attachment-thumb qi-attachment-thumb-audio qi-attachment-thumb-clickable"
+                      (click)="openAttachmentPreview(file)"><i class="fa fa-file-audio-o"></i></div>
+                    <div *ngSwitchCase="'pdf'" class="qi-attachment-thumb qi-attachment-thumb-pdf qi-attachment-thumb-clickable"
+                      (click)="openAttachmentPreview(file)"><i class="fa fa-file-pdf-o"></i></div>
+                    <div *ngSwitchCase="'spreadsheet'" class="qi-attachment-thumb qi-attachment-thumb-spreadsheet qi-attachment-thumb-clickable"
+                      (click)="openAttachmentPreview(file)" title="Preview spreadsheet">
+                      <i class="fa {{ getFileIcon(file.fileName) }}"></i>
+                    </div>
+                    <div *ngSwitchCase="'text'" class="qi-attachment-thumb qi-attachment-thumb-text qi-attachment-thumb-clickable"
+                      (click)="openAttachmentPreview(file)" title="Preview file">
+                      <i class="fa {{ getFileIcon(file.fileName) }}"></i>
+                    </div>
+                    <div *ngSwitchDefault class="qi-attachment-icon qi-attachment-icon-saved qi-attachment-thumb-clickable"
+                      (click)="openAttachmentPreview(file)" title="Preview file">
+                      <i class="fa {{ getFileIcon(file.fileName) }}"></i>
+                    </div>
+                  </div>
+                  <div class="qi-attachment-meta">
+                    <span class="qi-attachment-name">{{ file.fileName }}</span>
+                    <div class="qi-attachment-details">
+                      <span class="qi-attachment-detail-item" *ngIf="file.target">
+                        <span class="qi-attachment-detail-label">FileId:</span>
+                        <span class="qi-attachment-detail-value">{{ file.fileId }}</span>
+                      </span>
+                      <span class="qi-attachment-detail-sep" *ngIf="file.target && file.source">·</span>
+                      <span class="qi-attachment-detail-item" *ngIf="file.source">
+                        <span class="qi-attachment-detail-label">FileName:</span>
+                        <span class="qi-attachment-detail-value">{{ file.fileName }}</span>
+                      </span>
+                      <span class="qi-attachment-detail-sep" *ngIf="file.uploadedBy">·</span>
+                      <span class="qi-attachment-detail-item" *ngIf="file.uploadedBy">
+                        <span class="qi-attachment-detail-label">File URL/Path:</span>
+                        <span class="qi-attachment-detail-value">{{ file.fileUrl }}</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="qi-attachment-status">
+                    <span class="qi-attachment-badge qi-attachment-badge-uploading" *ngIf="file.uploading">Uploading…</span>
+                    <span class="qi-attachment-badge qi-attachment-badge-saved" *ngIf="!file.uploading">Saved</span>
+                  </div>
+                  <div class="qi-attachment-actions">
+                    <button type="button" class="btn qi-btn-attach-view"
+                      [disabled]="file.uploading"
+                      (click)="openAttachmentPreview(file)" title="View" aria-label="View">
+                      <i class="fa fa-eye"></i>
+                    </button>
+                    <button type="button" class="btn qi-btn-attach-download"
+                      [disabled]="file.uploading"
+                      (click)="downloadAttachment(file, $event)" title="Download" aria-label="Download">
+                      <i class="fa fa-download"></i>
+                    </button>
+                    <button type="button" class="btn qi-btn-attach-delete" *ngIf="!viewMode"
+                      [disabled]="file.uploading"
+                      (click)="removeAttachment(i)" title="Delete">
+                      <i class="fa fa-trash-o"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="qi-checkpoint-empty"
+              *ngIf="attachments.length === 0">
+              <i class="fa fa-paperclip me-2"></i>No attachments yet.
+              <span *ngIf="!viewMode">Use the upload area above to attach files.</span>
+            </div>
+
+          </div><!-- /attachments tab pane -->
+
+        </div><!-- /qi-tab-section -->
+
+        <!-- Prompt when nothing selected -->
+        <div class="qi-checkpoint-prompt mt-4"
+          *ngIf="!checkpointLoading && !summaryLoading &&
+                 checkpointRows.length === 0 && summaryRows.length === 0 &&
+                 unmappedProducts.length === 0 &&
+                 (inspectionForm.get('products')?.value?.length ?? 0) === 0 &&
+                 !viewMode && !editMode">
+          <i class="fa fa-arrow-up me-1"></i>
+          Select a {{ numberFieldLabel }} above to load products, checkpoints, and tracking summary.
+        </div>
+
+      </form><!-- /modal-body form -->
+
+<!-- Modal Footer -->
+<div class="modal-footer">
+  <button type="button" class="btn btn-qi-reset" (click)="closeModal()">
+    {{ viewMode ? 'Close' : 'Cancel' }}
+  </button>
+
+  <!-- Quality Transfer button — visible in View mode only -->
+  <button *ngIf="viewMode" type="button" class="btn btn-qi-primary"
+    (click)="openQualityTransfer()">
+    <i class="fa fa-exchange me-1" aria-hidden="true"></i>
+    Quality Transfer
+  </button>
+
+  <!-- Submit disabled when unmapped products exist -->
+  <button *ngIf="!viewMode" type="submit" class="btn btn-qi-primary"
+    [disabled]="(!editMode && hasUnmappedProducts()) || hasUploadingInProgress"
+    [title]="hasUploadingInProgress
+      ? 'Please wait for file uploads to finish'
+      : (!editMode && hasUnmappedProducts()
+        ? 'Cannot submit: ' + unmappedProducts.length + ' product(s) have no checkpoint rules configured'
+        : '')"
+    (click)="saveForm()">
+    <i class="fa fa-save me-1" aria-hidden="true"></i>
+    {{ editMode ? 'Update' : 'Submit' }}
+  </button>
+</div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- Delete Confirmation Modal                                                  -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ng-template #deleteModal let-modal>
+  <div class="modal-header curdlayout-modal-header curdlayout-delete-modal-header">
+    <h5 class="modal-title" id="modal-basic-title">Delete Inspection</h5>
+    <button type="button" class="curdlayout-modal-close" aria-label="Close" (click)="modal.dismiss()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div class="modal-body curdlayout-modal-body">
+    <p class="mb-0">
+      Are you sure you want to delete inspection
+      <strong>{{ rowToDelete?.documentNumber }}</strong>?
+    </p>
+  </div>
+  <div class="modal-footer curdlayout-modal-footer">
+    <button type="button" class="btn curdlayout-btn-delete-confirm"
+      (click)="deleteRow()" [disabled]="deleting">
+      <span *ngIf="deleting"><i class="fa fa-spinner fa-spin me-1"></i></span>
+      Delete
+    </button>
+    <button type="button" class="btn curdlayout-btn-cancel" (click)="modal.dismiss()">Cancel</button>
+  </div>
+</ng-template>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- Media preview overlay                                                      -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div *ngIf="previewOpen" class="qi-media-preview-overlay"
+  [class.qi-media-preview-overlay--pdf]="previewType === 'PDF'"
+  [class.qi-media-preview-overlay--text]="previewType === 'TEXT' || previewType === 'TABLE' || previewType === 'FILE'"
+  (click)="closeMediaPreview()">
+  <div class="qi-media-preview-dialog"
+    [class.qi-media-preview-dialog--pdf]="previewType === 'PDF'"
+    [class.qi-media-preview-dialog--text]="previewType === 'TEXT' || previewType === 'TABLE' || previewType === 'FILE'"
+    (click)="$event.stopPropagation()">
+    <div class="qi-media-preview-toolbar">
+      <span class="qi-media-preview-title">
+        <span *ngIf="previewType === 'PHOTO'">Image Preview</span>
+        <span *ngIf="previewType === 'VIDEO'">Video Preview</span>
+        <span *ngIf="previewType === 'AUDIO'">Audio Preview</span>
+        <span *ngIf="previewType === 'PDF'">PDF Preview</span>
+        <span *ngIf="previewType === 'TEXT'">{{ previewFileName || 'File Preview' }}</span>
+        <span *ngIf="previewType === 'TABLE'">{{ previewFileName || 'Spreadsheet Preview' }}</span>
+        <span *ngIf="previewType === 'FILE'">{{ previewFileName || 'File Preview' }}</span>
+      </span>
+      <button type="button" class="qi-media-preview-close"
+        (click)="closeMediaPreview()" aria-label="Close preview">×</button>
+    </div>
+    <div class="qi-media-preview-body"
+      [class.qi-media-preview-body--pdf]="previewType === 'PDF'"
+      [class.qi-media-preview-body--text]="previewType === 'TEXT' || previewType === 'TABLE' || previewType === 'FILE'">
+      <img *ngIf="previewType === 'PHOTO'" [src]="previewUrl"
+        class="qi-media-preview-image" alt="Image preview">
+      <video *ngIf="previewType === 'VIDEO'" [src]="previewUrl"
+        class="qi-media-preview-video" controls autoplay playsinline></video>
+      <audio *ngIf="previewType === 'AUDIO'" [src]="previewUrl"
+        class="qi-media-preview-audio" controls autoplay></audio>
+      <div *ngIf="previewType === 'PDF'" class="qi-media-preview-pdf-wrap">
+        <div *ngIf="previewLoading" class="qi-media-preview-loading">
+          <i class="fa fa-spinner fa-spin me-2"></i> Loading PDF…
+        </div>
+        <iframe *ngIf="!previewLoading && previewPdfIframeUrl"
+          [src]="previewPdfIframeUrl"
+          class="qi-media-preview-pdf-iframe" title="PDF preview"></iframe>
+        <pdf-viewer *ngIf="!previewLoading && previewPdfSrc && !previewPdfIframeUrl"
+          [src]="previewPdfSrc"
+          [render-text]="true"
+          [original-size]="false"
+          [show-all]="true"
+          [zoom-scale]="'page-width'"
+          class="qi-media-preview-pdf-viewer"></pdf-viewer>
+      </div>
+      <div *ngIf="previewType === 'TEXT' || previewType === 'TABLE' || previewType === 'FILE'" class="qi-media-preview-text-wrap">
+        <div *ngIf="previewLoading" class="qi-media-preview-loading">
+          <i class="fa fa-spinner fa-spin me-2"></i> Loading file…
+        </div>
+        <pre *ngIf="!previewLoading && previewType === 'TEXT'" class="qi-media-preview-text-content">{{ previewTextContent }}</pre>
+        <div *ngIf="!previewLoading && previewType === 'TABLE'" class="qi-media-preview-table-scroll">
+          <table class="table table-sm table-bordered qi-media-preview-table mb-0">
+            <thead>
+              <tr>
+                <th *ngFor="let h of previewTableHeaders" scope="col">{{ h }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of previewTableRows">
+                <td *ngFor="let cell of row">{{ cell }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p *ngIf="previewTableHeaders.length === 0 && previewTableRows.length === 0"
+            class="qi-media-preview-table-empty text-muted mb-0">No data rows found in this file.</p>
+        </div>
+        <div *ngIf="!previewLoading && previewType === 'FILE' && previewUnsupported"
+          class="qi-media-preview-unsupported">
+          <i class="fa fa-file-o qi-media-preview-unsupported-icon" aria-hidden="true"></i>
+          <p class="qi-media-preview-unsupported-title">Preview not available</p>
+          <p class="qi-media-preview-unsupported-hint">
+            This file type cannot be previewed in the browser. Use the download button to save
+            <strong>{{ previewFileName }}</strong>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="transferResultOpen" class="qi-media-preview-overlay" (click)="closeTransferResultPopup()">
+  <div class="qi-media-preview-dialog qi-transfer-result-dialog" (click)="$event.stopPropagation()">
+
+    <div class="qi-media-preview-toolbar">
+      <span class="qi-media-preview-title">
+        <i class="fa fa-exchange me-2" aria-hidden="true"></i>Quality Transfer Result
+      </span>
+      <button type="button" class="qi-media-preview-close"
+        (click)="closeTransferResultPopup()" aria-label="Close">×</button>
+    </div>
+
+    <div class="qi-media-preview-body qi-transfer-result-body">
+
+      <div class="qi-transfer-status-banner"
+        [class.qi-transfer-status-success]="transferResultCode === '0000'"
+        [class.qi-transfer-status-partial]="transferResultCode === '0001'"
+        [class.qi-transfer-status-error]="transferResultCode === '9999'">
+        <i class="fa me-2"
+          [class.fa-check-circle]="transferResultCode === '0000'"
+          [class.fa-exclamation-triangle]="transferResultCode === '0001'"
+          [class.fa-times-circle]="transferResultCode === '9999'"
+          aria-hidden="true"></i>
+        <span>{{ transferResultMessage }}</span>
+      </div>
+
+      <div class="qi-transfer-result-section" *ngIf="transferLogs.length > 0">
+        <div class="qi-transfer-result-section-title">
+          Transfer Details ({{ transferLogs.length }})
+        </div>
+        <ul class="qi-transfer-result-list">
+          <li *ngFor="let log of transferLogs; let i = index"
+            class="qi-transfer-result-item"
+            [class.qi-transfer-item-success]="log.status === 'SUCCESS'"
+            [class.qi-transfer-item-error]="log.status !== 'SUCCESS'">
+
+            <div class="qi-transfer-log-row" (click)="toggleLogDetail(i)">
+              <i class="fa me-2"
+                [class.fa-check]="log.status === 'SUCCESS'"
+                [class.fa-exclamation-triangle]="log.status !== 'SUCCESS'"
+                aria-hidden="true"></i>
+              <span class="qi-transfer-log-context">{{ log.transferContext || '—' }}</span>
+              <span class="qi-transfer-log-status">{{ log.status }}</span>
+              <span class="qi-transfer-log-http" *ngIf="log.httpStatusCode">HTTP {{ log.httpStatusCode }}</span>
+              <i class="fa ms-auto"
+                [class.fa-chevron-down]="expandedLogIndex !== i"
+                [class.fa-chevron-up]="expandedLogIndex === i"></i>
+            </div>
+
+            <div class="qi-transfer-log-detail" *ngIf="expandedLogIndex === i">
+              <div *ngIf="log.errorMessage" class="qi-transfer-log-error">
+                <strong>Error:</strong> {{ log.errorMessage }}
+              </div>
+              <div class="qi-transfer-log-block">
+                <div class="qi-transfer-log-block-title">Request</div>
+                <div class="qi-transfer-kv-list">
+                  <ng-container *ngFor="let row of formatJsonRows(log.requestPayload)">
+                    <span class="qi-transfer-kv-key">{{ row.key }}</span>
+                    <span class="qi-transfer-kv-value">{{ row.value }}</span>
+                  </ng-container>
+                </div>
+                <div class="qi-transfer-lines-wrap" *ngIf="formatJsonLines(log.requestPayload) as reqLines">
+                  <table class="qi-transfer-lines-table" *ngIf="reqLines.length > 0">
+                    <thead>
+                      <tr><th *ngFor="let col of lineTableColumns(reqLines)">{{ col }}</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let line of reqLines">
+                        <td *ngFor="let col of lineTableColumns(reqLines)">{{ line[col] }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="qi-transfer-log-block">
+                <div class="qi-transfer-log-block-title">Response</div>
+                <div class="qi-transfer-kv-list">
+                  <ng-container *ngFor="let row of formatJsonRows(log.responsePayload)">
+                    <span class="qi-transfer-kv-key">{{ row.key }}</span>
+                    <span class="qi-transfer-kv-value">{{ row.value }}</span>
+                  </ng-container>
+                </div>
+                <div class="qi-transfer-lines-wrap" *ngIf="formatJsonLines(log.responsePayload) as resLines">
+                  <table class="qi-transfer-lines-table" *ngIf="resLines.length > 0">
+                    <thead>
+                      <tr><th *ngFor="let col of lineTableColumns(resLines)">{{ col }}</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let line of resLines">
+                        <td *ngFor="let col of lineTableColumns(resLines)">{{ line[col] }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="qi-checkpoint-empty" *ngIf="transferLogs.length === 0">
+        <i class="fa fa-info-circle me-1"></i>No transfer details returned.
+      </div>
+
+    </div>
+
+    <div class="qi-media-preview-toolbar qi-transfer-result-footer">
+      <button type="button" class="btn btn-qi-primary" (click)="closeTransferResultPopup()">Close</button>
+    </div>
+
+  </div>
+</div>
+<notifier-container></notifier-container>

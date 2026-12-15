@@ -1,0 +1,458 @@
+<!-- Loading -->
+<div *ngIf="loading" class="contract-detail-page">
+  <div class="d-flex justify-content-center align-items-center py-5">
+    <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+    <span class="ms-3">Loading contract details...</span>
+  </div>
+</div>
+
+<!-- Error -->
+<div *ngIf="!loading && loadError" class="contract-detail-page">
+  <div class="alert alert-danger d-flex align-items-center" role="alert">
+    <span class="me-2">{{ loadError }}</span>
+    <button type="button" class="btn btn-sm btn-outline-danger ms-auto" (click)="backToList()">Back to list</button>
+  </div>
+</div>
+
+<section class="contract-detail-page" *ngIf="!loading && !loadError && contractDataById">
+  <header class="contract-detail-header no-print">
+    <div class="contract-detail-header-inner">
+      <div class="contract-detail-title-wrap">
+        <h1 class="contract-detail-title">Contract details</h1>
+        <p class="contract-detail-description mb-0">{{ contractDataById?.name }} · {{ contractDataById?.id }}</p>
+      </div>
+      <div class="contract-detail-header-actions">
+        <button type="button" class="btn btn-contract-detail-edit" (click)="goToEdit()">Edit</button>
+        <button type="button" class="btn btn-contract-detail-back" (click)="onPrint()">Print</button>
+        <button type="button" class="btn btn-contract-detail-delete" (click)="onDelete()">Delete</button>
+        <button type="button" class="btn btn-contract-detail-back" (click)="backToList()"><i class="fa fa-arrow-left"></i> Back to list</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Expiry / status alerts -->
+  <div *ngIf="isExpired" class="alert alert-danger mb-3 no-print" role="alert">
+    <strong>Contract expired.</strong> End date was {{ contractDataById?.toDate | dateFormat }}. Renew or update status.
+  </div>
+  <div *ngIf="isExpiringSoon && !isExpired" class="alert alert-warning mb-3 no-print" role="alert">
+    <strong>Expiring soon.</strong> This contract expires on {{ contractDataById?.toDate | dateFormat }}. Consider renewal.
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="card h-100 contract-detail-card">
+        <div class="card-header contract-detail-card-header">
+          <h2 class="contract-detail-card-title mb-0">Contract information</h2>
+        </div>
+        <div class="card-body">
+          <dl class="contract-detail-dl mb-0">
+            <dt>Contract no.</dt>
+            <dd>{{ contractDataById?.id }}</dd>
+            <dt>Contract name</dt>
+            <dd>{{ contractDataById?.name || '—' }}</dd>
+            <dt>Type</dt>
+            <dd>{{ contractDataById?.type || '—' }}</dd>
+            <dt>Status</dt>
+            <dd>
+              <span class="contract-detail-badge" [ngClass]="getStatusBadgeClass()">{{ contractDataById?.status || '—' }}</span>
+            </dd>
+            <dt>Description</dt>
+            <dd>{{ contractDataById?.description || '—' }}</dd>
+            <dt>Auto-renew</dt>
+            <dd>{{ contractDataById?.renewed !== undefined ? (contractDataById?.renewed ? 'Yes' : 'No') : '—' }}</dd>
+            <dt *ngIf="contractDataById?.createdBy">Created by</dt>
+            <dd *ngIf="contractDataById?.createdBy">{{ contractDataById?.createdBy }}</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card h-100 contract-detail-card">
+        <div class="card-header contract-detail-card-header">
+          <h2 class="contract-detail-card-title mb-0">Financials & period</h2>
+        </div>
+        <div class="card-body">
+          <dl class="contract-detail-dl mb-0">
+            <dt>Cost</dt>
+            <dd>{{ contractDataById?.cost | currency:currencyCode }}</dd>
+            <dt>Currency</dt>
+            <dd>{{ contractDataById?.currency || 'USD' }}</dd>
+            <dt>Effective date</dt>
+            <dd>{{ contractDataById?.fromDate | dateFormat }}</dd>
+            <dt>Expiry date</dt>
+            <dd>{{ contractDataById?.toDate | dateFormat }}</dd>
+            <dt>Licenses / count</dt>
+            <dd>{{ contractDataById?.licenses ?? contractDataById?.licenseCount ?? (contractAssets?.length ?? 0) || '—' }}</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card h-100 contract-detail-card">
+        <div class="card-header contract-detail-card-header">
+          <h2 class="contract-detail-card-title mb-0">Vendor & contact</h2>
+        </div>
+        <div class="card-body">
+          <dl class="contract-detail-dl mb-0">
+            <dt>Vendor</dt>
+            <dd>{{ vendorInfo?.name ?? contractDataById?.vendorName ?? '—' }}</dd>
+            <dt>Contact person</dt>
+            <dd>{{ vendorInfo?.contactPerson ?? '—' }}</dd>
+            <dt>Phone</dt>
+            <dd>
+              <a *ngIf="vendorInfo?.contactNo" [attr.href]="'tel:' + vendorInfo.contactNo">{{ vendorInfo.contactNo }}</a>
+              <span *ngIf="!vendorInfo?.contactNo">—</span>
+            </dd>
+            <dt>Software / license</dt>
+            <dd>{{ contractDataById?.isSoftware !== undefined ? (contractDataById?.isSoftware ? 'Yes' : 'No') : (contractDataById?.type === 'SOFTWARE' || contractDataById?.type === 'Software' ? 'Yes' : 'No') }}</dd>
+          </dl>
+          <dl *ngIf="contractDataById?.notes" class="contract-detail-dl mt-3 pt-3 border-top">
+            <dt>Notes</dt>
+            <dd>{{ contractDataById?.notes }}</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="contract-detail-tabs card mt-4 no-print">
+    <ul class="nav contract-detail-nav-tabs" id="contractDetailTab" role="tablist">
+      <li class="nav-item"><a class="nav-link active" id="assets-tab" data-bs-toggle="tab" href="#contract-assets" role="tab">Associated assets</a></li>
+      <li class="nav-item"><a class="nav-link" id="docs-tab" data-bs-toggle="tab" href="#contract-docs" role="tab">Documents</a></li>
+    </ul>
+    <div class="tab-content contract-detail-tab-content" id="contractDetailTabContent">
+      <div class="tab-pane fade show active" id="contract-assets" role="tabpanel">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h3 class="contract-detail-tab-title mb-0">Associated assets</h3>
+          <button type="button" class="btn btn-contract-detail-link" (click)="openLinkAsset()">
+            <i class="fa fa-link" aria-hidden="true"></i> Link
+          </button>
+        </div>
+        <div class="table-responsive">
+          <table class="table contract-detail-table table-hover mb-0">
+            <thead>
+              <tr>
+                <th class="bb-2">Asset ID</th>
+                <th class="bb-2">Asset name</th>
+                <th class="bb-2">Site</th>
+                <th class="bb-2">Manufacturer</th>
+                <th class="bb-2">Purchase date</th>
+                <th class="bb-2">Vendor</th>
+                <th class="bb-2">Cost</th>
+                <th class="bb-2">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <ng-container *ngIf="contractAssets && contractAssets.length > 0">
+                <tr *ngFor="let a of contractAssets">
+                  <td>{{ a?.assetTag ?? a?.assetId ?? '—' }}</td>
+                  <td>{{ a?.assetName ?? '—' }}</td>
+                  <td>{{ a?.site ?? a?.siteName ?? '—' }}</td>
+                  <td>{{ a?.manufacturer ?? a?.manfacturerName ?? '—' }}</td>
+                  <td>{{ a?.purchasedOn | dateFormat }}</td>
+                  <td>{{ a?.vendor ?? a?.vendorName ?? '—' }}</td>
+                  <td>{{ a?.cost | currency:currencyCode }}</td>
+                  <td class="contract-detail-asset-actions">
+                    <button
+                      type="button"
+                      class="btn btn-contract-detail-unlink"
+                      (click)="unlinkAsset(a, unlinkConfirmModal)"
+                      title="Unlink">
+                      <i class="fa fa-unlink" aria-hidden="true"></i> Unlink
+                    </button>
+                  </td>
+                </tr>
+              </ng-container>
+              <tr *ngIf="!contractAssets || contractAssets.length === 0" class="text-center">
+                <td colspan="8">
+                  <p class="noVeteranData mb-0 py-4">No associated assets</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="tab-pane fade" id="contract-docs" role="tabpanel">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h3 class="contract-detail-tab-title mb-0">Documents</h3>
+          <button type="button" class="btn btn-contract-detail-upload" (click)="openDocument()">Upload</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table contract-detail-table table-hover mb-0">
+            <thead>
+              <tr>
+                <th class="bb-2">Description</th>
+                <th class="bb-2">File type</th>
+                <th class="bb-2">File name</th>
+                <th class="bb-2">Upload date</th>
+                <th class="bb-2">Upload by</th>
+                <th class="bb-2">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <ng-container *ngIf="contractDocument && contractDocument.length > 0">
+                <tr *ngFor="let file of contractDocument">
+                  <td>{{ file?.description }}</td>
+                  <td>{{ file?.fileType }}</td>
+                  <td>{{ file?.fileName }}</td>
+                  <td>{{ (file?.uploadedDate || file?.createdOn) | dateFormat }}</td>
+                  <td>{{ file?.createdBy || '—' }}</td>
+                  <td class="contract-detail-doc-actions">
+                    <button type="button" class="btn btn-contract-detail-icon" (click)="openContractDocumentView(file, contractDocumentViewModal)" title="View" aria-label="View">
+                      <i class="fa fa-eye" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="btn btn-contract-detail-icon" (click)="downloadContractDocument(file, $event)" title="Download" aria-label="Download">
+                      <i class="fa fa-download" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="btn btn-contract-detail-icon btn-contract-detail-icon-danger" (click)="deleteDocument(file?.fileId)" title="Delete" aria-label="Delete">
+                      <i class="fa fa-trash" aria-hidden="true"></i>
+                    </button>
+                  </td>
+                </tr>
+              </ng-container>
+              <tr *ngIf="!contractDocument || contractDocument.length === 0" class="text-center">
+                <td colspan="6">
+                  <p class="noVeteranData mb-0 py-4">No documents</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<ng-template #contractDocumentViewModal let-modal>
+  <div class="modal-header contract-document-view-modal-header">
+    <h5 class="modal-title mb-0">View document</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="closeContractDocumentView(modal)"></button>
+  </div>
+  <div class="modal-body" *ngIf="viewDocumentRow">
+    <div class="contract-document-view">
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">File name</div>
+        <div class="col-sm-8">{{ viewDocumentRow.fileName || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Description</div>
+        <div class="col-sm-8">{{ viewDocumentRow.description || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">File type</div>
+        <div class="col-sm-8">{{ viewDocumentRow.fileType || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">File size</div>
+        <div class="col-sm-8">{{ formatDocumentFileSize(viewDocumentRow.fileSize) }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Upload date</div>
+        <div class="col-sm-8">{{ (viewDocumentRow.uploadedDate || viewDocumentRow.createdOn) | dateFormat }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Contract ID</div>
+        <div class="col-sm-8">{{ viewDocumentRow.contractId || contractIdValue || '—' }}</div>
+      </div>
+      <div class="row mb-2">
+        <div class="col-sm-4 text-muted">Document ID</div>
+        <div class="col-sm-8">{{ viewDocumentRow.docId || viewDocumentRow.id || '—' }}</div>
+      </div>
+
+      <div class="row mb-2" *ngIf="isDocumentPreviewable(viewDocumentRow) || viewDocumentPreviewLoading">
+        <div class="col-sm-4 text-muted align-self-start">Preview</div>
+        <div class="col-sm-8">
+          <div *ngIf="viewDocumentPreviewLoading" class="contract-document-view-preview-loading text-muted">
+            <i class="fa fa-spinner fa-spin me-2" aria-hidden="true"></i>Loading preview…
+          </div>
+          <div *ngIf="!viewDocumentPreviewLoading && (viewDocumentPreviewUrl || getDocumentMediaType(viewDocumentRow) === 'PDF')" class="contract-document-view-thumb-wrap">
+            <div
+              class="contract-document-view-thumb contract-document-view-thumb-clickable"
+              (click)="openDocumentFullPreview()"
+              title="View full preview">
+              <img
+                *ngIf="getDocumentMediaType(viewDocumentRow) === 'PHOTO'"
+                [src]="viewDocumentPreviewUrl"
+                [alt]="viewDocumentRow.fileName || 'Document thumbnail'"
+                class="contract-document-view-thumb-media">
+              <video
+                *ngIf="getDocumentMediaType(viewDocumentRow) === 'VIDEO'"
+                [src]="viewDocumentPreviewUrl"
+                class="contract-document-view-thumb-media"
+                muted
+                playsinline
+                preload="metadata"></video>
+              <div
+                *ngIf="getDocumentMediaType(viewDocumentRow) === 'AUDIO'"
+                class="contract-document-view-thumb-audio">
+                <i class="fa fa-file-audio-o" aria-hidden="true"></i>
+              </div>
+              <div
+                *ngIf="getDocumentMediaType(viewDocumentRow) === 'PDF'"
+                class="contract-document-view-thumb-pdf">
+                <i class="fa fa-file-pdf-o" aria-hidden="true"></i>
+              </div>
+              <button
+                type="button"
+                class="contract-document-view-thumb-btn contract-document-view-thumb-btn-download"
+                (click)="downloadContractDocument(viewDocumentRow, $event)"
+                title="Download"
+                aria-label="Download">
+                <i class="fa fa-download" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                class="contract-document-view-thumb-btn contract-document-view-thumb-btn-view"
+                (click)="openDocumentFullPreview(); $event.stopPropagation()"
+                title="View"
+                aria-label="View full preview">
+                <i class="fa fa-eye" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="!isDocumentPreviewable(viewDocumentRow) && !viewDocumentPreviewLoading" class="row mb-2">
+        <div class="col-sm-4 text-muted align-self-start">Preview</div>
+        <div class="col-sm-8">
+          <div class="contract-document-view-file-icon">
+            <i class="fa fa-file-o" aria-hidden="true"></i>
+            <span>{{ viewDocumentRow.fileName || 'File preview not available' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-footer contract-document-view-modal-footer">
+    <button type="button" class="btn btn-contract-detail-cancel" (click)="closeContractDocumentView(modal)">Close</button>
+  </div>
+</ng-template>
+
+<div *ngIf="documentMediaPreviewOpen" class="contract-document-media-preview-overlay" [class.contract-document-media-preview-overlay--pdf]="documentMediaPreviewType === 'PDF'" (click)="closeDocumentMediaPreview()">
+  <div
+    class="contract-document-media-preview-dialog"
+    [class.contract-document-media-preview-dialog--pdf]="documentMediaPreviewType === 'PDF'"
+    (click)="$event.stopPropagation()">
+    <div *ngIf="documentMediaPreviewType === 'PDF'" class="contract-document-media-preview-toolbar">
+      <button type="button" class="contract-document-media-preview-close" (click)="closeDocumentMediaPreview()" aria-label="Close preview">×</button>
+    </div>
+    <button
+      *ngIf="documentMediaPreviewType !== 'PDF'"
+      type="button"
+      class="contract-document-media-preview-close contract-document-media-preview-close--media"
+      (click)="closeDocumentMediaPreview()"
+      aria-label="Close preview">×</button>
+    <div
+      class="contract-document-media-preview-body"
+      [class.contract-document-media-preview-body--pdf]="documentMediaPreviewType === 'PDF'">
+      <img *ngIf="documentMediaPreviewType === 'PHOTO'" [src]="documentMediaPreviewUrl" class="contract-document-media-preview-image" [alt]="viewDocumentRow?.fileName || 'Image preview'">
+      <video *ngIf="documentMediaPreviewType === 'VIDEO'" [src]="documentMediaPreviewUrl" class="contract-document-media-preview-video" controls autoplay playsinline></video>
+      <audio *ngIf="documentMediaPreviewType === 'AUDIO'" [src]="documentMediaPreviewUrl" class="contract-document-media-preview-audio" controls autoplay></audio>
+      <div *ngIf="documentMediaPreviewType === 'PDF'" class="contract-document-media-preview-pdf-wrap">
+        <div *ngIf="documentMediaPreviewLoading" class="contract-document-media-preview-loading">
+          <i class="fa fa-spinner fa-spin me-2" aria-hidden="true"></i>Loading PDF…
+        </div>
+        <iframe
+          *ngIf="!documentMediaPreviewLoading && documentMediaPreviewPdfIframeUrl"
+          [src]="documentMediaPreviewPdfIframeUrl"
+          class="contract-document-media-preview-pdf-iframe"
+          title="PDF preview"></iframe>
+        <pdf-viewer
+          *ngIf="!documentMediaPreviewLoading && documentMediaPreviewPdfSrc && !documentMediaPreviewPdfIframeUrl"
+          [src]="documentMediaPreviewPdfSrc"
+          [render-text]="true"
+          [original-size]="false"
+          [show-all]="true"
+          [zoom-scale]="'page-width'"
+          class="contract-document-media-preview-pdf-viewer"></pdf-viewer>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Document upload modal -->
+<div id="documentForm" class="modal contract-detail-modal fade hide" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-md">
+    <div class="modal-content contract-detail-modal-content">
+      <div class="modal-header contract-detail-modal-header">
+        <h4 class="modal-title">Upload document</h4>
+        <button type="button" class="btn contract-detail-modal-close" aria-label="Close" (click)="closeDocument()">&times;</button>
+      </div>
+      <form [formGroup]="documentsForm" (ngSubmit)="onFileSubmit()">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label" for="docDescription">Description</label>
+            <input type="text" class="form-control" id="docDescription" placeholder="Enter description" formControlName="description">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="docFile">File <span class="text-danger">*</span></label>
+            <input type="file" class="form-control" id="docFile" (change)="onFileSelect($event)">
+            <div
+              *ngIf="documentsForm.controls['file'].invalid && (documentsForm.controls['file'].dirty || documentsForm.controls['file'].touched)"
+              class="text-danger fs-12 mt-1">
+              Please select a file.
+            </div>
+          </div>
+        </div>
+        <div class="contract-detail-modal-footer">
+          <button type="button" class="btn btn-contract-detail-cancel me-2" (click)="closeDocument()">Cancel</button>
+          <button type="submit" class="btn btn-contract-detail-upload">Upload</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Link asset modal -->
+<div id="linkAssetForm" class="modal contract-detail-modal fade hide" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-md">
+    <div class="modal-content contract-detail-modal-content">
+      <div class="modal-header contract-detail-modal-header">
+        <h4 class="modal-title">Link asset</h4>
+        <button type="button" class="btn contract-detail-modal-close" aria-label="Close" (click)="closeLinkAsset()">&times;</button>
+      </div>
+      <form [formGroup]="linkAssetForm" (ngSubmit)="submitLinkAsset()">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Active asset <span class="text-danger">*</span></label>
+            <ng-select formControlName="assetId" placeholder="Select asset" [clearable]="false">
+              <ng-option *ngFor="let asset of activeAssetsForLink" [value]="asset.assetId ?? asset.id">
+                {{ asset.assetTag ?? asset.assetId ?? asset.id }} — {{ asset.description ?? asset.assetName }}
+              </ng-option>
+            </ng-select>
+            <div
+              *ngIf="linkAssetForm.controls['assetId'].invalid && (linkAssetForm.controls['assetId'].dirty || linkAssetForm.controls['assetId'].touched)"
+              class="text-danger fs-12 mt-1">
+              Please select an asset.
+            </div>
+          </div>
+        </div>
+        <div class="contract-detail-modal-footer">
+          <button type="button" class="btn btn-contract-detail-cancel me-2" (click)="closeLinkAsset()">Cancel</button>
+          <button type="submit" class="btn btn-contract-detail-link">
+            <i class="fa fa-link" aria-hidden="true"></i> Link
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<ng-template #unlinkConfirmModal let-modal>
+  <div class="modal-header contract-detail-modal-header">
+    <h5 class="modal-title" id="unlink-confirm-title">{{ unlinkConfirmTitle }}</h5>
+    <button type="button" class="btn contract-detail-modal-close" aria-label="Close" (click)="closeUnlinkConfirmModal()">&times;</button>
+  </div>
+  <div class="modal-body">
+    <p class="mb-0">{{ unlinkConfirmMessage }}</p>
+  </div>
+  <div class="modal-footer contract-detail-modal-footer">
+    <button type="button" class="btn btn-contract-detail-unlink-confirm" [disabled]="unlinkingPending" (click)="confirmPendingUnlink()">
+      {{ unlinkingPending ? '...' : 'Yes' }}
+    </button>
+    <button type="button" class="btn btn-contract-detail-cancel" [disabled]="unlinkingPending" (click)="closeUnlinkConfirmModal()">No</button>
+  </div>
+</ng-template>

@@ -1,0 +1,13 @@
+// Disposal Method Component Styles
+
+.description-textarea {
+  min-height: 4.5em;
+  max-height: 9em;
+  resize: vertical;
+}
+
+.view-description-value {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: pre-wrap;
+}

@@ -1,0 +1,88 @@
+<section class="notifications-page">
+  <!-- Page header -->
+  <header class="notifications-header">
+    <div class="notifications-header-inner">
+      <div class="notifications-title-wrap">
+        <h1 class="notifications-title">{{ 'NOTIFICATION.N-107' | translate }}</h1>
+        <p class="notifications-description">View and manage your notifications</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toolbar -->
+  <div class="notifications-toolbar card">
+    <div class="card-body py-3">
+      <div class="notifications-toolbar-inner">
+        <label class="notifications-select-all d-flex align-items-center gap-2 mb-0 cursor-pointer">
+          <input type="checkbox" [(ngModel)]="masterSelected" name="notify_select_all" class="form-check-input"
+            (change)="checkUncheckAll()">
+          <span class="small fw-500">{{ 'NOTIFICATION.N-105' | translate }}</span>
+        </label>
+        <div class="notifications-toolbar-actions d-flex align-items-center gap-2 flex-wrap">
+          <button type="button" class="btn btn-notify-mark-read" (click)="markReadOnclick()">
+            <i class="fa fa-check me-1"></i> {{ 'NOTIFICATION.N-100' | translate }}
+          </button>
+          <select class="form-select form-select-notify-filter" [(ngModel)]="filterRead" name="notify_filter"
+            (ngModelChange)="onFilterChange()">
+            <option value="all">{{ 'HOME.H-110' | translate }}</option>
+            <option value="unread">{{ 'NOTIFICATION.N-102' | translate }}</option>
+            <option value="read">{{ 'NOTIFICATION.N-103' | translate }}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- List -->
+  <div class="notifications-card card">
+    <div class="card-body p-0">
+      <ng-container *ngIf="checklist && checklist.length > 0; else noItems">
+        <div class="table-responsive">
+          <table class="table notifications-table table-hover mb-0">
+            <caption class="d-none">Notifications</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="notifications-col-check"><span class="d-none">Select</span></th>
+                <th scope="col" class="notifications-col-status"><span class="d-none">Status</span></th>
+                <th scope="col" class="notifications-col-content">Subject</th>
+                <th scope="col" class="notifications-col-date text-end">Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of checklist | paginate: { itemsPerPage: 10, currentPage: p, totalItems: checklist.length }; trackBy: trackById"
+                [id]="item.id + '_notifyID'"
+                [class.notifications-row-unread]="item.read === false"
+                (click)="markRead(item)"
+                class="notifications-row">
+                <td class="notifications-col-check" (click)="$event.stopPropagation()">
+                  <input type="checkbox" [(ngModel)]="item.isSelected" [name]="'notify_' + item.id" class="form-check-input"
+                    (change)="isAllSelected()">
+                </td>
+                <td class="notifications-col-status">
+                  <i class="fa fa-circle-o notification-dot" [class.text-warning]="item.read === false" aria-hidden="true"></i>
+                </td>
+                <td class="notifications-col-content">
+                  <p class="notifications-subject mb-0 fw-600">{{ item.subject }}</p>
+                  <p class="notifications-body mb-0 small text-muted">{{ item.description }}</p>
+                </td>
+                <td class="notifications-col-date text-end small text-muted">
+                  {{ item.createdOn | date:'MMM d' }}<br>
+                  <span class="time-ago">{{ item.createdOn | timeAgo }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="notifications-pagination p-3 border-top">
+          <pagination-controls (pageChange)="p = $event"></pagination-controls>
+        </div>
+      </ng-container>
+      <ng-template #noItems>
+        <div class="notifications-empty text-center py-5">
+          <img src="../../../assets/images/empty-icons/notify-empty.svg" alt="" class="notifications-empty-img">
+          <p class="notifications-empty-text mb-0 mt-2">{{ 'NOTIFICATION.N-104' | translate }}</p>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</section>

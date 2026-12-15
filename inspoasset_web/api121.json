@@ -1,0 +1,59 @@
+http://192.168.1.2:9090/rest/api/v1/getSummaryByfilters
+{
+    "assetcategorySummary": {
+        "cat3423": 9,
+        "asset7767": 13,
+        "category10": 1,
+        "kjhjkk": 5
+    },
+    "assetDepartmentSummary": {
+        "NetworkOperationsffffffffff": 1,
+        "Infrastructure": 4,
+        "name1212": 6,
+        "NetworkOpera": 6,
+        "TestingDepartmentccccccccccccc": 1
+    },
+    "assetManufacturerSummary": {
+        "Komatsu": 4,
+        "manu222": 2,
+        "JCB": 11,
+        "Assetmanu": 1,
+        "Hitachi": 3,
+        "manu777": 2,
+        "newmanuu": 1
+    },
+    "assetStateSummary": {
+        "InDamage": 5,
+        "Active": 11,
+        "InRepair": 3,
+        "InStore": 6,
+        "DeathEnd": 3,
+        "Expired": 2,
+        "InUse": 1,
+        "Stolen": 1
+    },
+    "filterCard": [],
+    "vendorSummary": {
+        "VinothiniD": 18,
+        "Vanitha": 4,
+        "vivinn": 1
+    },
+    "assetExecutiveSummary": {
+        "totalAsset": 33,
+        "netValue": 0,
+        "assetValue": 2800376,
+        "currentFascalYearValue": 0,
+        "rentalAsset": 0,
+        "activeAssetCount": 11,
+        "donated": 0,
+        "underRepaired": 0,
+        "leased": 0,
+        "disposed": 0,
+        "sold": 0,
+        "underWarranty": 0,
+        "underInsurance": 0,
+        "lost": 0,
+        "broken": 0,
+        "total_funds": 0
+    }
+}
