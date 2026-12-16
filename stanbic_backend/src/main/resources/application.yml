@@ -1,0 +1,40 @@
+server:
+  port: ${SERVER_PORT:8085}
+
+spring:
+  application:
+    name: stanbic-live-asset-monitor
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:stanbic_asset_monitor}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:root}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+app:
+  simulator:
+    enabled: ${SIMULATOR_ENABLED:true}
+    interval-ms: 12000
+  retention:
+    telemetry-days: 90
+    audit-days: 2555
+
+---
+spring:
+  config:
+    activate:
+      on-profile: h2
+  datasource:
+    url: jdbc:h2:mem:stanbic_asset_monitor;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  h2:
+    console:
+      enabled: true
