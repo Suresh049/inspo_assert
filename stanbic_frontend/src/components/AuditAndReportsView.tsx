@@ -42,22 +42,14 @@ export const AuditAndReportsView: React.FC<Props> = ({ events, report }) => {
         <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-              <FileText className="w-5 h-5 text-[#0033A1]" /> Asset Verification & Governance Summary (EOI 2.5)
+              <FileText className="w-5 h-5 text-[#3da639]" /> Asset Verification & Governance Summary (EOI 2.5)
             </h3>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50"
-              >
-                Print / PDF Pack
-              </button>
-              <button
-                onClick={exportCsv}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#52b847] text-white text-xs font-semibold hover:bg-[#45a33b]"
-              >
-                <Download className="w-4 h-4" /> Export Audit CSV
-              </button>
-            </div>
+            <button
+              onClick={exportCsv}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#52b847] text-white text-xs font-semibold hover:bg-[#45a33b]"
+            >
+              <Download className="w-4 h-4" /> Export Audit CSV
+            </button>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
             <Stat label="Total Assets" val={String(report.totalAssets ?? 0)} />
@@ -73,7 +65,7 @@ export const AuditAndReportsView: React.FC<Props> = ({ events, report }) => {
       {/* Traceable Audit Trail */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
         <h3 className="text-base font-bold text-slate-800 flex items-center gap-2 mb-3">
-          <History className="w-5 h-5 text-[#0033A1]" /> Traceable Movement, Alert & Resolution Audit Trail
+          <History className="w-5 h-5 text-[#3da639]" /> Traceable Movement, Alert & Resolution Audit Trail
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">

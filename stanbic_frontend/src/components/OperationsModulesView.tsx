@@ -88,7 +88,7 @@ export const OperationsModulesView: React.FC<Props> = ({
                   <div className="text-[11px] text-slate-500">{r.recordType.replace(/_/g, ' ')}</div>
                 </td>
                 <td className="py-2.5 px-3">
-                  <div className="font-semibold text-[#0033A1]">{r.assetTag}</div>
+                  <div className="font-semibold text-[#3da639]">{r.assetTag}</div>
                   <div className="text-slate-500">{r.assetName}</div>
                 </td>
                 <td className="py-2.5 px-3 max-w-sm">
@@ -102,7 +102,7 @@ export const OperationsModulesView: React.FC<Props> = ({
                   {r.id && r.status !== 'COMPLETED' && r.status !== 'DISPOSED' && (
                     <button
                       onClick={() => onUpdateStatus(r.id!, 'COMPLETED')}
-                      className="text-xs font-semibold text-[#0033A1] hover:underline"
+                      className="text-xs font-semibold text-[#3da639] hover:underline"
                     >
                       Mark Complete
                     </button>

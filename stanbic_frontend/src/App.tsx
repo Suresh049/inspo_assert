@@ -1,27 +1,45 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Client } from '@stomp/stompjs';
 import {
-  Activity,
   AlignLeft,
   Bell,
-  Briefcase,
-  CheckSquare,
+  Building,
   ChevronDown,
-  ChevronRight,
-  FileText,
   Lock,
   LogOut,
-  MapPin,
+  Monitor,
+  Moon,
   QrCode,
   Radio,
-  Settings,
   Shield,
-  ShieldAlert,
-  Tag,
-  User,
-  Wrench,
+  ShieldCheck,
+  Sun,
+  UserCog,
+  Users,
 } from 'lucide-react';
 import { api } from './api';
+import { useAuth } from './auth/AuthContext';
+import { RouteGuard } from './auth/RouteGuard';
+import { getLandingPageForRole } from './auth/authService';
+import {
+  PageId,
+  findPageLabel,
+  getHashForPage,
+  getPageFromHash,
+  loadOpenGroups,
+  loadSidebarOpen,
+  openOnlyGroupForPage,
+  saveOpenGroups,
+  saveSidebarOpen,
+  toggleSingleOpenGroup,
+} from './navigation';
+import { ThemeMode, applyTheme, loadTheme, saveTheme } from './theme';
+import { Sidebar } from './components/Sidebar';
+import { AuthMode, AuthView } from './components/AuthView';
+import { SecurityAndPlansView } from './components/SecurityAndPlansView';
+import { TenantOrganizationView } from './components/TenantOrganizationView';
+import { UsersRolesView } from './components/UsersRolesView';
+import { ProfileSettingsView } from './components/ProfileSettingsView';
 import {
   AlertRule,
   AssetAlert,
@@ -42,52 +60,64 @@ import { AuditAndReportsView } from './components/AuditAndReportsView';
 import { BarcodeGeneratorView } from './components/BarcodeGeneratorView';
 import { OperationsModulesView } from './components/OperationsModulesView';
 import { LocationAndAdminView } from './components/LocationAndAdminView';
-import { AuthUser, LoginView } from './components/LoginView';
-import { ProfileView } from './components/ProfileView';
 
-type PageId =
-  | 'live'
-  | 'assets'
-  | 'barcode'
-  | 'alerts'
-  | 'custody'
-  | 'reconciliation'
-  | 'audit-inspections'
-  | 'maintenance'
-  | 'contracts'
-  | 'disposal'
-  | 'locations'
-  | 'audit-reports'
-  | 'workflows-coi'
-  | 'security'
-  | 'profile';
+function getIsDesktop(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return true;
+  }
+  return window.matchMedia('(min-width: 1024px)').matches;
+}
 
-interface NavGroup {
-  id: string;
-  label: string;
-  icon: React.ReactNode;
-  items: { id: PageId; label: string; badge?: number }[];
+function getAuthModeFromHash(hash: string): AuthMode | null {
+  const cleaned = hash.trim().replace(/^#/, '').split('?')[0].replace(/\/+$/, '');
+  const normalized = cleaned.startsWith('/') ? cleaned : `/${cleaned}`;
+  if (normalized === '/login') return 'login';
+  if (normalized === '/register') return 'register';
+  if (normalized === '/forgot-password') return 'forgot';
+  return null;
+}
+
+function getHashForAuthMode(mode: AuthMode): string {
+  if (mode === 'register') return '#/register';
+  if (mode === 'forgot') return '#/forgot-password';
+  return '#/login';
 }
 
 export default function App() {
-  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => {
-    try {
-      const saved = localStorage.getItem('stanbic_user');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
+  const {
+    user,
+    isAuthenticated,
+    isLocked,
+    canAccessPage,
+    logout,
+    lockSession,
+    unlockSession,
+  } = useAuth();
+
+  const [page, setPage] = useState<PageId>(() => {
+    if (typeof window !== 'undefined') {
+      return getPageFromHash(window.location.hash) ?? 'live';
     }
+    return 'live';
   });
-  const [page, setPage] = useState<PageId>('live');
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [showProfileMenu, setShowProfileMenu] = useState(false);
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
-    monitoring: true,
-    assets: true,
-    operations: false,
-    governance: true,
-    masters: false,
+  const [authMode, setAuthMode] = useState<AuthMode>(() => {
+    if (typeof window !== 'undefined') {
+      return getAuthModeFromHash(window.location.hash) ?? 'login';
+    }
+    return 'login';
   });
+  const [returnUrl, setReturnUrl] = useState<PageId | null>(() => {
+    if (typeof window !== 'undefined') {
+      return getPageFromHash(window.location.hash);
+    }
+    return null;
+  });
+
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(loadSidebarOpen);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState<boolean>(getIsDesktop);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(loadOpenGroups);
+  const [themeMode, setThemeMode] = useState<ThemeMode>(loadTheme);
 
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [assets, setAssets] = useState<FixedAsset[]>([]);
@@ -103,7 +133,30 @@ export default function App() {
   const [liveEvents, setLiveEvents] = useState<LiveEventMessage[]>([]);
   const [wsConnected, setWsConnected] = useState(false);
   const [showNotifMenu, setShowNotifMenu] = useState(false);
+  const [showThemeMenu, setShowThemeMenu] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!error) return;
+    const timer = window.setTimeout(() => setError(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [error]);
+
+  const wasAuthenticatedRef = useRef(false);
+  const themeMenuRef = useRef<HTMLDivElement | null>(null);
+  const notifMenuRef = useRef<HTMLDivElement | null>(null);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const navigateToPage = useCallback((nextPage: PageId) => {
+    setPage(nextPage);
+    if (typeof window !== 'undefined') {
+      const targetHash = getHashForPage(nextPage);
+      if (window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      }
+    }
+  }, []);
 
   const loadAll = useCallback(async () => {
     try {
@@ -138,12 +191,20 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!isAuthenticated || isLocked) {
+      return;
+    }
     loadAll();
-  }, [loadAll]);
+  }, [isAuthenticated, isLocked, loadAll, user?.orgId]);
 
   useEffect(() => {
+    if (!isAuthenticated || isLocked) {
+      setWsConnected(false);
+      return;
+    }
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const client = new Client({
-      brokerURL: 'ws://localhost:8085/ws-asset-monitor-native',
+      brokerURL: `${wsProtocol}//${window.location.host}/ws-asset-monitor-native`,
       reconnectDelay: 5000,
       onConnect: () => {
         setWsConnected(true);
@@ -164,115 +225,331 @@ export default function App() {
     return () => {
       client.deactivate();
     };
-  }, [loadAll]);
+  }, [isAuthenticated, isLocked, loadAll]);
 
-  const navGroups: NavGroup[] = [
-    {
-      id: 'monitoring',
-      label: 'Live Monitoring (EOI)',
-      icon: <Activity className="w-4 h-4" />,
-      items: [
-        { id: 'live', label: 'Live Location Dashboard' },
-        { id: 'alerts', label: 'Movement & Alerts', badge: summary?.openAlerts },
-        { id: 'reconciliation', label: 'Register Reconciliation', badge: summary?.openExceptions },
-      ],
-    },
-    {
-      id: 'assets',
-      label: 'Assets & Tagging',
-      icon: <Tag className="w-4 h-4" />,
-      items: [
-        { id: 'assets', label: 'Asset Register & Gateways' },
-        { id: 'barcode', label: 'Barcode & Tag Generator' },
-        { id: 'custody', label: 'Custody & Transfers' },
-      ],
-    },
-    {
-      id: 'operations',
-      label: 'Lifecycle & Operations',
-      icon: <Wrench className="w-4 h-4" />,
-      items: [
-        { id: 'audit-inspections', label: 'Audits & Inspections' },
-        { id: 'maintenance', label: 'Maintenance & Incidents' },
-        { id: 'contracts', label: 'Contracts & Insurance' },
-        { id: 'disposal', label: 'Asset Disposal' },
-      ],
-    },
-    {
-      id: 'governance',
-      label: 'Reports & Audit Trail',
-      icon: <FileText className="w-4 h-4" />,
-      items: [
-        { id: 'audit-reports', label: 'Audit Trail & Governance' },
-        { id: 'workflows-coi', label: 'State Approvals & COI' },
-      ],
-    },
-    {
-      id: 'masters',
-      label: 'Masters & Security',
-      icon: <Briefcase className="w-4 h-4" />,
-      items: [
-        { id: 'locations', label: 'Buildings, Floors & Zones' },
-        { id: 'security', label: 'Security & Data Retention' },
-      ],
-    },
-  ];
+  // Clear cached sensitive operational data when signed out
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setSummary(null);
+      setAssets([]);
+      setZones([]);
+      setReaders([]);
+      setAlerts([]);
+      setRules([]);
+      setApprovals([]);
+      setExceptions([]);
+      setAuditEvents([]);
+      setOperations([]);
+      setReport(null);
+      setLiveEvents([]);
+      setError(null);
+      setShowNotifMenu(false);
+      setShowThemeMenu(false);
+      setShowUserMenu(false);
+      setMobileOpen(false);
+    }
+  }, [isAuthenticated]);
+
+  // Persist and apply theme mode, with system preference listener when themeMode === 'system'
+  useEffect(() => {
+    saveTheme(themeMode);
+    applyTheme(themeMode);
+    if (
+      themeMode !== 'system' ||
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function'
+    ) {
+      return;
+    }
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleSystemThemeChange = () => {
+      applyTheme('system');
+    };
+    mq.addEventListener('change', handleSystemThemeChange);
+    return () => mq.removeEventListener('change', handleSystemThemeChange);
+  }, [themeMode]);
+
+  // Sync hash routing with authentication state and returnUrl
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    if (!isAuthenticated) {
+      wasAuthenticatedRef.current = false;
+      const currentHash = window.location.hash;
+      const requestedPage = getPageFromHash(currentHash);
+      const requestedAuthMode = getAuthModeFromHash(currentHash);
+
+      if (requestedPage) {
+        setReturnUrl(requestedPage);
+        setAuthMode('login');
+        if (currentHash !== '#/login') {
+          window.location.hash = '#/login';
+        }
+      } else if (requestedAuthMode) {
+        setAuthMode(requestedAuthMode);
+      } else {
+        setAuthMode('login');
+        if (currentHash !== '#/login') {
+          window.location.hash = '#/login';
+        }
+      }
+      return;
+    }
+
+    if (!wasAuthenticatedRef.current) {
+      wasAuthenticatedRef.current = true;
+      const targetPage =
+        returnUrl ??
+        getPageFromHash(window.location.hash) ??
+        (user ? getLandingPageForRole(user.role) : 'live');
+      setReturnUrl(null);
+      setPage(targetPage);
+      const targetHash = getHashForPage(targetPage);
+      if (window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      }
+      return;
+    }
+
+    const expectedHash = getHashForPage(page);
+    if (window.location.hash !== expectedHash) {
+      window.location.hash = expectedHash;
+    }
+  }, [isAuthenticated, page, returnUrl, user]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    const handleHashChange = () => {
+      const nextHash = window.location.hash;
+      const hashPage = getPageFromHash(nextHash);
+      const hashAuthMode = getAuthModeFromHash(nextHash);
+
+      if (!isAuthenticated) {
+        if (hashPage) {
+          setReturnUrl(hashPage);
+          setAuthMode('login');
+          if (nextHash !== '#/login') {
+            window.location.hash = '#/login';
+          }
+        } else if (hashAuthMode) {
+          setAuthMode(hashAuthMode);
+        } else {
+          setAuthMode('login');
+          if (nextHash !== '#/login') {
+            window.location.hash = '#/login';
+          }
+        }
+        return;
+      }
+
+      if (hashPage) {
+        setPage(hashPage);
+      } else {
+        window.location.hash = getHashForPage(page);
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, [isAuthenticated, page]);
+
+  useEffect(() => {
+    saveSidebarOpen(sidebarOpen);
+  }, [sidebarOpen]);
+
+  useEffect(() => {
+    saveOpenGroups(openGroups);
+  }, [openGroups]);
+
+  // Single-accordion: switching page opens ONLY its parent group
+  useEffect(() => {
+    setOpenGroups(openOnlyGroupForPage(page));
+  }, [page]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const handleChange = (event: MediaQueryListEvent) => {
+      setIsDesktop(event.matches);
+    };
+    setIsDesktop(mq.matches);
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, []);
+
+  // Close top navbar menus on outside click or Escape
+  useEffect(() => {
+    if (!showNotifMenu && !showThemeMenu && !showUserMenu) {
+      return;
+    }
+    const handleMouseDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (showThemeMenu && themeMenuRef.current && !themeMenuRef.current.contains(target)) {
+        setShowThemeMenu(false);
+      }
+      if (showNotifMenu && notifMenuRef.current && !notifMenuRef.current.contains(target)) {
+        setShowNotifMenu(false);
+      }
+      if (showUserMenu && userMenuRef.current && !userMenuRef.current.contains(target)) {
+        setShowUserMenu(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowThemeMenu(false);
+        setShowNotifMenu(false);
+        setShowUserMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showNotifMenu, showThemeMenu, showUserMenu]);
+
+  const handleToggleGroup = useCallback((groupId: string) => {
+    setOpenGroups((prev) => toggleSingleOpenGroup(prev, groupId));
+  }, []);
+
+  const handleCloseMobile = useCallback(() => {
+    setMobileOpen(false);
+  }, []);
+
+  const handleToggleSidebar = useCallback(() => {
+    if (typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches) {
+      setSidebarOpen((v) => !v);
+    } else {
+      setMobileOpen((v) => !v);
+    }
+  }, []);
+
+  const handleRedirectToLogin = useCallback(() => {
+    setReturnUrl((prev) => prev ?? page);
+    setAuthMode('login');
+    if (typeof window !== 'undefined' && window.location.hash !== '#/login') {
+      window.location.hash = '#/login';
+    }
+  }, [page]);
+
+  const handleGoHome = useCallback(() => {
+    const landing = user ? getLandingPageForRole(user.role) : 'live';
+    navigateToPage(landing);
+  }, [navigateToPage, user]);
+
+  const handleSignOut = useCallback(() => {
+    setShowUserMenu(false);
+    setShowNotifMenu(false);
+    setShowThemeMenu(false);
+    setReturnUrl(null);
+    setAuthMode('login');
+    logout();
+    if (typeof window !== 'undefined' && window.location.hash !== '#/login') {
+      window.location.hash = '#/login';
+    }
+  }, [logout]);
+
+  if (!isAuthenticated) {
+    return (
+      <AuthView
+        initialMode={authMode}
+        onNavigateMode={(mode) => {
+          setAuthMode(mode);
+          if (typeof window !== 'undefined') {
+            const targetHash = getHashForAuthMode(mode);
+            if (window.location.hash !== targetHash) {
+              window.location.hash = targetHash;
+            }
+          }
+        }}
+      />
+    );
+  }
 
   const openAlertsList = alerts.filter((a) => a.status !== 'RESOLVED');
-
-  const handleLogin = (user: AuthUser) => {
-    localStorage.setItem('stanbic_user', JSON.stringify(user));
-    setCurrentUser(user);
-    setPage('live');
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem('stanbic_user');
-    setCurrentUser(null);
-    setShowProfileMenu(false);
-  };
-
-  if (!currentUser) {
-    return <LoginView onLogin={handleLogin} />;
-  }
 
   return (
     <div className="min-h-screen bg-[#f8fafc] flex flex-col text-slate-900">
       {/* Top Header (FuelBee Light Green & White Theme) */}
       <header className="fixed top-0 left-0 right-0 h-[56px] bg-white border-b border-slate-200 z-40 flex items-center justify-between">
-        <div className="flex items-center">
+        <div className="flex items-center min-w-0">
           {/* Logo Box */}
-          <div className={`${sidebarOpen ? 'w-[240px]' : 'w-[64px]'} h-[56px] bg-white border-r border-slate-200 flex items-center px-4 transition-all duration-200`}>
+          <div
+            className={`w-auto ${
+              sidebarOpen ? 'lg:w-[240px]' : 'lg:w-[64px]'
+            } h-[56px] bg-white border-r border-slate-200 flex items-center px-3 lg:px-4 shrink-0 transition-all duration-200`}
+          >
             <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="w-8 h-8 rounded-lg bg-[#eaf7eb] border border-[#cdeccf] flex items-center justify-center shrink-0">
-                <Shield className="w-4 h-4 text-[#4eb849]" />
+              <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/90 flex items-center justify-center shadow-2xs shrink-0">
+                <svg
+                  viewBox="0 0 36 36"
+                  fill="none"
+                  className="w-6 h-6"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id="appLogoLeft" x1="6" y1="4" x2="18" y2="32" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#72c052" />
+                      <stop offset="100%" stopColor="#4eb849" />
+                    </linearGradient>
+                    <linearGradient id="appLogoRight" x1="18" y1="4" x2="30" y2="32" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#4eb849" />
+                      <stop offset="100%" stopColor="#2f8f2c" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M18 3L6 8.2V16.6C6 24.3 11.1 31.1 18 33V3Z" fill="url(#appLogoLeft)" />
+                  <path d="M18 3L30 8.2V16.6C30 24.3 24.9 31.1 18 33V3Z" fill="url(#appLogoRight)" />
+                  <path d="M18 5.2L8.2 9.4V16.5C8.2 22.8 12.4 28.4 18 30.2C23.6 28.4 27.8 22.8 27.8 16.5V9.4L18 5.2Z" stroke="white" strokeOpacity="0.28" strokeWidth="1" />
+                  <path d="M12.4 23.8L18 10.6L23.6 23.8" stroke="white" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M14.3 19.6H21.7" stroke="white" strokeWidth="2.4" strokeLinecap="round" />
+                  <circle cx="18" cy="10.6" r="1.5" fill="white" />
+                </svg>
               </div>
-              {sidebarOpen && (
-                <div className="leading-tight">
-                  <div className="text-xs font-extrabold text-slate-800 tracking-wide">STANBIC ASSET</div>
-                  <div className="text-[10px] font-medium text-slate-500">Live Fixed Asset Monitoring</div>
-                </div>
-              )}
+              <div className={`leading-tight ${sidebarOpen ? 'block' : 'lg:hidden'}`}>
+                <div className="text-xs font-extrabold text-slate-800 tracking-wide whitespace-nowrap">STANBIC ASSET</div>
+                <div className="text-[10px] font-medium text-slate-500 hidden sm:block whitespace-nowrap">Live Fixed Asset Monitoring</div>
+              </div>
             </div>
           </div>
 
           {/* Sidebar Toggle & Page Title */}
           <button
-            onClick={() => setSidebarOpen((v) => !v)}
-            className="p-2 ml-3 rounded-lg text-slate-500 hover:bg-slate-100"
+            type="button"
+            onClick={handleToggleSidebar}
+            aria-label="Toggle navigation sidebar"
+            aria-expanded={isDesktop ? sidebarOpen : mobileOpen}
+            className="p-2 ml-2 lg:ml-3 rounded-lg text-slate-500 hover:bg-slate-100 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4eb849]"
             title="Toggle Sidebar"
           >
             <AlignLeft className="w-4 h-4" />
           </button>
-          <span className="ml-2 text-sm font-bold text-slate-800">
-            {page === 'profile'
-              ? 'My Profile'
-              : navGroups.flatMap((g) => g.items).find((i) => i.id === page)?.label || 'Dashboard'}
+          <span className="ml-2 text-sm font-bold text-slate-800 truncate">
+            {findPageLabel(page)}
           </span>
         </div>
 
         {/* Right Top Navbar Actions */}
-        <div className="flex items-center gap-2.5 pr-4">
+        <div className="flex items-center gap-2.5 pr-4 shrink-0">
+          {/* Organization pill removed from header
+          {user && (
+            <span
+              title={`${user.orgName} (${user.orgId})`}
+              className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 max-w-[190px]"
+            >
+              <Building className="w-3 h-3 text-[#4eb849] shrink-0" aria-hidden="true" />
+              <span className="truncate">{user.orgName || user.orgId}</span>
+            </span>
+          )}
+          */}
+
           <span
             className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border ${
               wsConnected
@@ -283,18 +560,35 @@ export default function App() {
             <Radio className="w-3.5 h-3.5" /> {wsConnected ? 'Live Stream Connected' : 'Connecting...'}
           </span>
 
-          <button
-            onClick={() => setPage('barcode')}
-            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-slate-700 border border-slate-200 text-xs font-semibold hover:bg-slate-50"
-          >
-            <QrCode className="w-4 h-4 text-[#4eb849]" /> Barcode Generator
-          </button>
+          {canAccessPage('barcode') && (
+            <button
+              type="button"
+              onClick={() => navigateToPage('barcode')}
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-slate-700 border border-slate-200 text-xs font-semibold hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4eb849]"
+            >
+              <QrCode className="w-4 h-4 text-[#4eb849]" /> Barcode Generator
+            </button>
+          )}
+
+          {/* Theme Switcher (commented out per best-practice theme setting)
+          <div className="relative" ref={themeMenuRef}>
+            ...
+          </div>
+          */}
 
           {/* Notifications Bell */}
-          <div className="relative">
+          <div className="relative" ref={notifMenuRef}>
             <button
-              onClick={() => setShowNotifMenu((v) => !v)}
-              className="relative p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+              type="button"
+              onClick={() => {
+                setShowNotifMenu((v) => !v);
+                setShowThemeMenu(false);
+                setShowUserMenu(false);
+              }}
+              aria-label="Notifications"
+              aria-expanded={showNotifMenu}
+              aria-haspopup="menu"
+              className="relative p-2 rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4eb849]"
               title="Notifications"
             >
               <Bell className="w-4 h-4" />
@@ -309,8 +603,9 @@ export default function App() {
                 <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
                   <span className="text-xs font-bold text-slate-800">Active Asset Alerts</span>
                   <button
+                    type="button"
                     onClick={() => {
-                      setPage('alerts');
+                      navigateToPage('alerts');
                       setShowNotifMenu(false);
                     }}
                     className="text-[11px] text-[#3da639] font-semibold hover:underline"
@@ -334,52 +629,141 @@ export default function App() {
             )}
           </div>
 
-          <div className="relative pl-2 border-l border-slate-200">
+          {/* User Account Menu */}
+          <div className="relative pl-2 border-l border-slate-200" ref={userMenuRef}>
             <button
-              onClick={() => setShowProfileMenu((v) => !v)}
-              className="flex items-center gap-2 text-xs px-2 py-1 rounded-lg hover:bg-slate-100 transition"
-              title="Profile & Logout"
+              type="button"
+              onClick={() => {
+                setShowUserMenu((v) => !v);
+                setShowNotifMenu(false);
+                setShowThemeMenu(false);
+              }}
+              aria-label="User account menu"
+              aria-expanded={showUserMenu}
+              aria-haspopup="menu"
+              className="flex items-center gap-2 p-1 rounded-lg hover:bg-slate-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4eb849]"
             >
-              <div className="w-8 h-8 rounded-full bg-[#52b847] text-white font-bold flex items-center justify-center">
-                {currentUser.initials}
+              <div className="w-8 h-8 rounded-full bg-[#52b847] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                {user?.initials ?? 'SA'}
               </div>
               <div className="hidden sm:block text-left leading-tight">
-                <div className="font-semibold text-slate-800">{currentUser.name}</div>
-                <div className="text-[10px] text-slate-400">{currentUser.email}</div>
+                <div className="text-xs font-semibold text-slate-800 max-w-[120px] truncate">
+                  {user?.fullName ?? 'Stanbic Admin'}
+                </div>
+                <div className="text-[10px] text-slate-400 max-w-[120px] truncate">
+                  {user?.roleLabel ?? 'System Administrator'}
+                </div>
               </div>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              <ChevronDown className="hidden sm:block w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
             </button>
 
-            {showProfileMenu && (
-              <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 z-50 text-xs">
-                <div className="px-3 py-2 border-b border-slate-100">
-                  <div className="font-bold text-slate-800">{currentUser.name}</div>
-                  <div className="text-[11px] text-[#3da639] font-medium">{currentUser.role}</div>
+            {showUserMenu && (
+              <div
+                role="menu"
+                aria-label="Account actions"
+                className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-xl p-2 z-50"
+              >
+                <div className="px-2.5 py-2 mb-1.5 border-b border-slate-100 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-800 truncate">
+                      {user?.fullName}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded-full bg-[#eaf7eb] text-[#3da639] border border-[#cdeccf] text-[10px] font-bold shrink-0">
+                      {user?.planId ?? 'TRIAL'}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 truncate">{user?.email}</div>
+                  <div className="text-[10px] font-semibold text-[#3da639] truncate">
+                    {user?.roleLabel}
+                  </div>
+                  {user && (
+                    <div className="text-[10px] text-slate-500 truncate">
+                      {user.orgName} ({user.orgId})
+                    </div>
+                  )}
                 </div>
+
                 <button
+                  type="button"
+                  role="menuitem"
                   onClick={() => {
-                    setPage('profile');
-                    setShowProfileMenu(false);
+                    navigateToPage('profile');
+                    setShowUserMenu(false);
                   }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-slate-700 hover:bg-slate-50"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
                 >
-                  <User className="w-3.5 h-3.5 text-[#4eb849]" /> My Profile
+                  <UserCog className="w-3.5 h-3.5 text-[#4eb849] shrink-0" aria-hidden="true" />
+                  <span>My Profile &amp; Settings</span>
                 </button>
+
+                {canAccessPage('tenant') && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      navigateToPage('tenant');
+                      setShowUserMenu(false);
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+                  >
+                    <Building className="w-3.5 h-3.5 text-[#4eb849] shrink-0" aria-hidden="true" />
+                    <span>Tenant &amp; Organization</span>
+                  </button>
+                )}
+
+                {canAccessPage('users-roles') && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      navigateToPage('users-roles');
+                      setShowUserMenu(false);
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+                  >
+                    <Users className="w-3.5 h-3.5 text-[#4eb849] shrink-0" aria-hidden="true" />
+                    <span>Users &amp; Roles</span>
+                  </button>
+                )}
+
+                {canAccessPage('security') && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      navigateToPage('security');
+                      setShowUserMenu(false);
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#4eb849] shrink-0" aria-hidden="true" />
+                    <span>Security &amp; Plans</span>
+                  </button>
+                )}
+
                 <button
+                  type="button"
+                  role="menuitem"
                   onClick={() => {
-                    setPage('security');
-                    setShowProfileMenu(false);
+                    setShowUserMenu(false);
+                    lockSession();
                   }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-slate-700 hover:bg-slate-50"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
                 >
-                  <Settings className="w-3.5 h-3.5 text-slate-500" /> Security &amp; Settings
+                  <Lock className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+                  <span>Lock Session</span>
                 </button>
+
                 <div className="my-1 border-t border-slate-100" />
+
                 <button
-                  onClick={handleLogout}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-red-600 font-semibold hover:bg-red-50"
+                  type="button"
+                  role="menuitem"
+                  onClick={handleSignOut}
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 transition"
                 >
-                  <LogOut className="w-3.5 h-3.5" /> Logout
+                  <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Sign Out</span>
                 </button>
               </div>
             )}
@@ -390,84 +774,57 @@ export default function App() {
       {/* Body Wrapper */}
       <div className="flex flex-1 pt-[56px]">
         {/* Left Treeview Sidebar (FuelBee Theme) */}
-        <aside
-          className={`${
-            sidebarOpen ? 'w-[240px]' : 'w-[64px]'
-          } bg-white border-r border-slate-200 shrink-0 transition-all duration-200 flex flex-col justify-between`}
-        >
-          <nav className="p-2.5 space-y-1 overflow-y-auto">
-            {navGroups.map((group) => {
-              const expanded = !!openGroups[group.id];
-              return (
-                <div key={group.id} className="mb-1">
-                  <button
-                    onClick={() =>
-                      setOpenGroups((prev) => ({ ...prev, [group.id]: !prev[group.id] }))
-                    }
-                    className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                    title={group.label}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <span className="text-slate-500">{group.icon}</span>
-                      {sidebarOpen && <span>{group.label}</span>}
-                    </span>
-                    {sidebarOpen &&
-                      (expanded ? (
-                        <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-                      ) : (
-                        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-                      ))}
-                  </button>
-
-                  {sidebarOpen && expanded && (
-                    <div className="mt-0.5 pl-4 space-y-0.5">
-                      {group.items.map((item) => {
-                        const active = page === item.id;
-                        return (
-                          <button
-                            key={item.id}
-                            onClick={() => setPage(item.id)}
-                            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition ${
-                              active
-                                ? 'bg-[#eaf7eb] text-[#3da639] font-semibold border border-[#cdeccf]'
-                                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
-                            }`}
-                          >
-                            <span className="truncate">{item.label}</span>
-                            {item.badge !== undefined && item.badge > 0 && (
-                              <span
-                                className={`px-1.5 py-0.2 text-[10px] rounded-full font-bold ${
-                                  active ? 'bg-[#52b847] text-white' : 'bg-red-500 text-white'
-                                }`}
-                              >
-                                {item.badge}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </nav>
-
-          {sidebarOpen && (
-            <div className="py-3 text-center border-t border-slate-100 text-[11px] text-slate-400">
-              Version 1.0.0
-            </div>
-          )}
-        </aside>
+        <Sidebar
+          activePage={page}
+          onSelectPage={navigateToPage}
+          sidebarOpen={sidebarOpen}
+          mobileOpen={mobileOpen}
+          onCloseMobile={handleCloseMobile}
+          openGroups={openGroups}
+          onToggleGroup={handleToggleGroup}
+          badges={{
+            openAlerts: summary?.openAlerts,
+            openExceptions: summary?.openExceptions,
+          }}
+          isPageAllowed={canAccessPage}
+        />
 
         {/* Main Content Area */}
-        <div className="flex-1 flex flex-col min-w-0">
-          <main className="flex-1 p-5 max-w-[1440px] w-full mx-auto">
-            {error && (
-              <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs font-medium">
-                {error}
-              </div>
-            )}
+        <div className="flex-1 flex flex-col min-w-0 h-[calc(100vh-56px)] overflow-y-auto sidebar-scroll">
+          <main className="flex-1 p-2 max-w-[1440px] w-full mx-auto">
+            <RouteGuard
+              isAllowed={canAccessPage(page)}
+              isAuthenticated={isAuthenticated}
+              isLocked={isLocked}
+              onRedirectToLogin={handleRedirectToLogin}
+              onUnlock={unlockSession}
+              onGoHome={handleGoHome}
+              onLogout={handleSignOut}
+              userEmail={user?.email}
+              userName={user?.fullName}
+              userRoleLabel={user?.roleLabel}
+              pageLabel={findPageLabel(page)}
+            >
+              {/* Dismissible API Error Toast */}
+              {error && (
+                <div
+                  role="alert"
+                  className="fixed top-[68px] right-5 z-50 max-w-sm flex items-start gap-2.5 pl-4 pr-3.5 py-3 rounded-xl bg-white border border-red-200 shadow-[inset_4px_0_0_0_#ef4444,0_10px_15px_-3px_rgba(0,0,0,0.1)] text-xs text-slate-800"
+                >
+                  <div className="flex-1 min-w-0">
+                    <div className="font-semibold text-red-700">Request Failed</div>
+                    <div className="text-slate-600 mt-0.5 break-words">{error}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setError(null)}
+                    aria-label="Dismiss error"
+                    className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 shrink-0"
+                  >
+                    <span aria-hidden="true" className="text-xs leading-none font-bold">✕</span>
+                  </button>
+                </div>
+              )}
 
             {page === 'live' && (
               <LiveDashboard
@@ -485,23 +842,9 @@ export default function App() {
             {page === 'assets' && (
               <AssetsAndReadersView
                 assets={assets}
-                zones={zones}
                 readers={readers}
-                operations={operations}
                 onBindTag={async (id, body) => {
                   await api.bindTag(id, body);
-                  await loadAll();
-                }}
-                onCreateAsset={async (asset) => {
-                  await api.createAsset(asset);
-                  await loadAll();
-                }}
-                onLifecycleAction={async (id, action, notes) => {
-                  await api.performLifecycleAction(id, action, notes);
-                  await loadAll();
-                }}
-                onToggleReaderOffline={async (id) => {
-                  await api.toggleReaderOffline(id);
                   await loadAll();
                 }}
                 onIngestTelemetry={async (tag, reader, rssi) => {
@@ -607,21 +950,9 @@ export default function App() {
 
             {page === 'audit-reports' && <AuditAndReportsView events={auditEvents} report={report} />}
 
-            {page === 'workflows-coi' && (
-              <OperationsModulesView
-                title="State-Transition Approvals & Conflict of Interest (COI)"
-                subtitle="Maker-Checker state transition approvals and Conflict of Interest compliance declarations."
-                recordTypes={['STATE_APPROVAL', 'CONFLICT_OF_INTEREST']}
-                records={operations}
-                assets={assets}
-                onCreate={async (rec) => { await api.createOperation(rec); await loadAll(); }}
-                onUpdateStatus={async (id, st) => { await api.updateOperationStatus(id, st); await loadAll(); }}
-              />
-            )}
-
-            {(page === 'locations' || page === 'security') && (
+            {page === 'locations' && (
               <LocationAndAdminView
-                mode={page}
+                mode="locations"
                 zones={zones}
                 onCreateZone={async (z) => {
                   await api.createZone(z);
@@ -630,19 +961,25 @@ export default function App() {
               />
             )}
 
-            {page === 'profile' && (
-              <ProfileView
-                user={currentUser}
-                onUpdateUser={(u) => {
-                  localStorage.setItem('stanbic_user', JSON.stringify(u));
-                  setCurrentUser(u);
-                }}
-                onLogout={handleLogout}
+            {page === 'security' && (
+              <SecurityAndPlansView
+                assetCount={assets.length}
+                gatewayCount={readers.length}
+                currentPlanId={user?.planId ?? 'TRIAL'}
               />
             )}
+
+            {page === 'tenant' && (
+              <TenantOrganizationView onTenantChanged={loadAll} />
+            )}
+
+            {page === 'users-roles' && <UsersRolesView />}
+
+            {page === 'profile' && <ProfileSettingsView />}
+            </RouteGuard>
           </main>
 
-          {/* Footer (inspoasset template) */}
+          {/* Footer (inspoasset template) - removed
           <footer className="bg-white border-t border-slate-200 px-6 py-3 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
             <div>© {new Date().getFullYear()} Stanbic Bank Botswana • Powered by InspoAsset / Asatrax</div>
             <div className="flex gap-4">
@@ -650,6 +987,7 @@ export default function App() {
               <span>PostgreSQL + Spring Boot + React</span>
             </div>
           </footer>
+          */}
         </div>
       </div>
     </div>

@@ -27,57 +27,14 @@ export const LiveDashboard: React.FC<Props> = ({ summary, assets, zones, liveEve
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <KpiCard icon={<Activity className="w-5 h-5 text-[#4eb849]" />} label="Total Tagged Assets" value={summary?.totalAssets ?? 0} sub="Linked to Register" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <KpiCard icon={<Activity className="w-5 h-5 text-[#3da639]" />} label="Total Tagged Assets" value={summary?.totalAssets ?? 0} sub="Linked to Register" />
         <KpiCard icon={<Wifi className="w-5 h-5 text-emerald-600" />} label="Live Signal Online" value={summary?.onlineAssets ?? 0} sub="Active RFID / BLE" />
         <KpiCard icon={<CheckCircle2 className="w-5 h-5 text-emerald-600" />} label="Verified In-Place" value={summary?.inPlaceAssets ?? 0} sub="Matches Register" />
         <KpiCard icon={<ShieldAlert className="w-5 h-5 text-red-600" />} label="Open Alerts" value={summary?.openAlerts ?? 0} sub="Requires Attention" highlight={(summary?.openAlerts ?? 0) > 0} />
-        <KpiCard icon={<Radio className="w-5 h-5 text-[#4eb849]" />} label="Gateways Online" value={`${summary?.onlineReaders ?? 0}/${summary?.totalReaders ?? 0}`} sub={`${summary?.openExceptions ?? 0} Recon Exceptions`} />
-      </div>
-
-      {/* Executive Asset Analytics (InspoAsset Dashboard Breakdown) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-          <div className="text-xs font-bold text-slate-700 mb-2">Portfolio Book Value (BWP)</div>
-          <div className="text-xl font-extrabold text-[#3da639]">
-            BWP {assets.reduce((acc, a) => acc + Number(a.bookValueBwp || 0), 0).toLocaleString()}
-          </div>
-          <div className="text-[11px] text-slate-500 mt-1">Across {buildings.length} monitored facilities</div>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-          <div className="text-xs font-bold text-slate-700 mb-2">Assets by Category</div>
-          <div className="flex flex-wrap gap-1.5">
-            {Object.entries(
-              assets.reduce<Record<string, number>>((acc, a) => {
-                const k = a.category || 'Other';
-                acc[k] = (acc[k] || 0) + 1;
-                return acc;
-              }, {}),
-            ).map(([cat, count]) => (
-              <span key={cat} className="px-2 py-0.5 rounded bg-slate-100 text-[11px] font-semibold text-slate-700">
-                {cat}: {count}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-          <div className="text-xs font-bold text-slate-700 mb-2">Assets by Department</div>
-          <div className="flex flex-wrap gap-1.5">
-            {Object.entries(
-              assets.reduce<Record<string, number>>((acc, a) => {
-                const k = a.department || 'Unassigned';
-                acc[k] = (acc[k] || 0) + 1;
-                return acc;
-              }, {}),
-            ).map(([dept, count]) => (
-              <span key={dept} className="px-2 py-0.5 rounded bg-[#eaf7eb] text-[11px] font-semibold text-[#3da639]">
-                {dept}: {count}
-              </span>
-            ))}
-          </div>
-        </div>
+        <KpiCard icon={<Radio className="w-5 h-5 text-[#3da639]" />} label="Gateways Online" value={`${summary?.onlineReaders ?? 0}/${summary?.totalReaders ?? 0}`} sub={`${summary?.openExceptions ?? 0} Recon Exceptions`} />
       </div>
 
       {/* Simulator Bar */}
@@ -85,7 +42,7 @@ export const LiveDashboard: React.FC<Props> = ({ summary, assets, zones, liveEve
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-              <Play className="w-4 h-4 text-[#0033A1]" /> Live RFID / BLE Event Simulator (POC Demo)
+              <Play className="w-4 h-4 text-[#3da639]" /> Live RFID / BLE Event Simulator (POC Demo)
             </h3>
             <p className="text-xs text-slate-500">Trigger real-time movement, premises breach, signal loss, or recovery events via WebSocket.</p>
           </div>
@@ -119,12 +76,21 @@ export const LiveDashboard: React.FC<Props> = ({ summary, assets, zones, liveEve
       </div>
 
       {/* Building -> Floor -> Designated Area Live Map + Live Stream */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-4">
-          <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-[#0033A1]" /> Live Location Visibility (Building / Floor / Designated Area)
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col min-h-[300px] lg:min-h-[calc(100vh-272px)]">
+          <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3 pb-2 border-b border-slate-100">
+            <Building2 className="w-4 h-4 text-[#3da639]" /> Live Location Visibility (Building / Floor / Designated Area)
           </h3>
-          {buildings.map((building) => {
+          {buildings.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center gap-2 text-center">
+              <div className="w-10 h-10 rounded-full bg-[#eaf7eb] text-[#3da639] flex items-center justify-center">
+                <Building2 className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="text-xs font-semibold text-slate-600">No building or zone telemetry configured yet</div>
+              <div className="text-[11px] text-slate-400">Add zones or connect gateways to view live branch floorplans</div>
+            </div>
+          ) : (
+            buildings.map((building) => {
             const buildingZones = zones.filter((z) => z.buildingName === building);
             return (
               <div key={building} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
@@ -173,18 +139,24 @@ export const LiveDashboard: React.FC<Props> = ({ summary, assets, zones, liveEve
                 </div>
               </div>
             );
-          })}
+          })
+          )}
         </div>
 
         {/* Real-time WebSocket Stream */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col max-h-[680px]">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col min-h-[300px] lg:min-h-[calc(100vh-272px)] max-h-[680px]">
           <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3 pb-2 border-b border-slate-100">
-            <AlertTriangle className="w-4 h-4 text-[#0033A1]" /> Live WebSocket Telemetry Stream
+            <AlertTriangle className="w-4 h-4 text-[#3da639]" /> Live WebSocket Telemetry Stream
           </h3>
           <div className="flex-1 overflow-y-auto space-y-2 pr-1">
             {liveEvents.length === 0 ? (
-              <div className="text-xs text-slate-400 text-center py-8">
-                Listening on <code>/topic/live-events</code>...
+              <div className="h-full flex flex-col items-center justify-center gap-2 text-center py-8">
+                <div className="w-9 h-9 rounded-full bg-[#eaf7eb] text-[#3da639] flex items-center justify-center">
+                  <Radio className="w-4 h-4 animate-pulse" aria-hidden="true" />
+                </div>
+                <div className="text-xs text-slate-500">
+                  Listening on <code>/topic/live-events</code>...
+                </div>
               </div>
             ) : (
               liveEvents.map((ev, idx) => (
@@ -211,12 +183,12 @@ const KpiCard: React.FC<{ icon: React.ReactNode; label: string; value: number | 
   sub,
   highlight,
 }) => (
-  <div className={`bg-white rounded-xl p-4 border shadow-sm ${highlight ? 'border-red-300 bg-red-50/30' : 'border-slate-200'}`}>
-    <div className="flex items-center justify-between mb-2">
-      <span className="text-xs font-semibold text-slate-500">{label}</span>
+  <div className={`bg-white rounded-xl p-3 border shadow-sm ${highlight ? 'border-red-300 bg-red-50/30' : 'border-slate-200'}`}>
+    <div className="flex items-center justify-between mb-1">
+      <span className="text-[11px] font-semibold text-slate-500">{label}</span>
       {icon}
     </div>
-    <div className="text-2xl font-extrabold text-slate-900">{value}</div>
-    <div className="text-[11px] text-slate-500 mt-0.5">{sub}</div>
+    <div className="text-xl font-extrabold text-slate-900 leading-tight">{value}</div>
+    <div className="text-[10px] text-slate-500 mt-0.5">{sub}</div>
   </div>
 );

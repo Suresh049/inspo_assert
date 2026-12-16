@@ -2,7 +2,11 @@ package com.stanbic.botswana.assetmonitor.config;
 
 import com.stanbic.botswana.assetmonitor.model.*;
 import com.stanbic.botswana.assetmonitor.repository.*;
+import com.stanbic.botswana.assetmonitor.security.AppUser;
+import com.stanbic.botswana.assetmonitor.security.AppUserRepository;
+import com.stanbic.botswana.assetmonitor.tenant.*;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -13,6 +17,9 @@ import java.util.List;
 @Component
 public class DataSeeder implements CommandLineRunner {
 
+    private static final String STANBIC_TENANT = TenantContext.DEFAULT_TENANT;
+    private static final String FAIRGROUNDS_TENANT = "ORG-STANBIC-FG";
+
     private final LocationZoneRepository zoneRepo;
     private final ReaderGatewayRepository readerRepo;
     private final FixedAssetRepository assetRepo;
@@ -22,6 +29,11 @@ public class DataSeeder implements CommandLineRunner {
     private final ReconciliationExceptionRepository reconRepo;
     private final AuditTrailEventRepository auditRepo;
     private final OperationalRecordRepository opRepo;
+    private final TenantOrganizationRepository tenantRepo;
+    private final RetentionPolicyRepository retentionRepo;
+    private final TenantProvisioningService provisioningService;
+    private final AppUserRepository userRepo;
+    private final PasswordEncoder passwordEncoder;
 
     public DataSeeder(
             LocationZoneRepository zoneRepo,
@@ -32,7 +44,12 @@ public class DataSeeder implements CommandLineRunner {
             AssetAlertRepository alertRepo,
             ReconciliationExceptionRepository reconRepo,
             AuditTrailEventRepository auditRepo,
-            OperationalRecordRepository opRepo) {
+            OperationalRecordRepository opRepo,
+            TenantOrganizationRepository tenantRepo,
+            RetentionPolicyRepository retentionRepo,
+            TenantProvisioningService provisioningService,
+            AppUserRepository userRepo,
+            PasswordEncoder passwordEncoder) {
         this.zoneRepo = zoneRepo;
         this.readerRepo = readerRepo;
         this.assetRepo = assetRepo;
@@ -42,10 +59,112 @@ public class DataSeeder implements CommandLineRunner {
         this.reconRepo = reconRepo;
         this.auditRepo = auditRepo;
         this.opRepo = opRepo;
+        this.tenantRepo = tenantRepo;
+        this.retentionRepo = retentionRepo;
+        this.provisioningService = provisioningService;
+        this.userRepo = userRepo;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
     public void run(String... args) {
+        System.out.println("[DataSeeder] Starting run()...");
+        seedTenantsSecurityAndRetention();
+        System.out.println("[DataSeeder] Tenants, security, and retention seeded.");
+        seedOperationalRecords();
+        System.out.println("[DataSeeder] Operational records seeded.");
+        seedCoreEoiData();
+        System.out.println("[DataSeeder] Core EOI data seeded.");
+    }
+
+    private void seedTenantsSecurityAndRetention() {
+        Instant now = Instant.now();
+
+        if (!tenantRepo.existsById(STANBIC_TENANT)) {
+            TenantOrganization bw = new TenantOrganization();
+            bw.setOrgId(STANBIC_TENANT);
+            bw.setOrgName("Stanbic Bank Botswana");
+            bw.setDescription("Headquarters & National Branch Fixed Asset Monitoring");
+            bw.setEmail("assetops@stanbic.co.bw");
+            bw.setPhoneNo("+267 361 8000");
+            bw.setWebsite("https://www.stanbicbank.co.bw");
+            bw.setIndustry("Banking & Financial Services");
+            bw.setEmployeeRange("500+");
+            bw.setPlan("ENTERPRISE");
+            bw.setCurrency("BWP");
+            bw.setDateFormat("YYYY-MM-DD");
+            bw.setTimezone("Africa/Gaborone");
+            bw.setAddressLine("Plot 50672, Fairgrounds Office Park");
+            bw.setCity("Gaborone");
+            bw.setCountry("Botswana");
+            bw.setActive(true);
+            bw.setCreatedAt(now);
+            tenantRepo.save(bw);
+        }
+
+        if (!retentionRepo.existsById(STANBIC_TENANT)) {
+            RetentionPolicy bwRetention = new RetentionPolicy();
+            bwRetention.setOrgId(STANBIC_TENANT);
+            bwRetention.setTelemetryDays(90);
+            bwRetention.setAuditDays(2555);
+            bwRetention.setUpdatedBy("admin@stanbic.co.bw");
+            bwRetention.setUpdatedAt(now);
+            retentionRepo.save(bwRetention);
+        }
+        provisioningService.provisionDefaultsForOrganization(STANBIC_TENANT, "ENTERPRISE", "admin@stanbic.co.bw");
+
+        if (!tenantRepo.existsById(FAIRGROUNDS_TENANT)) {
+            TenantOrganization fg = new TenantOrganization();
+            fg.setOrgId(FAIRGROUNDS_TENANT);
+            fg.setOrgName("Fairgrounds Branch Pilot");
+            fg.setDescription("Fairgrounds Branch RFID & BLE Gate Pilot");
+            fg.setEmail("fairgrounds@stanbic.co.bw");
+            fg.setPhoneNo("+267 361 8200");
+            fg.setWebsite("https://www.stanbicbank.co.bw");
+            fg.setIndustry("Banking & Financial Services");
+            fg.setEmployeeRange("50-200");
+            fg.setPlan("STANDARD");
+            fg.setCurrency("BWP");
+            fg.setDateFormat("YYYY-MM-DD");
+            fg.setTimezone("Africa/Gaborone");
+            fg.setAddressLine("Fairgrounds Financial Park");
+            fg.setCity("Gaborone");
+            fg.setCountry("Botswana");
+            fg.setActive(true);
+            fg.setCreatedAt(now);
+            tenantRepo.save(fg);
+        }
+        provisioningService.provisionDefaultsForOrganization(FAIRGROUNDS_TENANT, "STANDARD", "admin@stanbic.co.bw");
+
+        seedUserIfMissing("admin@stanbic.co.bw", "Stanbic Admin", "SYSTEM_ADMIN", "IT & Asset Governance", "+267 361 8001");
+        seedUserIfMissing("secops@stanbic.co.bw", "Kagiso Molefe", "SECURITY_OPS", "Physical Security", "+267 361 8002");
+        seedUserIfMissing("audit@stanbic.co.bw", "Lesego Phiri", "AUDIT_OFFICER", "Internal Audit", "+267 361 8003");
+        seedUserIfMissing("facilities@stanbic.co.bw", "Thabo Modise", "FACILITIES_MANAGER", "Facilities & Branch Ops", "+267 361 8004");
+    }
+
+    private void seedUserIfMissing(String email, String fullName, String role, String department, String phoneNo) {
+        if (userRepo.existsByEmailIgnoreCase(email)) {
+            return;
+        }
+        AppUser user = new AppUser();
+        user.setOrgId(STANBIC_TENANT);
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode("Stanbic@2026"));
+        user.setFullName(fullName);
+        user.setInitials(AppUser.computeInitials(fullName));
+        user.setPhoneNo(phoneNo);
+        user.setDepartment(department);
+        user.setRole(role);
+        user.setMfaEnabled(false);
+        user.setActive(true);
+        user.setLanguage("en");
+        user.setDateFormat("YYYY-MM-DD");
+        user.setTimezone("Africa/Gaborone");
+        user.setPasswordUpdatedAt(Instant.now());
+        userRepo.save(user);
+    }
+
+    private void seedOperationalRecords() {
         if (opRepo.count() == 0) {
             Instant t = Instant.now();
             opRepo.saveAll(List.of(
@@ -55,12 +174,13 @@ public class DataSeeder implements CommandLineRunner {
                     op("INSURANCE", "INS-2026-004", "SBB-FA-00106", "Biometric Vault Access Controller", "All-Risk Electronic & Security Cover", "Comprehensive premises hardware policy.", "Botswana Insurance Company", "ACTIVE", "18500.00", t.minus(90, ChronoUnit.DAYS), t.plus(275, ChronoUnit.DAYS)),
                     op("CUSTODY_TRANSFER", "CST-2026-032", "SBB-FA-00107", "ThinkPad X1 Carbon Executive", "Handover: IT Stores -> Corporate Banking", "Signed digital handover to Bontle Seretse.", "Bontle Seretse", "COMPLETED", "0.00", t.minus(14, ChronoUnit.DAYS), null),
                     op("AUDIT_INSPECTION", "AUD-2026-Q4", "SBB-FA-00103", "Dell PowerEdge R750 Server", "Q4 Physical & Tag Verification", "Verified in Core Data Centre L1 via Hybrid Reader.", "Internal Audit Team", "COMPLETED", "0.00", t.minus(1, ChronoUnit.DAYS), null),
-                    op("DISPOSAL", "DSP-2026-007", "SBB-FA-00088", "Legacy Teller Dot-Matrix Printer", "End-of-Life Decommission & Auction", "Approved by Disposal Committee; wiped and tagged.", "Auctions Botswana", "DISPOSED", "1200.00", t.minus(20, ChronoUnit.DAYS), null),
-                    op("CONFLICT_OF_INTEREST", "COI-2026-003", "GENERAL", "Vendor Relationship Declaration", "Disclosure: Dimension Data Hardware SLA", "Annual procurement COI declaration reviewed by Compliance.", "Kabo Modise", "COMPLETED", "0.00", t.minus(3, ChronoUnit.DAYS), null),
-                    op("STATE_APPROVAL", "WF-2026-019", "SBB-FA-00107", "ThinkPad X1 Carbon Executive", "State Transition: Active -> Maintenance Repair", "Requires Facilities Manager + Security approval before removal.", "Bontle Seretse", "OPEN", "0.00", t.minus(1, ChronoUnit.DAYS), t.plus(2, ChronoUnit.DAYS))
+                    op("DISPOSAL", "DSP-2026-007", "SBB-FA-00088", "Legacy Teller Dot-Matrix Printer", "End-of-Life Decommission & Auction", "Approved by Disposal Committee; wiped and tagged.", "Auctions Botswana", "DISPOSED", "1200.00", t.minus(20, ChronoUnit.DAYS), null)
             ));
         }
-        if (zoneRepo.count() > 0) return;
+    }
+
+    private void seedCoreEoiData() {
+        if (zoneRepo.countForTenant(STANBIC_TENANT) > 0) return;
 
         // 1. Designated Zones across Stanbic Bank Botswana Buildings & Floors
         LocationZone hqGroundHall = zone("SBB-HQ-GF-BH", "Stanbic House HQ (Gaborone)", "Ground Floor", "Main Banking Hall", false, false, false);
@@ -107,6 +227,7 @@ public class DataSeeder implements CommandLineRunner {
 
         // 5. Approved Movement Pass (for a4)
         MovementApproval pass = new MovementApproval();
+        pass.setOrgId(STANBIC_TENANT);
         pass.setPassNumber("GP-SBB-2026-041");
         pass.setAsset(a4);
         pass.setFromZone(fairgroundsBranch);
@@ -120,6 +241,7 @@ public class DataSeeder implements CommandLineRunner {
 
         // 6. Initial Alert & Reconciliation Exception (for a5 and a7)
         AssetAlert alert1 = new AssetAlert();
+        alert1.setOrgId(STANBIC_TENANT);
         alert1.setAlertType("UNAUTHORISED_MOVEMENT");
         alert1.setSeverity("CRITICAL");
         alert1.setAsset(a5);
@@ -131,6 +253,7 @@ public class DataSeeder implements CommandLineRunner {
         alertRepo.save(alert1);
 
         AssetAlert alert2 = new AssetAlert();
+        alert2.setOrgId(STANBIC_TENANT);
         alert2.setAlertType("SIGNAL_LOSS");
         alert2.setSeverity("MEDIUM");
         alert2.setAsset(a7);
@@ -142,6 +265,7 @@ public class DataSeeder implements CommandLineRunner {
         alertRepo.save(alert2);
 
         ReconciliationException ex1 = new ReconciliationException();
+        ex1.setOrgId(STANBIC_TENANT);
         ex1.setAsset(a5);
         ex1.setExceptionType("LOCATION_MISMATCH");
         ex1.setRecordedLocation(hqL2Exec.getFullLocation());
@@ -162,6 +286,7 @@ public class DataSeeder implements CommandLineRunner {
 
     private LocationZone zone(String code, String building, String floor, String area, boolean exitGate, boolean restricted, boolean external) {
         LocationZone z = new LocationZone();
+        z.setOrgId(STANBIC_TENANT);
         z.setZoneCode(code);
         z.setBuildingName(building);
         z.setFloorName(floor);
@@ -174,6 +299,7 @@ public class DataSeeder implements CommandLineRunner {
 
     private ReaderGateway reader(String code, String name, String tech, LocationZone zone, String ip, int rssi) {
         ReaderGateway r = new ReaderGateway();
+        r.setOrgId(STANBIC_TENANT);
         r.setReaderCode(code);
         r.setName(name);
         r.setTechnology(tech);
@@ -187,6 +313,7 @@ public class DataSeeder implements CommandLineRunner {
 
     private AlertRule rule(String type, String name, String desc, String sev, boolean enabled, int threshold) {
         AlertRule r = new AlertRule();
+        r.setOrgId(STANBIC_TENANT);
         r.setRuleType(type);
         r.setName(name);
         r.setDescription(desc);
@@ -202,6 +329,7 @@ public class DataSeeder implements CommandLineRunner {
                              String custodian, String dept, String val, LocationZone rec, LocationZone obs,
                              String readerCode, int rssi, Instant seen, String sig, String track) {
         FixedAsset a = new FixedAsset();
+        a.setOrgId(STANBIC_TENANT);
         a.setAssetTag(tag);
         a.setAssetName(name);
         a.setCategory(cat);
@@ -224,6 +352,7 @@ public class DataSeeder implements CommandLineRunner {
 
     private AuditTrailEvent audit(Instant at, String type, String tag, String name, String from, String to, String actor, String sev, String details) {
         AuditTrailEvent e = new AuditTrailEvent();
+        e.setOrgId(STANBIC_TENANT);
         e.setOccurredAt(at);
         e.setEventType(type);
         e.setAssetTag(tag);
@@ -239,6 +368,7 @@ public class DataSeeder implements CommandLineRunner {
     private OperationalRecord op(String type, String ref, String tag, String assetName, String title, String desc,
                                  String party, String status, String amt, Instant recDate, Instant dueDate) {
         OperationalRecord o = new OperationalRecord();
+        o.setOrgId(STANBIC_TENANT);
         o.setRecordType(type);
         o.setReferenceNo(ref);
         o.setAssetTag(tag);

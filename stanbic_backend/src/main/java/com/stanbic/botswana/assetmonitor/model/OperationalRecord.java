@@ -1,5 +1,6 @@
 package com.stanbic.botswana.assetmonitor.model;
 
+import com.stanbic.botswana.assetmonitor.tenant.TenantContext;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -11,6 +12,9 @@ public class OperationalRecord {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "org_id", length = 64)
+    private String orgId = "ORG-STANBIC-BW";
 
     @Column(nullable = false)
     private String recordType; // INCIDENT, MAINTENANCE, CONTRACT, INSURANCE, DISPOSAL, CUSTODY_TRANSFER, AUDIT_INSPECTION
@@ -31,8 +35,18 @@ public class OperationalRecord {
     private Instant recordDate;
     private Instant dueDate;
 
+    @PrePersist
+    public void prePersistTenant() {
+        if (orgId == null || orgId.isBlank()) {
+            orgId = TenantContext.getCurrentTenant();
+        }
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public String getOrgId() { return orgId; }
+    public void setOrgId(String orgId) { this.orgId = orgId; }
 
     public String getRecordType() { return recordType; }
     public void setRecordType(String recordType) { this.recordType = recordType; }

@@ -1,16 +1,22 @@
 package com.stanbic.botswana.assetmonitor.model;
 
+import com.stanbic.botswana.assetmonitor.tenant.TenantContext;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "alert_rules")
+@Table(name = "alert_rules", uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"org_id", "rule_type"})
+})
 public class AlertRule {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(name = "org_id", length = 64)
+    private String orgId = "ORG-STANBIC-BW";
+
+    @Column(name = "rule_type", nullable = false)
     private String ruleType; // UNAUTHORISED_MOVEMENT, PREMISES_REMOVAL, MISSING_ASSET, SIGNAL_LOSS
 
     @Column(nullable = false)
@@ -23,8 +29,18 @@ public class AlertRule {
     private boolean notifySecurityDesk;
     private boolean notifyCustodian;
 
+    @PrePersist
+    public void prePersistTenant() {
+        if (orgId == null || orgId.isBlank()) {
+            orgId = TenantContext.getCurrentTenant();
+        }
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public String getOrgId() { return orgId; }
+    public void setOrgId(String orgId) { this.orgId = orgId; }
 
     public String getRuleType() { return ruleType; }
     public void setRuleType(String ruleType) { this.ruleType = ruleType; }

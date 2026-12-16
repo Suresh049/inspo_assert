@@ -58,7 +58,7 @@ export const BarcodeGeneratorView: React.FC<{ assets: FixedAsset[] }> = ({ asset
 
           {asset && (
             <div className="border-2 border-dashed border-slate-300 rounded-xl p-6 bg-white flex flex-col items-center text-center">
-              <div className="text-[11px] font-extrabold tracking-widest text-[#0033A1] uppercase">Stanbic Bank Botswana</div>
+              <div className="text-[11px] font-extrabold tracking-widest text-[#3da639] uppercase">Stanbic Bank Botswana</div>
               <div className="text-sm font-bold text-slate-900 mt-1">{asset.assetName}</div>
               <svg className="my-4 h-16 w-64" viewBox={`0 0 ${bars.length * 4} 50`} preserveAspectRatio="none">
                 {bars.map((w, i) => (

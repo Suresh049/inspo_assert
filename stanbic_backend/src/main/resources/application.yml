@@ -24,6 +24,13 @@ app:
   retention:
     telemetry-days: 90
     audit-days: 2555
+  jwt:
+    secret: ${JWT_SECRET:U3RhbmJpY0JvdHN3YW5hTGl2ZUFzc2V0TW9uaXRvckpXVFNlY3JldEtleTIwMjYhISE=}
+    expiration-minutes: 600
+    remember-me-days: 4
+  security:
+    max-failed-attempts: 5
+    lockout-seconds: 60
 
 ---
 spring:

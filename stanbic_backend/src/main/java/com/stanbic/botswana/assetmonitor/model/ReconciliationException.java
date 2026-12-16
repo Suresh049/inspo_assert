@@ -1,5 +1,6 @@
 package com.stanbic.botswana.assetmonitor.model;
 
+import com.stanbic.botswana.assetmonitor.tenant.TenantContext;
 import jakarta.persistence.*;
 import java.time.Instant;
 
@@ -10,6 +11,9 @@ public class ReconciliationException {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "org_id", length = 64)
+    private String orgId = "ORG-STANBIC-BW";
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "asset_id", nullable = false)
@@ -32,8 +36,18 @@ public class ReconciliationException {
     private String resolutionAction; // UPDATE_REGISTER, RETURN_ASSET, MARK_LOST, FALSE_POSITIVE
     private String resolutionNotes;
 
+    @PrePersist
+    public void prePersistTenant() {
+        if (orgId == null || orgId.isBlank()) {
+            orgId = TenantContext.getCurrentTenant();
+        }
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public String getOrgId() { return orgId; }
+    public void setOrgId(String orgId) { this.orgId = orgId; }
 
     public FixedAsset getAsset() { return asset; }
     public void setAsset(FixedAsset asset) { this.asset = asset; }

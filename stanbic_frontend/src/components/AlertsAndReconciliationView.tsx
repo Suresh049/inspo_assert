@@ -44,9 +44,9 @@ export const AlertsAndReconciliationView: React.FC<Props> = ({
 
   if (mode === 'alerts') {
     return (
-      <div className="space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch lg:min-h-[calc(100vh-80px)]">
         {/* Active & Historical Alerts */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col">
           <h3 className="text-base font-bold text-slate-800 flex items-center gap-2 mb-3">
             <ShieldAlert className="w-5 h-5 text-red-600" /> Movement & Tracking Alerts (EOI 2.3)
           </h3>
@@ -83,7 +83,7 @@ export const AlertsAndReconciliationView: React.FC<Props> = ({
                         </button>
                       )}
                       {al.status !== 'RESOLVED' && (
-                        <button onClick={() => { setResolvingAlert(al); setAlertNotes(''); }} className="text-[#0033A1] font-semibold hover:underline">
+                        <button onClick={() => { setResolvingAlert(al); setAlertNotes(''); }} className="text-[#3da639] font-semibold hover:underline">
                           Resolve
                         </button>
                       )}
@@ -95,11 +95,11 @@ export const AlertsAndReconciliationView: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Configurable Alert Rules + Movement Gate Passes */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        {/* Configurable Alert Rules + Movement Gate Passes (Right Side Section) */}
+        <div className="lg:col-span-1 grid grid-rows-2 gap-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col">
             <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3">
-              <Bell className="w-4 h-4 text-[#0033A1]" /> Configurable Alert Rules
+              <Bell className="w-4 h-4 text-[#3da639]" /> Configurable Alert Rules
             </h3>
             <div className="space-y-3">
               {rules.map((r) => (
@@ -123,9 +123,9 @@ export const AlertsAndReconciliationView: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-4 flex flex-col">
             <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-              <FileCheck2 className="w-4 h-4 text-[#0033A1]" /> Authorised Movement Passes (Gate Passes)
+              <FileCheck2 className="w-4 h-4 text-[#3da639]" /> Authorised Movement Passes (Gate Passes)
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
               <select value={passAssetId || assets[0]?.id} onChange={(e) => setPassAssetId(Number(e.target.value))} className="border border-slate-300 rounded-lg px-2 py-1.5">
@@ -145,7 +145,7 @@ export const AlertsAndReconciliationView: React.FC<Props> = ({
               {approvals.map((p) => (
                 <div key={p.id} className="p-2.5 rounded-lg border border-slate-200 text-xs flex justify-between items-center">
                   <div>
-                    <span className="font-bold text-[#0033A1]">{p.passNumber}</span> • {p.asset?.assetTag} → <span className="font-semibold">{p.toZone?.areaName}</span>
+                    <span className="font-bold text-[#3da639]">{p.passNumber}</span> • {p.asset?.assetTag} → <span className="font-semibold">{p.toZone?.areaName}</span>
                     <div className="text-[11px] text-slate-500">{p.reason} ({p.approvedBy})</div>
                   </div>
                   <StatusBadge value={p.active ? 'ONLINE' : 'RESOLVED'} />
@@ -173,7 +173,7 @@ export const AlertsAndReconciliationView: React.FC<Props> = ({
                     await onUpdateAlert(resolvingAlert.id, 'RESOLVED', alertNotes);
                     setResolvingAlert(null);
                   }}
-                  className="px-3 py-1.5 text-xs bg-[#0033A1] text-white font-semibold rounded-lg"
+                  className="px-3 py-1.5 text-xs bg-[#3da639] text-white font-semibold rounded-lg"
                 >
                   Confirm Resolution
                 </button>
@@ -191,7 +191,7 @@ export const AlertsAndReconciliationView: React.FC<Props> = ({
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-              <CheckSquare className="w-5 h-5 text-[#0033A1]" /> Fixed Asset Register Reconciliation (EOI 2.4)
+              <CheckSquare className="w-5 h-5 text-[#3da639]" /> Fixed Asset Register Reconciliation (EOI 2.4)
             </h3>
             <p className="text-xs text-slate-500">Compares observed live location & status against recorded location, assigned custodian, and department.</p>
           </div>
@@ -273,7 +273,7 @@ export const AlertsAndReconciliationView: React.FC<Props> = ({
                   await onResolveException(resolvingEx.id, exAction, exNotes);
                   setResolvingEx(null);
                 }}
-                className="px-3 py-1.5 text-xs bg-[#0033A1] text-white font-semibold rounded-lg"
+                className="px-3 py-1.5 text-xs bg-[#3da639] text-white font-semibold rounded-lg"
               >
                 Save Resolution
               </button>

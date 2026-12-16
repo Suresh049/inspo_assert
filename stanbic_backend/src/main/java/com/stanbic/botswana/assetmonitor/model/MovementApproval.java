@@ -1,17 +1,23 @@
 package com.stanbic.botswana.assetmonitor.model;
 
+import com.stanbic.botswana.assetmonitor.tenant.TenantContext;
 import jakarta.persistence.*;
 import java.time.Instant;
 
 @Entity
-@Table(name = "movement_approvals")
+@Table(name = "movement_approvals", uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"org_id", "pass_number"})
+})
 public class MovementApproval {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(name = "org_id", length = 64)
+    private String orgId = "ORG-STANBIC-BW";
+
+    @Column(name = "pass_number", nullable = false)
     private String passNumber;
 
     @ManyToOne(fetch = FetchType.EAGER)
@@ -32,8 +38,18 @@ public class MovementApproval {
     private Instant validUntil;
     private boolean active;
 
+    @PrePersist
+    public void prePersistTenant() {
+        if (orgId == null || orgId.isBlank()) {
+            orgId = TenantContext.getCurrentTenant();
+        }
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public String getOrgId() { return orgId; }
+    public void setOrgId(String orgId) { this.orgId = orgId; }
 
     public String getPassNumber() { return passNumber; }
     public void setPassNumber(String passNumber) { this.passNumber = passNumber; }

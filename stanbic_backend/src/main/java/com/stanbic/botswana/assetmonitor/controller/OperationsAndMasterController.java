@@ -5,6 +5,7 @@ import com.stanbic.botswana.assetmonitor.model.OperationalRecord;
 import com.stanbic.botswana.assetmonitor.repository.LocationZoneRepository;
 import com.stanbic.botswana.assetmonitor.repository.OperationalRecordRepository;
 import com.stanbic.botswana.assetmonitor.service.LiveMonitoringService;
+import com.stanbic.botswana.assetmonitor.tenant.TenantContext;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
@@ -30,14 +31,16 @@ public class OperationsAndMasterController {
 
     @GetMapping("/operations")
     public List<OperationalRecord> getOperations(@RequestParam(required = false) String type) {
+        String orgId = TenantContext.getCurrentTenant();
         if (type != null && !type.isBlank()) {
-            return opRepo.findByRecordTypeOrderByRecordDateDesc(type);
+            return opRepo.findByRecordTypeForTenantOrderByRecordDateDesc(type, orgId);
         }
-        return opRepo.findAllByOrderByRecordDateDesc();
+        return opRepo.findAllForTenantOrderByRecordDateDesc(orgId);
     }
 
     @PostMapping("/operations")
     public OperationalRecord createOperation(@RequestBody OperationalRecord record) {
+        record.setOrgId(TenantContext.getCurrentTenant());
         if (record.getReferenceNo() == null || record.getReferenceNo().isBlank()) {
             record.setReferenceNo(record.getRecordType().substring(0, Math.min(3, record.getRecordType().length()))
                     + "-" + (1000 + new Random().nextInt(9000)));
@@ -61,12 +64,14 @@ public class OperationsAndMasterController {
     @PatchMapping("/operations/{id}/status")
     public OperationalRecord updateOperationStatus(@PathVariable Long id, @RequestBody java.util.Map<String, String> body) {
         OperationalRecord rec = opRepo.findById(id).orElseThrow();
+        monitoringService.verifyTenantAccess(rec.getOrgId());
         rec.setStatus(body.getOrDefault("status", "COMPLETED"));
         return opRepo.save(rec);
     }
 
     @PostMapping("/zones")
     public LocationZone createZone(@RequestBody LocationZone zone) {
+        zone.setOrgId(TenantContext.getCurrentTenant());
         return zoneRepo.save(zone);
     }
 }

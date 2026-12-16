@@ -1,5 +1,6 @@
 package com.stanbic.botswana.assetmonitor.model;
 
+import com.stanbic.botswana.assetmonitor.tenant.TenantContext;
 import jakarta.persistence.*;
 import java.time.Instant;
 
@@ -10,6 +11,9 @@ public class AssetAlert {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "org_id", length = 64)
+    private String orgId = "ORG-STANBIC-BW";
 
     @Column(nullable = false)
     private String alertType; // UNAUTHORISED_MOVEMENT, PREMISES_REMOVAL, MISSING_ASSET, SIGNAL_LOSS
@@ -35,8 +39,18 @@ public class AssetAlert {
     private String resolvedBy;
     private String resolutionNotes;
 
+    @PrePersist
+    public void prePersistTenant() {
+        if (orgId == null || orgId.isBlank()) {
+            orgId = TenantContext.getCurrentTenant();
+        }
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public String getOrgId() { return orgId; }
+    public void setOrgId(String orgId) { this.orgId = orgId; }
 
     public String getAlertType() { return alertType; }
     public void setAlertType(String alertType) { this.alertType = alertType; }

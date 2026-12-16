@@ -3,6 +3,7 @@ package com.stanbic.botswana.assetmonitor.controller;
 import com.stanbic.botswana.assetmonitor.model.*;
 import com.stanbic.botswana.assetmonitor.repository.*;
 import com.stanbic.botswana.assetmonitor.service.LiveMonitoringService;
+import com.stanbic.botswana.assetmonitor.tenant.TenantContext;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
@@ -35,10 +36,13 @@ public class AssetMonitorController {
 
     @GetMapping("/dashboard/summary")
     public Map<String, Object> getDashboardSummary() {
-        List<FixedAsset> assets = assetRepo.findAll();
-        List<ReaderGateway> readers = readerRepo.findAll();
-        List<AssetAlert> openAlerts = alertRepo.findByStatusOrderByTriggeredAtDesc("OPEN");
-        long openExceptions = reconRepo.findAll().stream().filter(e -> !"RESOLVED".equals(e.getStatus())).count();
+        String orgId = TenantContext.getCurrentTenant();
+        List<FixedAsset> assets = assetRepo.findAllForTenant(orgId);
+        List<ReaderGateway> readers = readerRepo.findAllForTenant(orgId);
+        List<AssetAlert> openAlerts = alertRepo.findByStatusForTenantOrderByTriggeredAtDesc("OPEN", orgId);
+        long openExceptions = reconRepo.findAllForTenantOrderByDetectedAtDesc(orgId).stream()
+                .filter(e -> !"RESOLVED".equals(e.getStatus()))
+                .count();
         long onlineAssets = assets.stream().filter(a -> "ONLINE".equals(a.getSignalStatus())).count();
         long inPlaceAssets = assets.stream().filter(a -> "IN_PLACE".equals(a.getTrackingStatus())).count();
         long onlineReaders = readers.stream().filter(r -> "ONLINE".equals(r.getStatus())).count();
@@ -56,11 +60,12 @@ public class AssetMonitorController {
 
     @GetMapping("/assets")
     public List<FixedAsset> getAllAssets() {
-        return assetRepo.findAll();
+        return assetRepo.findAllForTenant(TenantContext.getCurrentTenant());
     }
 
     @PostMapping("/assets")
     public FixedAsset createAsset(@RequestBody FixedAsset asset) {
+        asset.setOrgId(TenantContext.getCurrentTenant());
         if (asset.getSignalStatus() == null) asset.setSignalStatus("ONLINE");
         if (asset.getTrackingStatus() == null) asset.setTrackingStatus("IN_PLACE");
         FixedAsset saved = assetRepo.save(asset);
@@ -74,6 +79,7 @@ public class AssetMonitorController {
     public FixedAsset bindTag(@PathVariable Long id, @RequestBody Map<String, String> body) {
         FixedAsset asset = assetRepo.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Asset not found: " + id));
+        monitoringService.verifyTenantAccess(asset.getOrgId());
         if (body.containsKey("tagType")) asset.setTagType(body.get("tagType"));
         if (body.containsKey("rfidEpc")) asset.setRfidEpc(body.get("rfidEpc"));
         if (body.containsKey("bleBeaconMac")) asset.setBleBeaconMac(body.get("bleBeaconMac"));
@@ -86,12 +92,14 @@ public class AssetMonitorController {
 
     @GetMapping("/zones")
     public List<LocationZone> getAllZones() {
-        return zoneRepo.findAll();
+        String orgId = TenantContext.getCurrentTenant();
+        monitoringService.ensureStarterZonesAndRules(orgId);
+        return zoneRepo.findAllForTenant(orgId);
     }
 
     @GetMapping("/readers")
     public List<ReaderGateway> getAllReaders() {
-        return readerRepo.findAll();
+        return readerRepo.findAllForTenant(TenantContext.getCurrentTenant());
     }
 
     @PostMapping("/telemetry/ingest")
@@ -108,76 +116,5 @@ public class AssetMonitorController {
         String assetTag = payload.get("assetTag");
         monitoringService.simulateScenario(scenario, assetTag);
         return Map.of("status", "OK", "scenario", scenario);
-    }
-
-    @PostMapping("/readers/{id}/toggle-offline")
-    public ReaderGateway toggleReaderOffline(@PathVariable Long id) {
-        ReaderGateway reader = readerRepo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Reader not found: " + id));
-        if ("ONLINE".equals(reader.getStatus())) {
-            reader.setStatus("OFFLINE");
-            reader.setOfflineBufferedCount(3);
-            monitoringService.recordAudit("GATEWAY_OFFLINE", reader.getReaderCode(), reader.getName(),
-                    reader.getZone() != null ? reader.getZone().getFullLocation() : null, null,
-                    "RESILIENCE_MONITOR", "WARNING", "Gateway offline; store-and-forward buffer activated.");
-        } else {
-            int replayed = reader.getOfflineBufferedCount() != null ? reader.getOfflineBufferedCount() : 0;
-            reader.setStatus("ONLINE");
-            reader.setOfflineBufferedCount(0);
-            reader.setLastHeartbeatAt(java.time.Instant.now());
-            monitoringService.recordAudit("GATEWAY_RECONNECTED", reader.getReaderCode(), reader.getName(),
-                    null, reader.getZone() != null ? reader.getZone().getFullLocation() : null,
-                    "RESILIENCE_MONITOR", "INFO", "Gateway reconnected; replayed " + replayed + " buffered events.");
-        }
-        return readerRepo.save(reader);
-    }
-
-    @PostMapping("/assets/{id}/lifecycle-action")
-    public FixedAsset performLifecycleAction(@PathVariable Long id, @RequestBody Map<String, String> body) {
-        FixedAsset asset = assetRepo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Asset not found: " + id));
-        String action = body.getOrDefault("action", "REPAIR");
-        String notes = body.getOrDefault("notes", "");
-        switch (action) {
-            case "MARK_LOST" -> {
-                asset.setTrackingStatus("MISSING");
-                asset.setSignalStatus("SIGNAL_LOST");
-            }
-            case "DISPOSE", "SELL", "DONATE" -> {
-                asset.setTrackingStatus("DISPOSED");
-                asset.setSignalStatus("SIGNAL_LOST");
-            }
-            case "REPAIR", "RESTORE" -> {
-                asset.setTrackingStatus("IN_PLACE");
-                asset.setSignalStatus("ONLINE");
-                asset.setLastSeenAt(java.time.Instant.now());
-            }
-            case "CLONE" -> {
-                FixedAsset clone = new FixedAsset();
-                clone.setAssetTag(asset.getAssetTag() + "-CLN");
-                clone.setAssetName(asset.getAssetName() + " (Copy)");
-                clone.setCategory(asset.getCategory());
-                clone.setSerialNumber(asset.getSerialNumber() + "-C");
-                clone.setTagType("BARCODE_ONLY");
-                clone.setCustodian(asset.getCustodian());
-                clone.setDepartment(asset.getDepartment());
-                clone.setBookValueBwp(asset.getBookValueBwp());
-                clone.setRecordedZone(asset.getRecordedZone());
-                clone.setObservedZone(asset.getObservedZone());
-                clone.setSignalStatus("ONLINE");
-                clone.setTrackingStatus("IN_PLACE");
-                clone.setLastSeenAt(java.time.Instant.now());
-                FixedAsset savedClone = assetRepo.save(clone);
-                monitoringService.recordAudit("ASSET_CLONED", savedClone.getAssetTag(), savedClone.getAssetName(),
-                        null, null, "ADMIN", "INFO", "Cloned from " + asset.getAssetTag());
-                return savedClone;
-            }
-            default -> { }
-        }
-        FixedAsset saved = assetRepo.save(asset);
-        monitoringService.recordAudit("LIFECYCLE_" + action, saved.getAssetTag(), saved.getAssetName(),
-                null, saved.getObservedZone() != null ? saved.getObservedZone().getFullLocation() : null,
-                "ADMIN", "INFO", "Lifecycle action " + action + (notes.isBlank() ? "" : ": " + notes));
-        return saved;
     }
 }

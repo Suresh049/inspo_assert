@@ -3,6 +3,7 @@ package com.stanbic.botswana.assetmonitor.controller;
 import com.stanbic.botswana.assetmonitor.model.*;
 import com.stanbic.botswana.assetmonitor.repository.*;
 import com.stanbic.botswana.assetmonitor.service.LiveMonitoringService;
+import com.stanbic.botswana.assetmonitor.tenant.TenantContext;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
@@ -42,10 +43,11 @@ public class AlertAndReconciliationController {
 
     @GetMapping("/alerts")
     public List<AssetAlert> getAlerts(@RequestParam(required = false) String status) {
+        String orgId = TenantContext.getCurrentTenant();
         if (status != null && !status.isBlank()) {
-            return alertRepo.findByStatusOrderByTriggeredAtDesc(status);
+            return alertRepo.findByStatusForTenantOrderByTriggeredAtDesc(status, orgId);
         }
-        return alertRepo.findAllByOrderByTriggeredAtDesc();
+        return alertRepo.findAllForTenantOrderByTriggeredAtDesc(orgId);
     }
 
     @PatchMapping("/alerts/{id}/status")
@@ -58,13 +60,16 @@ public class AlertAndReconciliationController {
 
     @GetMapping("/alert-rules")
     public List<AlertRule> getRules() {
-        return ruleRepo.findAll();
+        String orgId = TenantContext.getCurrentTenant();
+        monitoringService.ensureStarterZonesAndRules(orgId);
+        return ruleRepo.findAllForTenant(orgId);
     }
 
     @PutMapping("/alert-rules/{id}")
     public AlertRule updateRule(@PathVariable Long id, @RequestBody AlertRule updated) {
         AlertRule rule = ruleRepo.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Rule not found: " + id));
+        monitoringService.verifyTenantAccess(rule.getOrgId());
         rule.setEnabled(updated.isEnabled());
         rule.setSeverity(updated.getSeverity());
         rule.setThresholdSeconds(updated.getThresholdSeconds());
@@ -75,7 +80,7 @@ public class AlertAndReconciliationController {
 
     @GetMapping("/approvals")
     public List<MovementApproval> getApprovals() {
-        return approvalRepo.findAll();
+        return approvalRepo.findAllForTenant(TenantContext.getCurrentTenant());
     }
 
     @PostMapping("/approvals")
@@ -84,8 +89,11 @@ public class AlertAndReconciliationController {
         Long toZoneId = Long.valueOf(body.get("toZoneId").toString());
         FixedAsset asset = assetRepo.findById(assetId).orElseThrow();
         LocationZone toZone = zoneRepo.findById(toZoneId).orElseThrow();
+        monitoringService.verifyTenantAccess(asset.getOrgId());
+        monitoringService.verifyTenantAccess(toZone.getOrgId());
 
         MovementApproval pass = new MovementApproval();
+        pass.setOrgId(TenantContext.getCurrentTenant());
         pass.setPassNumber("GP-SBB-" + (1000 + new Random().nextInt(9000)));
         pass.setAsset(asset);
         pass.setFromZone(asset.getObservedZone() != null ? asset.getObservedZone() : asset.getRecordedZone());
@@ -100,7 +108,7 @@ public class AlertAndReconciliationController {
 
     @GetMapping("/reconciliation")
     public List<ReconciliationException> getReconciliation() {
-        return reconRepo.findAllByOrderByDetectedAtDesc();
+        return reconRepo.findAllForTenantOrderByDetectedAtDesc(TenantContext.getCurrentTenant());
     }
 
     @PostMapping("/reconciliation/run")
@@ -118,17 +126,19 @@ public class AlertAndReconciliationController {
 
     @GetMapping("/audit-trail")
     public List<AuditTrailEvent> getAuditTrail(@RequestParam(required = false) String assetTag) {
+        String orgId = TenantContext.getCurrentTenant();
         if (assetTag != null && !assetTag.isBlank()) {
-            return auditRepo.findByAssetTagOrderByOccurredAtDesc(assetTag);
+            return auditRepo.findByAssetTagForTenantOrderByOccurredAtDesc(assetTag, orgId);
         }
-        return auditRepo.findTop200ByOrderByOccurredAtDesc();
+        return auditRepo.findTop200ForTenantOrderByOccurredAtDesc(orgId);
     }
 
     @GetMapping("/reports/governance")
     public Map<String, Object> getGovernanceReport() {
-        List<FixedAsset> assets = assetRepo.findAll();
-        List<AssetAlert> alerts = alertRepo.findAll();
-        List<ReconciliationException> exceptions = reconRepo.findAll();
+        String orgId = TenantContext.getCurrentTenant();
+        List<FixedAsset> assets = assetRepo.findAllForTenant(orgId);
+        List<AssetAlert> alerts = alertRepo.findAllForTenantOrderByTriggeredAtDesc(orgId);
+        List<ReconciliationException> exceptions = reconRepo.findAllForTenantOrderByDetectedAtDesc(orgId);
 
         Map<String, Long> alertsByType = alerts.stream()
                 .collect(Collectors.groupingBy(AssetAlert::getAlertType, Collectors.counting()));

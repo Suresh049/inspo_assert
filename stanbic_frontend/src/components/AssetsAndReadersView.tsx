@@ -1,49 +1,21 @@
 import React, { useState } from 'react';
-import { Eye, Plus, Radio, RefreshCw, Send, Tag, WifiOff, X } from 'lucide-react';
-import { FixedAsset, LocationZone, OperationalRecord, ReaderGateway } from '../types';
+import { Radio, Tag, Send } from 'lucide-react';
+import { FixedAsset, ReaderGateway } from '../types';
 import { StatusBadge } from './StatusBadge';
 
 interface Props {
   assets: FixedAsset[];
-  zones: LocationZone[];
   readers: ReaderGateway[];
-  operations: OperationalRecord[];
   onBindTag: (id: number, body: { tagType: string; rfidEpc: string; bleBeaconMac: string }) => Promise<void>;
-  onCreateAsset: (asset: Partial<FixedAsset>) => Promise<void>;
-  onLifecycleAction: (id: number, action: string, notes?: string) => Promise<void>;
-  onToggleReaderOffline: (id: number) => Promise<void>;
   onIngestTelemetry: (tagIdentifier: string, readerCode: string, rssi: number) => Promise<void>;
 }
 
-export const AssetsAndReadersView: React.FC<Props> = ({
-  assets,
-  zones,
-  readers,
-  operations,
-  onBindTag,
-  onCreateAsset,
-  onLifecycleAction,
-  onToggleReaderOffline,
-  onIngestTelemetry,
-}) => {
+export const AssetsAndReadersView: React.FC<Props> = ({ assets, readers, onBindTag, onIngestTelemetry }) => {
   const [search, setSearch] = useState('');
   const [editingAsset, setEditingAsset] = useState<FixedAsset | null>(null);
-  const [detailAsset, setDetailAsset] = useState<FixedAsset | null>(null);
-  const [showCreate, setShowCreate] = useState(false);
-
   const [tagType, setTagType] = useState('HYBRID');
   const [rfidEpc, setRfidEpc] = useState('');
   const [bleMac, setBleMac] = useState('');
-
-  // Create Asset state
-  const [newTag, setNewTag] = useState('');
-  const [newName, setNewName] = useState('');
-  const [newCategory, setNewCategory] = useState('IT Equipment');
-  const [newSerial, setNewSerial] = useState('');
-  const [newCustodian, setNewCustodian] = useState('');
-  const [newDept, setNewDept] = useState('IT Operations');
-  const [newCost, setNewCost] = useState(25000);
-  const [newZoneId, setNewZoneId] = useState<number>(zones[0]?.id || 0);
 
   const [simTag, setSimTag] = useState(assets[0]?.assetTag || '');
   const [simReader, setSimReader] = useState(readers[0]?.readerCode || '');
@@ -70,27 +42,6 @@ export const AssetsAndReadersView: React.FC<Props> = ({
     setEditingAsset(null);
   };
 
-  const saveNewAsset = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const zone = zones.find((z) => z.id === (newZoneId || zones[0]?.id)) || null;
-    await onCreateAsset({
-      assetTag: newTag,
-      assetName: newName,
-      category: newCategory,
-      serialNumber: newSerial,
-      tagType: 'BARCODE_ONLY',
-      custodian: newCustodian,
-      department: newDept,
-      bookValueBwp: newCost,
-      recordedZone: zone,
-      observedZone: zone,
-    });
-    setShowCreate(false);
-    setNewTag('');
-    setNewName('');
-    setNewSerial('');
-  };
-
   return (
     <div className="space-y-6">
       {/* Asset Register & Tagging */}
@@ -102,21 +53,13 @@ export const AssetsAndReadersView: React.FC<Props> = ({
             </h3>
             <p className="text-xs text-slate-500">Links existing Stanbic Bank asset tags to UHF RFID EPCs and BLE Beacon MACs.</p>
           </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              placeholder="Search tag, name, or custodian..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="text-xs border border-slate-300 rounded-lg px-3 py-2 w-60"
-            />
-            <button
-              onClick={() => setShowCreate(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#52b847] text-white text-xs font-semibold hover:bg-[#45a33b]"
-            >
-              <Plus className="w-4 h-4" /> Add Asset
-            </button>
-          </div>
+          <input
+            type="text"
+            placeholder="Search tag, name, or custodian..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="text-xs border border-slate-300 rounded-lg px-3 py-2 w-64"
+          />
         </div>
 
         <div className="overflow-x-auto">
@@ -130,7 +73,7 @@ export const AssetsAndReadersView: React.FC<Props> = ({
                 <th className="py-2.5 px-3">Observed Live Location</th>
                 <th className="py-2.5 px-3">Signal</th>
                 <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3">Actions</th>
+                <th className="py-2.5 px-3">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -142,7 +85,7 @@ export const AssetsAndReadersView: React.FC<Props> = ({
                   </td>
                   <td className="py-2.5 px-3">
                     <div className="font-semibold text-[#3da639]">{a.tagType}</div>
-                    <div className="text-[11px] text-slate-500">{a.rfidEpc || a.bleBeaconMac || 'Barcode Only'}</div>
+                    <div className="text-[11px] text-slate-500">{a.rfidEpc || a.bleBeaconMac || 'No active tag'}</div>
                   </td>
                   <td className="py-2.5 px-3">
                     <div className="font-medium text-slate-800">{a.custodian}</div>
@@ -152,10 +95,7 @@ export const AssetsAndReadersView: React.FC<Props> = ({
                   <td className="py-2.5 px-3 font-medium text-slate-800">{a.observedZone?.areaName || '—'}</td>
                   <td className="py-2.5 px-3"><StatusBadge value={a.signalStatus} /></td>
                   <td className="py-2.5 px-3"><StatusBadge value={a.trackingStatus} /></td>
-                  <td className="py-2.5 px-3 space-x-2 whitespace-nowrap">
-                    <button onClick={() => setDetailAsset(a)} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-[#3da639]">
-                      <Eye className="w-3.5 h-3.5" /> 360°
-                    </button>
+                  <td className="py-2.5 px-3">
                     <button onClick={() => openBind(a)} className="text-xs font-semibold text-[#3da639] hover:underline">
                       Bind Tag
                     </button>
@@ -171,7 +111,7 @@ export const AssetsAndReadersView: React.FC<Props> = ({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
           <h3 className="text-base font-bold text-slate-800 flex items-center gap-2 mb-3">
-            <Radio className="w-5 h-5 text-[#4eb849]" /> RFID & BLE Reader Gateways (Store-and-Forward Resilience)
+            <Radio className="w-5 h-5 text-[#3da639]" /> RFID & BLE Reader Gateways
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {readers.map((r) => (
@@ -184,15 +124,7 @@ export const AssetsAndReadersView: React.FC<Props> = ({
                 <div className="text-[11px] text-slate-500 mt-1">
                   {r.technology} • {r.zone?.buildingName} ({r.zone?.areaName})
                 </div>
-                <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-200/70 text-[11px]">
-                  <span className="text-slate-400">IP: {r.ipAddress} • Buffer: <strong>{r.offlineBufferedCount ?? 0}</strong></span>
-                  <button
-                    onClick={() => onToggleReaderOffline(r.id)}
-                    className="inline-flex items-center gap-1 font-semibold text-[#3da639] hover:underline"
-                  >
-                    {r.status === 'ONLINE' ? <><WifiOff className="w-3 h-3" /> Sim Offline</> : <><RefreshCw className="w-3 h-3" /> Reconnect &amp; Replay</>}
-                  </button>
-                </div>
+                <div className="text-[11px] text-slate-400 mt-0.5">IP: {r.ipAddress}</div>
               </div>
             ))}
           </div>
@@ -200,7 +132,7 @@ export const AssetsAndReadersView: React.FC<Props> = ({
 
         <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
           <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3">
-            <Send className="w-4 h-4 text-[#4eb849]" /> Manual Gateway Telemetry Read
+            <Send className="w-4 h-4 text-[#3da639]" /> Manual Gateway Telemetry Read
           </h3>
           <div className="space-y-3 text-xs">
             <div>
@@ -232,87 +164,6 @@ export const AssetsAndReadersView: React.FC<Props> = ({
           </div>
         </div>
       </div>
-
-      {/* Create Asset Modal */}
-      {showCreate && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <form onSubmit={saveNewAsset} className="bg-white rounded-xl p-5 w-full max-w-md space-y-3 shadow-xl text-xs">
-            <h4 className="font-bold text-sm text-slate-900">Register New Fixed Asset</h4>
-            <input required placeholder="Asset Tag (e.g. SBB-FA-00109)" value={newTag} onChange={(e) => setNewTag(e.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2" />
-            <input required placeholder="Asset Name" value={newName} onChange={(e) => setNewName(e.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2" />
-            <div className="grid grid-cols-2 gap-2">
-              <input placeholder="Category" value={newCategory} onChange={(e) => setNewCategory(e.target.value)} className="border border-slate-300 rounded-lg px-3 py-2" />
-              <input placeholder="Serial Number" value={newSerial} onChange={(e) => setNewSerial(e.target.value)} className="border border-slate-300 rounded-lg px-3 py-2" />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <input required placeholder="Custodian" value={newCustodian} onChange={(e) => setNewCustodian(e.target.value)} className="border border-slate-300 rounded-lg px-3 py-2" />
-              <input placeholder="Department" value={newDept} onChange={(e) => setNewDept(e.target.value)} className="border border-slate-300 rounded-lg px-3 py-2" />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <input type="number" placeholder="Book Value (BWP)" value={newCost} onChange={(e) => setNewCost(Number(e.target.value))} className="border border-slate-300 rounded-lg px-3 py-2" />
-              <select value={newZoneId || zones[0]?.id} onChange={(e) => setNewZoneId(Number(e.target.value))} className="border border-slate-300 rounded-lg px-3 py-2">
-                {zones.map((z) => <option key={z.id} value={z.id}>{z.areaName}</option>)}
-              </select>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setShowCreate(false)} className="px-3 py-1.5 border rounded-lg">Cancel</button>
-              <button type="submit" className="px-3 py-1.5 bg-[#52b847] text-white font-semibold rounded-lg hover:bg-[#45a33b]">Create Asset</button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Asset 360° Detail Drawer */}
-      {detailAsset && (
-        <div className="fixed inset-0 bg-black/40 flex justify-end z-50">
-          <div className="bg-white w-full max-w-lg h-full p-5 overflow-y-auto shadow-2xl space-y-4 text-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <div>
-                <div className="text-[11px] font-bold text-[#3da639]">ASSET 360° LIFECYCLE VIEW</div>
-                <h4 className="text-base font-extrabold text-slate-900">{detailAsset.assetTag} — {detailAsset.assetName}</h4>
-              </div>
-              <button onClick={() => setDetailAsset(null)} className="p-1.5 rounded-lg hover:bg-slate-100"><X className="w-4 h-4" /></button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
-              <div><span className="text-slate-500">Category:</span> <strong>{detailAsset.category}</strong></div>
-              <div><span className="text-slate-500">Serial:</span> <strong>{detailAsset.serialNumber}</strong></div>
-              <div><span className="text-slate-500">Custodian:</span> <strong>{detailAsset.custodian}</strong></div>
-              <div><span className="text-slate-500">Department:</span> <strong>{detailAsset.department}</strong></div>
-              <div><span className="text-slate-500">Book Value:</span> <strong>BWP {Number(detailAsset.bookValueBwp || 0).toLocaleString()}</strong></div>
-              <div><span className="text-slate-500">Annual Depr (20%):</span> <strong>BWP {(Number(detailAsset.bookValueBwp || 0) * 0.2).toLocaleString()}</strong></div>
-              <div className="col-span-2"><span className="text-slate-500">Recorded Zone:</span> <strong>{detailAsset.recordedZone?.buildingName} / {detailAsset.recordedZone?.floorName} / {detailAsset.recordedZone?.areaName}</strong></div>
-              <div className="col-span-2"><span className="text-slate-500">Observed Zone:</span> <strong>{detailAsset.observedZone?.buildingName} / {detailAsset.observedZone?.floorName} / {detailAsset.observedZone?.areaName}</strong></div>
-            </div>
-
-            <div>
-              <div className="font-bold text-slate-800 mb-2">Lifecycle Actions (InspoAsset Core)</div>
-              <div className="flex flex-wrap gap-2">
-                <button onClick={async () => { await onLifecycleAction(detailAsset.id, 'REPAIR'); setDetailAsset(null); }} className="px-2.5 py-1.5 rounded bg-[#52b847] text-white font-semibold">Restore / Repair</button>
-                <button onClick={async () => { await onLifecycleAction(detailAsset.id, 'CLONE'); setDetailAsset(null); }} className="px-2.5 py-1.5 rounded border border-slate-300 font-semibold">Clone Asset</button>
-                <button onClick={async () => { await onLifecycleAction(detailAsset.id, 'MARK_LOST'); setDetailAsset(null); }} className="px-2.5 py-1.5 rounded bg-amber-600 text-white font-semibold">Mark Lost</button>
-                <button onClick={async () => { await onLifecycleAction(detailAsset.id, 'DISPOSE'); setDetailAsset(null); }} className="px-2.5 py-1.5 rounded bg-red-600 text-white font-semibold">Dispose</button>
-              </div>
-            </div>
-
-            <div>
-              <div className="font-bold text-slate-800 mb-2">Linked Incidents, Maintenance, Contracts &amp; Audits</div>
-              <div className="space-y-2">
-                {operations.filter((o) => o.assetTag === detailAsset.assetTag).length === 0 ? (
-                  <div className="text-slate-400 italic">No linked operational records.</div>
-                ) : (
-                  operations.filter((o) => o.assetTag === detailAsset.assetTag).map((o) => (
-                    <div key={o.id} className="p-2.5 rounded border border-slate-200 bg-slate-50">
-                      <div className="flex justify-between font-bold"><span>{o.referenceNo} ({o.recordType})</span><StatusBadge value={o.status} /></div>
-                      <div className="text-slate-700 mt-0.5">{o.title}</div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Bind Tag Modal */}
       {editingAsset && (

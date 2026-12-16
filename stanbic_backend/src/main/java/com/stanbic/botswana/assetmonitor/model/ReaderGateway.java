@@ -1,17 +1,23 @@
 package com.stanbic.botswana.assetmonitor.model;
 
+import com.stanbic.botswana.assetmonitor.tenant.TenantContext;
 import jakarta.persistence.*;
 import java.time.Instant;
 
 @Entity
-@Table(name = "reader_gateways")
+@Table(name = "reader_gateways", uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"org_id", "reader_code"})
+})
 public class ReaderGateway {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(name = "org_id", length = 64)
+    private String orgId = "ORG-STANBIC-BW";
+
+    @Column(name = "reader_code", nullable = false)
     private String readerCode;
 
     @Column(nullable = false)
@@ -27,11 +33,20 @@ public class ReaderGateway {
     private String ipAddress;
     private String status; // ONLINE, OFFLINE, DEGRADED
     private Integer rssiThreshold;
-    private Integer offlineBufferedCount = 0;
     private Instant lastHeartbeatAt;
+
+    @PrePersist
+    public void prePersistTenant() {
+        if (orgId == null || orgId.isBlank()) {
+            orgId = TenantContext.getCurrentTenant();
+        }
+    }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public String getOrgId() { return orgId; }
+    public void setOrgId(String orgId) { this.orgId = orgId; }
 
     public String getReaderCode() { return readerCode; }
     public void setReaderCode(String readerCode) { this.readerCode = readerCode; }
@@ -56,7 +71,4 @@ public class ReaderGateway {
 
     public Instant getLastHeartbeatAt() { return lastHeartbeatAt; }
     public void setLastHeartbeatAt(Instant lastHeartbeatAt) { this.lastHeartbeatAt = lastHeartbeatAt; }
-
-    public Integer getOfflineBufferedCount() { return offlineBufferedCount; }
-    public void setOfflineBufferedCount(Integer offlineBufferedCount) { this.offlineBufferedCount = offlineBufferedCount; }
 }

@@ -1,18 +1,26 @@
 package com.stanbic.botswana.assetmonitor.model;
 
+import com.stanbic.botswana.assetmonitor.tenant.TenantContext;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
 
 @Entity
-@Table(name = "fixed_assets")
+@Table(name = "fixed_assets", uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"org_id", "asset_tag"}),
+        @UniqueConstraint(columnNames = {"org_id", "rfid_epc"}),
+        @UniqueConstraint(columnNames = {"org_id", "ble_beacon_mac"})
+})
 public class FixedAsset {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(name = "org_id", length = 64)
+    private String orgId = "ORG-STANBIC-BW";
+
+    @Column(name = "asset_tag", nullable = false)
     private String assetTag; // Existing bank fixed asset tag (e.g., SBB-FA-00101)
 
     @Column(nullable = false)
@@ -23,9 +31,9 @@ public class FixedAsset {
 
     // Live Tagging Integration (EOI 2.1)
     private String tagType; // UHF_RFID, BLE_BEACON, HYBRID, BARCODE_ONLY
-    @Column(unique = true)
+    @Column(name = "rfid_epc")
     private String rfidEpc;
-    @Column(unique = true)
+    @Column(name = "ble_beacon_mac")
     private String bleBeaconMac;
 
     // Fixed Asset Register Ownership (EOI 2.4)
@@ -49,8 +57,18 @@ public class FixedAsset {
     private String signalStatus; // ONLINE, WEAK, SIGNAL_LOST
     private String trackingStatus; // IN_PLACE, IN_TRANSIT, UNAUTHORISED_MOVE, REMOVED_FROM_PREMISES, MISSING
 
+    @PrePersist
+    public void prePersistTenant() {
+        if (orgId == null || orgId.isBlank()) {
+            orgId = TenantContext.getCurrentTenant();
+        }
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public String getOrgId() { return orgId; }
+    public void setOrgId(String orgId) { this.orgId = orgId; }
 
     public String getAssetTag() { return assetTag; }
     public void setAssetTag(String assetTag) { this.assetTag = assetTag; }

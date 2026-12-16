@@ -1,16 +1,22 @@
 package com.stanbic.botswana.assetmonitor.model;
 
+import com.stanbic.botswana.assetmonitor.tenant.TenantContext;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "location_zones")
+@Table(name = "location_zones", uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"org_id", "zone_code"})
+})
 public class LocationZone {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(name = "org_id", length = 64)
+    private String orgId = "ORG-STANBIC-BW";
+
+    @Column(name = "zone_code", nullable = false)
     private String zoneCode;
 
     @Column(nullable = false)
@@ -26,8 +32,18 @@ public class LocationZone {
     private boolean restricted;
     private boolean externalPremises;
 
+    @PrePersist
+    public void prePersistTenant() {
+        if (orgId == null || orgId.isBlank()) {
+            orgId = TenantContext.getCurrentTenant();
+        }
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public String getOrgId() { return orgId; }
+    public void setOrgId(String orgId) { this.orgId = orgId; }
 
     public String getZoneCode() { return zoneCode; }
     public void setZoneCode(String zoneCode) { this.zoneCode = zoneCode; }

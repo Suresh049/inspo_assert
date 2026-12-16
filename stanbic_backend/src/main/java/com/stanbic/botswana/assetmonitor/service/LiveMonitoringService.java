@@ -2,13 +2,15 @@ package com.stanbic.botswana.assetmonitor.service;
 
 import com.stanbic.botswana.assetmonitor.model.*;
 import com.stanbic.botswana.assetmonitor.repository.*;
+import com.stanbic.botswana.assetmonitor.tenant.TenantContext;
+import com.stanbic.botswana.assetmonitor.tenant.TenantOrganizationRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 
@@ -23,6 +25,7 @@ public class LiveMonitoringService {
     private final MovementApprovalRepository approvalRepo;
     private final ReconciliationExceptionRepository reconRepo;
     private final AuditTrailEventRepository auditRepo;
+    private final TenantOrganizationRepository tenantRepo;
     private final SimpMessagingTemplate messagingTemplate;
 
     @Value("${app.simulator.enabled:true}")
@@ -39,6 +42,7 @@ public class LiveMonitoringService {
             MovementApprovalRepository approvalRepo,
             ReconciliationExceptionRepository reconRepo,
             AuditTrailEventRepository auditRepo,
+            TenantOrganizationRepository tenantRepo,
             SimpMessagingTemplate messagingTemplate) {
         this.assetRepo = assetRepo;
         this.zoneRepo = zoneRepo;
@@ -48,14 +52,43 @@ public class LiveMonitoringService {
         this.approvalRepo = approvalRepo;
         this.reconRepo = reconRepo;
         this.auditRepo = auditRepo;
+        this.tenantRepo = tenantRepo;
         this.messagingTemplate = messagingTemplate;
     }
 
     @Transactional
+    public void ensureStarterZonesAndRules(String orgId) {
+        if (orgId == null || orgId.isBlank() || TenantContext.DEFAULT_TENANT.equals(orgId)) {
+            return;
+        }
+        if (!tenantRepo.existsById(orgId)) {
+            return;
+        }
+        if (zoneRepo.countForTenant(orgId) == 0) {
+            LocationZone mainHall = starterZone(orgId, "HQ-GF-MAIN", "Main Operations Building", "Ground Floor", "Main Reception & Operations", false, false, false);
+            LocationZone serverRoom = starterZone(orgId, "HQ-L1-IT", "Main Operations Building", "Level 1", "IT & Server Room", false, true, false);
+            LocationZone exitGate = starterZone(orgId, "HQ-EXT-GATE", "Main Operations Building", "Perimeter", "Main Security Exit Gate", true, true, false);
+            zoneRepo.saveAll(List.of(mainHall, serverRoom, exitGate));
+        }
+        if (ruleRepo.findAllForTenant(orgId).isEmpty()) {
+            ruleRepo.saveAll(List.of(
+                    starterRule(orgId, "UNAUTHORISED_MOVEMENT", "Unauthorised Asset Movement", "Trigger when an asset moves between zones without an approved movement pass.", "CRITICAL", true, 0),
+                    starterRule(orgId, "PREMISES_REMOVAL", "Removal from Designated Premises", "Trigger when an asset crosses an exit gate or external perimeter without clearance.", "CRITICAL", true, 0),
+                    starterRule(orgId, "MISSING_ASSET", "Missing Asset Detection", "Trigger when an asset has not been seen for longer than the verification window.", "HIGH", true, 86400),
+                    starterRule(orgId, "SIGNAL_LOSS", "Tracking Signal Loss", "Trigger when a BLE/RFID tag heartbeat times out.", "MEDIUM", true, 1800)
+            ));
+        }
+    }
+
+    @Transactional
     public Map<String, Object> ingestTagRead(String tagIdentifier, String readerCode, Integer rssi, String actor) {
-        FixedAsset asset = findAssetByAnyTag(tagIdentifier)
+        String currentTenant = TenantContext.getCurrentTenant();
+        FixedAsset asset = findAssetByAnyTag(tagIdentifier, currentTenant)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown tag identifier: " + tagIdentifier));
-        ReaderGateway reader = readerRepo.findByReaderCode(readerCode)
+        String effectiveOrgId = normalizeOrgId(asset.getOrgId());
+
+        ReaderGateway reader = readerRepo.findByReaderCodeForTenant(readerCode, effectiveOrgId)
+                .or(() -> readerRepo.findByReaderCode(readerCode))
                 .orElseThrow(() -> new IllegalArgumentException("Unknown reader gateway: " + readerCode));
 
         Instant now = Instant.now();
@@ -97,7 +130,7 @@ public class LiveMonitoringService {
                         "Unauthorised movement of " + asset.getAssetTag() + " from " + fromLoc + " to " + toLoc);
             }
 
-            recordAudit("LOCATION_CHANGE", asset.getAssetTag(), asset.getAssetName(),
+            recordAuditForTenant(effectiveOrgId, "LOCATION_CHANGE", asset.getAssetTag(), asset.getAssetName(),
                     fromLoc, toLoc, actor != null ? actor : reader.getReaderCode(),
                     "IN_PLACE".equals(asset.getTrackingStatus()) ? "INFO" : "WARNING",
                     "Detected by " + reader.getName() + " (RSSI " + asset.getLastRssi() + " dBm)");
@@ -123,17 +156,21 @@ public class LiveMonitoringService {
 
     @Transactional
     public void simulateScenario(String scenario, String assetTag) {
-        List<FixedAsset> assets = assetRepo.findAll();
+        String orgId = TenantContext.getCurrentTenant();
+        List<FixedAsset> assets = assetRepo.findAllForTenant(orgId);
         if (assets.isEmpty()) return;
 
         FixedAsset target = (assetTag != null && !assetTag.isBlank())
-                ? assetRepo.findByAssetTag(assetTag).orElse(assets.get(0))
+                ? assetRepo.findByAssetTagForTenant(assetTag, orgId).orElse(assets.get(0))
                 : assets.get(random.nextInt(assets.size()));
 
-        List<ReaderGateway> readers = readerRepo.findAll();
+        List<ReaderGateway> readers = readerRepo.findAllForTenant(orgId);
 
         switch (scenario) {
             case "UNAUTHORISED_MOVE" -> {
+                if (readers.isEmpty()) {
+                    throw new IllegalArgumentException("No reader gateways configured for tenant " + orgId);
+                }
                 ReaderGateway alt = readers.stream()
                         .filter(r -> !r.getZone().isExternalPremises() && !r.getZone().isExitGate())
                         .filter(r -> target.getObservedZone() == null || !Objects.equals(r.getZone().getId(), target.getObservedZone().getId()))
@@ -141,6 +178,9 @@ public class LiveMonitoringService {
                 ingestTagRead(target.getAssetTag(), alt.getReaderCode(), -58, "SIMULATOR");
             }
             case "PREMISES_REMOVAL" -> {
+                if (readers.isEmpty()) {
+                    throw new IllegalArgumentException("No reader gateways configured for tenant " + orgId);
+                }
                 ReaderGateway exitReader = readers.stream()
                         .filter(r -> r.getZone().isExitGate() || r.getZone().isExternalPremises())
                         .findFirst().orElse(readers.get(0));
@@ -168,6 +208,9 @@ public class LiveMonitoringService {
                 broadcastLiveEvent("MISSING_ASSET", "Asset marked MISSING: " + target.getAssetTag(), target);
             }
             case "RESTORE_IN_PLACE" -> {
+                if (readers.isEmpty()) {
+                    throw new IllegalArgumentException("No reader gateways configured for tenant " + orgId);
+                }
                 LocationZone home = target.getRecordedZone();
                 if (home != null) {
                     ReaderGateway homeReader = readers.stream()
@@ -184,8 +227,9 @@ public class LiveMonitoringService {
     @Transactional
     public void scheduledHeartbeatAndCheck() {
         if (!simulatorEnabled) return;
-        List<FixedAsset> assets = assetRepo.findAll();
-        List<ReaderGateway> readers = readerRepo.findAll();
+        String orgId = TenantContext.getCurrentTenant();
+        List<FixedAsset> assets = assetRepo.findAllForTenant(orgId);
+        List<ReaderGateway> readers = readerRepo.findAllForTenant(orgId);
         if (assets.isEmpty() || readers.isEmpty()) return;
 
         // Refresh a random in-place asset's heartbeat so live dashboard stays dynamic
@@ -203,7 +247,7 @@ public class LiveMonitoringService {
         }
 
         // Check signal loss rules
-        ruleRepo.findByRuleType("SIGNAL_LOSS").ifPresent(rule -> {
+        ruleRepo.findByRuleTypeForTenant("SIGNAL_LOSS", orgId).ifPresent(rule -> {
             if (!rule.isEnabled() || rule.getThresholdSeconds() == null) return;
             Instant cutoff = Instant.now().minusSeconds(rule.getThresholdSeconds());
             for (FixedAsset a : assets) {
@@ -223,7 +267,8 @@ public class LiveMonitoringService {
 
     @Transactional
     public List<ReconciliationException> runReconciliation() {
-        List<FixedAsset> assets = assetRepo.findAll();
+        String orgId = TenantContext.getCurrentTenant();
+        List<FixedAsset> assets = assetRepo.findAllForTenant(orgId);
         List<ReconciliationException> created = new ArrayList<>();
         for (FixedAsset a : assets) {
             if (a.getRecordedZone() != null && a.getObservedZone() != null
@@ -242,6 +287,8 @@ public class LiveMonitoringService {
     public ReconciliationException resolveReconciliation(Long id, String action, String investigator, String notes) {
         ReconciliationException ex = reconRepo.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Exception not found: " + id));
+        verifyTenantAccess(ex.getOrgId());
+
         ex.setStatus("RESOLVED");
         ex.setResolvedAt(Instant.now());
         ex.setInvestigator(investigator);
@@ -261,7 +308,7 @@ public class LiveMonitoringService {
             assetRepo.save(asset);
         }
 
-        recordAudit("RECONCILIATION_RESOLVED", asset.getAssetTag(), asset.getAssetName(),
+        recordAuditForTenant(normalizeOrgId(ex.getOrgId()), "RECONCILIATION_RESOLVED", asset.getAssetTag(), asset.getAssetName(),
                 ex.getObservedLocation(), ex.getRecordedLocation(), investigator, "INFO",
                 "Resolved with action " + action + ": " + notes);
 
@@ -274,12 +321,14 @@ public class LiveMonitoringService {
     public AssetAlert updateAlertStatus(Long id, String status, String resolvedBy, String notes) {
         AssetAlert alert = alertRepo.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Alert not found: " + id));
+        verifyTenantAccess(alert.getOrgId());
+
         alert.setStatus(status);
         if ("RESOLVED".equals(status)) {
             alert.setResolvedAt(Instant.now());
             alert.setResolvedBy(resolvedBy);
             alert.setResolutionNotes(notes);
-            recordAudit("ALERT_RESOLVED", alert.getAsset().getAssetTag(), alert.getAsset().getAssetName(),
+            recordAuditForTenant(normalizeOrgId(alert.getOrgId()), "ALERT_RESOLVED", alert.getAsset().getAssetTag(), alert.getAsset().getAssetName(),
                     alert.getFromLocation(), alert.getToLocation(), resolvedBy, "INFO",
                     "Alert " + alert.getAlertType() + " resolved: " + notes);
         }
@@ -288,10 +337,31 @@ public class LiveMonitoringService {
         return saved;
     }
 
-    private Optional<FixedAsset> findAssetByAnyTag(String tag) {
-        return assetRepo.findByAssetTag(tag)
-                .or(() -> assetRepo.findByRfidEpc(tag))
-                .or(() -> assetRepo.findByBleBeaconMac(tag));
+    public void verifyTenantAccess(String entityOrgId) {
+        String current = TenantContext.getCurrentTenant();
+        String normalizedEntity = normalizeOrgId(entityOrgId);
+        if (!Objects.equals(current, normalizedEntity)) {
+            throw new AccessDeniedException("Resource belongs to a different tenant organization");
+        }
+    }
+
+    private String normalizeOrgId(String orgId) {
+        return (orgId == null || orgId.isBlank()) ? TenantContext.DEFAULT_TENANT : orgId;
+    }
+
+    private Optional<FixedAsset> findAssetByAnyTag(String tag, String currentTenant) {
+        Optional<FixedAsset> scoped = assetRepo.findByAssetTagForTenant(tag, currentTenant)
+                .or(() -> assetRepo.findByRfidEpcForTenant(tag, currentTenant))
+                .or(() -> assetRepo.findByBleBeaconMacForTenant(tag, currentTenant));
+        if (scoped.isPresent()) {
+            return scoped;
+        }
+        if (TenantContext.DEFAULT_TENANT.equals(currentTenant)) {
+            return assetRepo.findByAssetTag(tag)
+                    .or(() -> assetRepo.findByRfidEpc(tag))
+                    .or(() -> assetRepo.findByBleBeaconMac(tag));
+        }
+        return Optional.empty();
     }
 
     private boolean isMovementApproved(FixedAsset asset, LocationZone destination) {
@@ -303,12 +373,14 @@ public class LiveMonitoringService {
     }
 
     private void triggerAlert(FixedAsset asset, String alertType, String fromLoc, String toLoc, String message) {
-        AlertRule rule = ruleRepo.findByRuleType(alertType).orElse(null);
+        String orgId = normalizeOrgId(asset.getOrgId());
+        AlertRule rule = ruleRepo.findByRuleTypeForTenant(alertType, orgId).orElse(null);
         if (rule != null && !rule.isEnabled()) return;
         if (alertRepo.existsByAssetIdAndAlertTypeAndStatusNot(asset.getId(), alertType, "RESOLVED")) {
             return;
         }
         AssetAlert alert = new AssetAlert();
+        alert.setOrgId(orgId);
         alert.setAlertType(alertType);
         alert.setSeverity(rule != null ? rule.getSeverity() : "HIGH");
         alert.setAsset(asset);
@@ -319,7 +391,7 @@ public class LiveMonitoringService {
         alert.setTriggeredAt(Instant.now());
         alertRepo.save(alert);
 
-        recordAudit("ALERT_TRIGGERED", asset.getAssetTag(), asset.getAssetName(),
+        recordAuditForTenant(orgId, "ALERT_TRIGGERED", asset.getAssetTag(), asset.getAssetName(),
                 fromLoc, toLoc, "ALERT_ENGINE", alert.getSeverity(), message);
         broadcastLiveEvent("ALERT_TRIGGERED", message, alert);
     }
@@ -328,7 +400,9 @@ public class LiveMonitoringService {
         if (reconRepo.existsByAssetIdAndStatusNot(asset.getId(), "RESOLVED")) {
             return null;
         }
+        String orgId = normalizeOrgId(asset.getOrgId());
         ReconciliationException ex = new ReconciliationException();
+        ex.setOrgId(orgId);
         ex.setAsset(asset);
         ex.setExceptionType(exceptionType);
         ex.setRecordedLocation(asset.getRecordedZone() != null ? asset.getRecordedZone().getFullLocation() : "Unassigned");
@@ -339,7 +413,7 @@ public class LiveMonitoringService {
         ex.setDetectedAt(Instant.now());
         ReconciliationException saved = reconRepo.save(ex);
 
-        recordAudit("RECONCILIATION_FLAGGED", asset.getAssetTag(), asset.getAssetName(),
+        recordAuditForTenant(orgId, "RECONCILIATION_FLAGGED", asset.getAssetTag(), asset.getAssetName(),
                 ex.getRecordedLocation(), ex.getObservedLocation(), "RECONCILIATION_ENGINE", "WARNING",
                 "Flagged " + exceptionType + " for custodian " + asset.getCustodian());
         return saved;
@@ -347,7 +421,14 @@ public class LiveMonitoringService {
 
     public void recordAudit(String eventType, String assetTag, String assetName,
                             String fromLoc, String toLoc, String actor, String severity, String details) {
+        recordAuditForTenant(TenantContext.getCurrentTenant(), eventType, assetTag, assetName,
+                fromLoc, toLoc, actor, severity, details);
+    }
+
+    public void recordAuditForTenant(String orgId, String eventType, String assetTag, String assetName,
+                                     String fromLoc, String toLoc, String actor, String severity, String details) {
         AuditTrailEvent ev = new AuditTrailEvent();
+        ev.setOrgId(normalizeOrgId(orgId));
         ev.setOccurredAt(Instant.now());
         ev.setEventType(eventType);
         ev.setAssetTag(assetTag);
@@ -358,6 +439,35 @@ public class LiveMonitoringService {
         ev.setSeverity(severity);
         ev.setDetails(details);
         auditRepo.save(ev);
+    }
+
+    private LocationZone starterZone(String orgId, String code, String building, String floor, String area,
+                                     boolean exitGate, boolean restricted, boolean external) {
+        LocationZone z = new LocationZone();
+        z.setOrgId(orgId);
+        z.setZoneCode(code);
+        z.setBuildingName(building);
+        z.setFloorName(floor);
+        z.setAreaName(area);
+        z.setExitGate(exitGate);
+        z.setRestricted(restricted);
+        z.setExternalPremises(external);
+        return z;
+    }
+
+    private AlertRule starterRule(String orgId, String type, String name, String desc, String sev,
+                                  boolean enabled, int threshold) {
+        AlertRule r = new AlertRule();
+        r.setOrgId(orgId);
+        r.setRuleType(type);
+        r.setName(name);
+        r.setDescription(desc);
+        r.setSeverity(sev);
+        r.setEnabled(enabled);
+        r.setThresholdSeconds(threshold);
+        r.setNotifySecurityDesk(true);
+        r.setNotifyCustodian(true);
+        return r;
     }
 
     private void broadcastLiveEvent(String type, String summary, Object payload) {

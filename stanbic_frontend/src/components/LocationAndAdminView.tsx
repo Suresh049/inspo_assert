@@ -40,7 +40,7 @@ export const LocationAndAdminView: React.FC<Props> = ({ mode, zones, onCreateZon
 
         <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
           <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-[#0033A1]" /> Data Retention & Operational Resilience
+            <ShieldCheck className="w-5 h-5 text-[#3da639]" /> Data Retention & Operational Resilience
           </h3>
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div>
@@ -68,7 +68,7 @@ export const LocationAndAdminView: React.FC<Props> = ({ mode, zones, onCreateZon
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch lg:min-h-[calc(100vh-80px)]">
       <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
         <h3 className="text-base font-bold text-slate-800 flex items-center gap-2 mb-3">
           <MapPin className="w-5 h-5 text-[#72c052]" /> Location Master (Building → Floor → Designated Area)

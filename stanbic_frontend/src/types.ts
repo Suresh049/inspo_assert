@@ -19,7 +19,6 @@ export interface ReaderGateway {
   ipAddress: string;
   status: string;
   rssiThreshold: number;
-  offlineBufferedCount?: number;
   lastHeartbeatAt: string;
 }
 
@@ -143,5 +142,73 @@ export interface OperationalRecord {
   amountBwp: number;
   recordDate?: string;
   dueDate?: string;
+}
+
+export interface TenantOrganization {
+  orgId: string;
+  orgName: string;
+  description?: string | null;
+  email?: string | null;
+  phoneNo?: string | null;
+  website?: string | null;
+  industry?: string | null;
+  employeeRange?: string | null;
+  plan: 'TRIAL' | 'STANDARD' | 'ENTERPRISE';
+  currency?: string | null;
+  dateFormat?: string | null;
+  timezone?: string | null;
+  addressLine?: string | null;
+  city?: string | null;
+  country?: string | null;
+  active: boolean;
+  trialEndsAt?: string | null;
+  createdAt?: string | null;
+}
+
+export interface OrganizationFeatureConfig {
+  id: number;
+  orgId: string;
+  featureCode: string;
+  enabled: boolean;
+  configJson?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface AppUserRecord {
+  id: number;
+  orgId: string;
+  email: string;
+  fullName: string;
+  initials: string;
+  phoneNo?: string | null;
+  department?: string | null;
+  role: 'SYSTEM_ADMIN' | 'SECURITY_OPS' | 'AUDIT_OFFICER' | 'FACILITIES_MANAGER';
+  mfaEnabled: boolean;
+  active: boolean;
+  language?: string | null;
+  dateFormat?: string | null;
+  timezone?: string | null;
+  lastLoginAt?: string | null;
+}
+
+export interface UserSessionRecord {
+  sessionId: string;
+  userId: number | string;
+  orgId: string;
+  email: string;
+  status: 'ACTIVE' | 'EXPIRED' | 'REVOKED' | string;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  createdAt: string;
+  lastActivityAt?: string | null;
+  expiresAt: string;
+}
+
+export interface RetentionPolicyRecord {
+  orgId: string;
+  telemetryDays: number;
+  auditDays: number;
+  updatedBy?: string | null;
+  updatedAt?: string | null;
 }
 
