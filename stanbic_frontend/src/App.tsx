@@ -529,7 +529,7 @@ export default function App() {
                 </svg>
               </div>
               <div className={`leading-tight ${sidebarOpen ? 'block' : 'lg:hidden'}`}>
-                <div className="text-xs font-extrabold text-slate-800 tracking-wide whitespace-nowrap">STANBIC ASSET</div>
+                <div className="text-xs font-extrabold text-slate-800 tracking-wide whitespace-nowrap">INSPOASSET</div>
                 <div className="text-[10px] font-medium text-slate-500 hidden sm:block whitespace-nowrap">Live Fixed Asset Monitoring</div>
               </div>
             </div>
@@ -1068,7 +1068,7 @@ export default function App() {
 
           {/* Footer (inspoasset template) - removed
           <footer className="bg-white border-t border-slate-200 px-6 py-3 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
-            <div>© {new Date().getFullYear()} Stanbic Bank Botswana • Powered by InspoAsset / Asatrax</div>
+            <div>© {new Date().getFullYear()} INSPOASSET • Powered by InspoAsset / Asatrax</div>
             <div className="flex gap-4">
               <span>EOI Live Fixed Asset Monitoring</span>
               <span>PostgreSQL + Spring Boot + React</span>

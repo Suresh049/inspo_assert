@@ -231,7 +231,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </svg>
             </div>
             <div className="leading-tight">
-              <div className="text-xs font-extrabold text-slate-800 tracking-wide">STANBIC ASSET</div>
+              <div className="text-xs font-extrabold text-slate-800 tracking-wide">INSPOASSET</div>
               <div className="text-[10px] font-medium text-slate-500">Live Fixed Asset Monitoring</div>
             </div>
           </div>

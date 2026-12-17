@@ -463,7 +463,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
           </div>
           <div>
             <div className="text-sm font-bold tracking-wider uppercase text-slate-900">
-              Stanbic Bank Botswana
+              INSPOASSET
             </div>
             <div className="text-[11px] font-semibold text-[#3da639]">
               InspoAsset EOI • Live Fixed Asset Monitor
@@ -941,7 +941,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                             type="text"
                             value={orgName}
                             onChange={(e) => setOrgName(e.target.value)}
-                            placeholder="Stanbic Bank Botswana"
+                            placeholder="INSPOASSET"
                             aria-invalid={Boolean(fieldErrors.orgName)}
                             className="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4eb849]"
                           />
@@ -1432,7 +1432,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                   <Shield className="w-3 h-3 text-[#4eb849]" aria-hidden="true" />
                   EOI Sec 3 Compliant
                 </span>
-                <span>© {new Date().getFullYear()} Stanbic Bank Botswana</span>
+                <span>© {new Date().getFullYear()} INSPOASSET</span>
               </div>
             </>
           )}
