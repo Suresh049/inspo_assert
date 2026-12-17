@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import {
   Activity,
+  AlertTriangle,
   Archive,
   ArrowLeftRight,
   BarChart3,
@@ -10,6 +11,7 @@ import {
   CheckSquare,
   ClipboardCheck,
   FileText,
+  Gavel,
   Hammer,
   Lock,
   MapPin,
@@ -17,6 +19,7 @@ import {
   QrCode,
   ScrollText,
   ShieldAlert,
+  ShieldCheck,
   Tag,
   UserCog,
   Users,
@@ -32,8 +35,12 @@ export type PageId =
   | 'reconciliation'
   | 'audit-inspections'
   | 'maintenance'
+  | 'incidents'
   | 'contracts'
+  | 'insurance'
   | 'disposal'
+  | 'bidders'
+  | 'auctions'
   | 'locations'
   | 'audit-reports'
   | 'security'
@@ -85,8 +92,12 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'audit-inspections', label: 'Inspections', icon: ClipboardCheck },
       { id: 'maintenance', label: 'Maintenance', icon: Hammer },
+      { id: 'incidents', label: 'Incidents', icon: AlertTriangle },
       { id: 'contracts', label: 'Contracts', icon: ScrollText },
+      { id: 'insurance', label: 'Insurance', icon: ShieldCheck },
       { id: 'disposal', label: 'Disposal', icon: Archive },
+      { id: 'bidders', label: 'Bidders', icon: Gavel },
+      { id: 'auctions', label: 'Auctions', icon: Hammer },
     ],
   },
   {
@@ -126,8 +137,12 @@ export const PAGE_ROUTES: Record<PageId, string> = {
   custody: '/custody',
   'audit-inspections': '/audit-inspections',
   maintenance: '/maintenance',
+  incidents: '/incidents',
   contracts: '/contracts',
+  insurance: '/insurance',
   disposal: '/disposal',
+  bidders: '/bidders',
+  auctions: '/auctions',
   'audit-reports': '/audit-reports',
   locations: '/locations',
   tenant: '/tenant',

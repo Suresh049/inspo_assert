@@ -2,9 +2,12 @@ import type {
   AlertRule,
   AppUserRecord,
   AssetAlert,
+  AuctionRecord,
   AuditTrailEvent,
+  BidderRecord,
   DashboardSummary,
   FixedAsset,
+  InsurancePolicyRecord,
   LocationZone,
   MovementApproval,
   OperationalRecord,
@@ -113,6 +116,17 @@ function extractErrorMessage(status: number, bodyText: string): string {
   return trimmed;
 }
 
+const PUBLIC_AUTH_PATHS = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/verify-otp',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  '/auth/activate',
+  '/auth/resend-activation',
+  '/auth/health',
+];
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const headers = new Headers(options?.headers);
   if (!headers.has('Content-Type') && !(options?.body instanceof FormData)) {
@@ -120,6 +134,19 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   }
 
   const { token, orgId } = readStoredAuthHeaders();
+  const isPublicPath = PUBLIC_AUTH_PATHS.some((p) => path.startsWith(p));
+
+  if (!isPublicPath && !token) {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent(AUTH_UNAUTHORIZED_EVENT, {
+          detail: { path, status: 401, message: 'Authentication required' },
+        }),
+      );
+    }
+    throw new Error('Authentication required');
+  }
+
   if (token && !headers.has('Authorization')) {
     headers.set('Authorization', `Bearer ${token}`);
   }
@@ -142,10 +169,9 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (!res.ok) {
     const message = extractErrorMessage(res.status, rawText);
     if (
-      res.status === 401 &&
+      (res.status === 401 || res.status === 403) &&
       typeof window !== 'undefined' &&
-      !path.startsWith('/auth/login') &&
-      !path.startsWith('/auth/verify-otp')
+      !isPublicPath
     ) {
       window.dispatchEvent(
         new CustomEvent(AUTH_UNAUTHORIZED_EVENT, {
@@ -239,6 +265,39 @@ export const api = {
     }),
   updateOperationStatus: (id: number, status: string) =>
     request<OperationalRecord>(`/operations/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+  getBidders: () => request<BidderRecord[]>('/bidders'),
+  createBidder: (bidder: BidderRecord) =>
+    request<BidderRecord>('/bidders', {
+      method: 'POST',
+      body: JSON.stringify(bidder),
+    }),
+  updateBidderStatus: (id: number, status: string) =>
+    request<BidderRecord>(`/bidders/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+  getAuctions: () => request<AuctionRecord[]>('/auctions'),
+  createAuction: (auction: AuctionRecord) =>
+    request<AuctionRecord>('/auctions', {
+      method: 'POST',
+      body: JSON.stringify(auction),
+    }),
+  updateAuctionStatus: (id: number, status: string) =>
+    request<AuctionRecord>(`/auctions/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+  getInsurancePolicies: () => request<InsurancePolicyRecord[]>('/insurance'),
+  createInsurancePolicy: (policy: InsurancePolicyRecord) =>
+    request<InsurancePolicyRecord>('/insurance', {
+      method: 'POST',
+      body: JSON.stringify(policy),
+    }),
+  updateInsurancePolicyStatus: (id: number, status: string) =>
+    request<InsurancePolicyRecord>(`/insurance/${id}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status }),
     }),

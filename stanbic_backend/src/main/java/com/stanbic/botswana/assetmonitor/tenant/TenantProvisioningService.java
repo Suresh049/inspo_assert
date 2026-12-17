@@ -1,6 +1,9 @@
 package com.stanbic.botswana.assetmonitor.tenant;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -12,24 +15,30 @@ import java.util.Map;
 @Service
 public class TenantProvisioningService {
 
+    private static final Logger log = LoggerFactory.getLogger(TenantProvisioningService.class);
+
     private final OrganizationFeatureConfigRepository featureRepo;
     private final RetentionPolicyRepository retentionRepo;
+    private final JdbcTemplate jdbcTemplate;
     private final int defaultTelemetryDays;
     private final int defaultAuditDays;
 
     public TenantProvisioningService(
             OrganizationFeatureConfigRepository featureRepo,
             RetentionPolicyRepository retentionRepo,
+            JdbcTemplate jdbcTemplate,
             @Value("${app.retention.telemetry-days:90}") int defaultTelemetryDays,
             @Value("${app.retention.audit-days:2555}") int defaultAuditDays) {
         this.featureRepo = featureRepo;
         this.retentionRepo = retentionRepo;
+        this.jdbcTemplate = jdbcTemplate;
         this.defaultTelemetryDays = defaultTelemetryDays;
         this.defaultAuditDays = defaultAuditDays;
     }
 
     public List<OrganizationFeatureConfig> provisionDefaultsForOrganization(String orgId, String plan, String actorEmail) {
         String normalizedPlan = normalizePlan(plan);
+        ensureTenantSchemaAndTables(orgId, normalizedPlan);
         List<OrganizationFeatureConfig> existing = featureRepo.findByOrgIdOrderByFeatureCodeAsc(orgId);
         if (existing.isEmpty()) {
             Map<String, Boolean> defaults = defaultFeaturesForPlan(normalizedPlan);
@@ -101,5 +110,41 @@ public class TenantProvisioningService {
             case "STANDARD" -> 1095;
             default -> defaultAuditDays;
         };
+    }
+    private void ensureTenantSchemaAndTables(String orgId, String plan) {
+        String schemaName = toSafeSchemaName(orgId);
+        try {
+            jdbcTemplate.execute("CREATE SCHEMA IF NOT EXISTS " + schemaName);
+            jdbcTemplate.execute(
+                    "CREATE TABLE IF NOT EXISTS " + schemaName + ".tenant_metadata ("
+                            + "id BIGSERIAL PRIMARY KEY, "
+                            + "org_id VARCHAR(64) NOT NULL, "
+                            + "plan VARCHAR(32) NOT NULL, "
+                            + "provisioned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+            jdbcTemplate.execute(
+                    "CREATE TABLE IF NOT EXISTS " + schemaName + ".fixed_assets_snapshot ("
+                            + "id BIGSERIAL PRIMARY KEY, "
+                            + "asset_tag VARCHAR(64) NOT NULL, "
+                            + "asset_name VARCHAR(255), "
+                            + "status VARCHAR(64), "
+                            + "updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+            jdbcTemplate.execute(
+                    "CREATE TABLE IF NOT EXISTS " + schemaName + ".audit_log ("
+                            + "id BIGSERIAL PRIMARY KEY, "
+                            + "actor_email VARCHAR(255), "
+                            + "action VARCHAR(128), "
+                            + "details TEXT, "
+                            + "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+            log.info("Provisioned tenant schema '{}' and base tables for orgId={}", schemaName, orgId);
+        } catch (Exception ex) {
+            log.warn("Could not provision dedicated schema '{}' (non-PostgreSQL or restricted): {}", schemaName, ex.getMessage());
+        }
+    }
+
+    private String toSafeSchemaName(String orgId) {
+        String sanitized = (orgId == null ? "default" : orgId)
+                .toLowerCase()
+                .replaceAll("[^a-z0-9_]", "_");
+        return "tenant_" + sanitized;
     }
 }

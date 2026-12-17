@@ -212,3 +212,50 @@ export interface RetentionPolicyRecord {
   updatedAt?: string | null;
 }
 
+
+export interface BidderRecord {
+  id?: number;
+  orgId?: string;
+  bidderCode?: string;
+  fullName: string;
+  companyName?: string;
+  email?: string;
+  phoneNo?: string;
+  nationalIdOrRegNo?: string;
+  assetTag?: string;
+  bidAmountBwp?: number;
+  status?: string;
+  createdAt?: string;
+}
+
+export interface AuctionRecord {
+  id?: number;
+  orgId?: string;
+  auctionCode?: string;
+  title: string;
+  assetTag?: string;
+  assetName?: string;
+  reservePriceBwp?: number;
+  highestBidBwp?: number;
+  winningBidderName?: string;
+  status?: string;
+  startDate?: string;
+  endDate?: string;
+  createdAt?: string;
+}
+
+export interface InsurancePolicyRecord {
+  id?: number;
+  orgId?: string;
+  policyNumber?: string;
+  insurerName: string;
+  coverageType?: string;
+  assetTag?: string;
+  assetName?: string;
+  insuredValueBwp?: number;
+  premiumBwp?: number;
+  status?: string;
+  startDate?: string;
+  expiryDate?: string;
+  createdAt?: string;
+}

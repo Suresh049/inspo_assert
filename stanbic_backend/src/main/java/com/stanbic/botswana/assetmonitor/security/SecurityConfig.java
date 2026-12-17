@@ -69,6 +69,8 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/api/auth/login",
                     "/api/auth/register",
+                    "/api/auth/activate",
+                    "/api/auth/resend-activation",
                     "/api/auth/verify-otp",
                     "/api/auth/forgot-password",
                     "/api/auth/reset-password",

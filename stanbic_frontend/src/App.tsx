@@ -44,8 +44,11 @@ import {
   AlertRule,
   AssetAlert,
   AuditTrailEvent,
+  AuctionRecord,
+  BidderRecord,
   DashboardSummary,
   FixedAsset,
+  InsurancePolicyRecord,
   LiveEventMessage,
   LocationZone,
   MovementApproval,
@@ -59,6 +62,9 @@ import { AlertsAndReconciliationView } from './components/AlertsAndReconciliatio
 import { AuditAndReportsView } from './components/AuditAndReportsView';
 import { BarcodeGeneratorView } from './components/BarcodeGeneratorView';
 import { OperationsModulesView } from './components/OperationsModulesView';
+import { BiddersView } from './components/BiddersView';
+import { AuctionsView } from './components/AuctionsView';
+import { InsuranceView } from './components/InsuranceView';
 import { LocationAndAdminView } from './components/LocationAndAdminView';
 
 function getIsDesktop(): boolean {
@@ -129,6 +135,9 @@ export default function App() {
   const [exceptions, setExceptions] = useState<ReconciliationException[]>([]);
   const [auditEvents, setAuditEvents] = useState<AuditTrailEvent[]>([]);
   const [operations, setOperations] = useState<OperationalRecord[]>([]);
+  const [bidders, setBidders] = useState<BidderRecord[]>([]);
+  const [auctions, setAuctions] = useState<AuctionRecord[]>([]);
+  const [insurancePolicies, setInsurancePolicies] = useState<InsurancePolicyRecord[]>([]);
   const [report, setReport] = useState<Record<string, unknown> | null>(null);
   const [liveEvents, setLiveEvents] = useState<LiveEventMessage[]>([]);
   const [wsConnected, setWsConnected] = useState(false);
@@ -160,7 +169,7 @@ export default function App() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [s, a, z, r, al, rl, ap, ex, au, rep, ops] = await Promise.all([
+      const [s, a, z, r, al, rl, ap, ex, au, rep, ops, bd, auc, ins] = await Promise.all([
         api.getSummary(),
         api.getAssets(),
         api.getZones(),
@@ -172,6 +181,9 @@ export default function App() {
         api.getAuditTrail(),
         api.getGovernanceReport(),
         api.getOperations(),
+        api.getBidders().catch(() => [] as BidderRecord[]),
+        api.getAuctions().catch(() => [] as AuctionRecord[]),
+        api.getInsurancePolicies().catch(() => [] as InsurancePolicyRecord[]),
       ]);
       setSummary(s);
       setAssets(a);
@@ -184,6 +196,9 @@ export default function App() {
       setAuditEvents(au);
       setReport(rep);
       setOperations(ops);
+      setBidders(bd);
+      setAuctions(auc);
+      setInsurancePolicies(ins);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to connect to backend API (port 8085)');
@@ -661,110 +676,143 @@ export default function App() {
               <div
                 role="menu"
                 aria-label="Account actions"
-                className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-xl p-2 z-50"
+                className="absolute right-0 mt-2.5 w-72 bg-white border border-slate-200/90 rounded-2xl shadow-2xl shadow-slate-900/10 p-2 z-50"
               >
-                <div className="px-2.5 py-2 mb-1.5 border-b border-slate-100 space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-800 truncate">
-                      {user?.fullName}
-                    </span>
-                    <span className="px-1.5 py-0.5 rounded-full bg-[#eaf7eb] text-[#3da639] border border-[#cdeccf] text-[10px] font-bold shrink-0">
-                      {user?.planId ?? 'TRIAL'}
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-slate-500 truncate">{user?.email}</div>
-                  <div className="text-[10px] font-semibold text-[#3da639] truncate">
-                    {user?.roleLabel}
-                  </div>
-                  {user && (
-                    <div className="text-[10px] text-slate-500 truncate">
-                      {user.orgName} ({user.orgId})
+                {/* Profile Header Card */}
+                <div className="p-3 mb-1.5 rounded-xl bg-gradient-to-br from-slate-50 to-[#f2faf2] border border-slate-100">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-full bg-[#4eb849] text-white flex items-center justify-center text-sm font-bold shrink-0 shadow-sm">
+                      {(user?.fullName ?? 'SA')
+                        .split(' ')
+                        .map((n) => n[0])
+                        .join('')
+                        .slice(0, 2)
+                        .toUpperCase()}
                     </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-slate-900 truncate">
+                          {user?.fullName ?? 'Stanbic Admin'}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-[#eaf7eb] text-[#2e852b] border border-[#cdeccf] text-[10px] font-bold tracking-wide uppercase shrink-0">
+                          {user?.planId ?? 'TRIAL'}
+                        </span>
+                      </div>
+                      <div className="text-xs text-slate-500 truncate mt-0.5">{user?.email}</div>
+                    </div>
+                  </div>
+                  <div className="mt-2.5 pt-2 border-t border-slate-200/60 flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-semibold text-[#2e852b] truncate">
+                      {user?.roleLabel ?? 'System Administrator'}
+                    </span>
+                    {user && (
+                      <span className="text-slate-500 truncate max-w-[130px]" title={`${user.orgName} (${user.orgId})`}>
+                        {user.orgId}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Navigation Actions */}
+                <div className="space-y-0.5">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      navigateToPage('profile');
+                      setShowUserMenu(false);
+                    }}
+                    className="group w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[13px] font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4eb849]/40 transition"
+                  >
+                    <span className="w-7 h-7 rounded-lg bg-slate-100/80 group-hover:bg-[#eaf7eb] flex items-center justify-center shrink-0 transition">
+                      <UserCog className="w-4 h-4 text-[#4eb849]" aria-hidden="true" />
+                    </span>
+                    <span className="truncate">My Profile &amp; Settings</span>
+                  </button>
+
+                  {canAccessPage('tenant') && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        navigateToPage('tenant');
+                        setShowUserMenu(false);
+                      }}
+                      className="group w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[13px] font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4eb849]/40 transition"
+                    >
+                      <span className="w-7 h-7 rounded-lg bg-slate-100/80 group-hover:bg-[#eaf7eb] flex items-center justify-center shrink-0 transition">
+                        <Building className="w-4 h-4 text-[#4eb849]" aria-hidden="true" />
+                      </span>
+                      <span className="truncate">Tenant &amp; Organization</span>
+                    </button>
+                  )}
+
+                  {canAccessPage('users-roles') && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        navigateToPage('users-roles');
+                        setShowUserMenu(false);
+                      }}
+                      className="group w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[13px] font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4eb849]/40 transition"
+                    >
+                      <span className="w-7 h-7 rounded-lg bg-slate-100/80 group-hover:bg-[#eaf7eb] flex items-center justify-center shrink-0 transition">
+                        <Users className="w-4 h-4 text-[#4eb849]" aria-hidden="true" />
+                      </span>
+                      <span className="truncate">Users &amp; Roles</span>
+                    </button>
+                  )}
+
+                  {canAccessPage('security') && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        navigateToPage('security');
+                        setShowUserMenu(false);
+                      }}
+                      className="group w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[13px] font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4eb849]/40 transition"
+                    >
+                      <span className="w-7 h-7 rounded-lg bg-slate-100/80 group-hover:bg-[#eaf7eb] flex items-center justify-center shrink-0 transition">
+                        <ShieldCheck className="w-4 h-4 text-[#4eb849]" aria-hidden="true" />
+                      </span>
+                      <span className="truncate">Security &amp; Plans</span>
+                    </button>
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    navigateToPage('profile');
-                    setShowUserMenu(false);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
-                >
-                  <UserCog className="w-3.5 h-3.5 text-[#4eb849] shrink-0" aria-hidden="true" />
-                  <span>My Profile &amp; Settings</span>
-                </button>
+                <div className="my-1.5 border-t border-slate-100" />
 
-                {canAccessPage('tenant') && (
+                {/* Session Actions */}
+                <div className="space-y-0.5">
                   <button
                     type="button"
                     role="menuitem"
                     onClick={() => {
-                      navigateToPage('tenant');
                       setShowUserMenu(false);
+                      lockSession();
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+                    className="group w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[13px] font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 transition"
                   >
-                    <Building className="w-3.5 h-3.5 text-[#4eb849] shrink-0" aria-hidden="true" />
-                    <span>Tenant &amp; Organization</span>
+                    <span className="w-7 h-7 rounded-lg bg-slate-100/80 group-hover:bg-slate-200/70 flex items-center justify-center shrink-0 transition">
+                      <Lock className="w-4 h-4 text-slate-500" aria-hidden="true" />
+                    </span>
+                    <span className="truncate">Lock Session</span>
                   </button>
-                )}
 
-                {canAccessPage('users-roles') && (
                   <button
                     type="button"
                     role="menuitem"
-                    onClick={() => {
-                      navigateToPage('users-roles');
-                      setShowUserMenu(false);
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+                    onClick={handleSignOut}
+                    className="group w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[13px] font-semibold text-red-600 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 transition"
                   >
-                    <Users className="w-3.5 h-3.5 text-[#4eb849] shrink-0" aria-hidden="true" />
-                    <span>Users &amp; Roles</span>
+                    <span className="w-7 h-7 rounded-lg bg-red-50/80 group-hover:bg-red-100 flex items-center justify-center shrink-0 transition">
+                      <LogOut className="w-4 h-4 text-red-600" aria-hidden="true" />
+                    </span>
+                    <span className="truncate">Sign Out</span>
                   </button>
-                )}
-
-                {canAccessPage('security') && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      navigateToPage('security');
-                      setShowUserMenu(false);
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
-                  >
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#4eb849] shrink-0" aria-hidden="true" />
-                    <span>Security &amp; Plans</span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setShowUserMenu(false);
-                    lockSession();
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
-                >
-                  <Lock className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
-                  <span>Lock Session</span>
-                </button>
-
-                <div className="my-1 border-t border-slate-100" />
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={handleSignOut}
-                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 transition"
-                >
-                  <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>Sign Out</span>
-                </button>
+                </div>
               </div>
             )}
           </div>
@@ -914,9 +962,21 @@ export default function App() {
 
             {page === 'maintenance' && (
               <OperationsModulesView
-                title="Maintenance & Incident Management"
-                subtitle="Preventive maintenance schedules, repairs, and asset incident tickets."
-                recordTypes={['MAINTENANCE', 'INCIDENT']}
+                title="Maintenance & Repairs"
+                subtitle="Preventive maintenance schedules, servicing, and hardware repairs."
+                recordTypes={['MAINTENANCE']}
+                records={operations}
+                assets={assets}
+                onCreate={async (rec) => { await api.createOperation(rec); await loadAll(); }}
+                onUpdateStatus={async (id, st) => { await api.updateOperationStatus(id, st); await loadAll(); }}
+              />
+            )}
+
+            {page === 'incidents' && (
+              <OperationsModulesView
+                title="Incident Management"
+                subtitle="Report and track asset damage, loss, or security incidents."
+                recordTypes={['INCIDENT']}
                 records={operations}
                 assets={assets}
                 onCreate={async (rec) => { await api.createOperation(rec); await loadAll(); }}
@@ -926,13 +986,22 @@ export default function App() {
 
             {page === 'contracts' && (
               <OperationsModulesView
-                title="Vendor Contracts & Insurance Policies"
-                subtitle="Manage hardware SLAs, vendor contracts, and asset insurance coverage."
-                recordTypes={['CONTRACT', 'INSURANCE']}
+                title="Vendor Contracts & SLAs"
+                subtitle="Manage hardware SLAs, support agreements, and vendor contracts."
+                recordTypes={['CONTRACT']}
                 records={operations}
                 assets={assets}
                 onCreate={async (rec) => { await api.createOperation(rec); await loadAll(); }}
                 onUpdateStatus={async (id, st) => { await api.updateOperationStatus(id, st); await loadAll(); }}
+              />
+            )}
+
+            {page === 'insurance' && (
+              <InsuranceView
+                policies={insurancePolicies}
+                assets={assets}
+                onCreate={async (pol) => { await api.createInsurancePolicy(pol); await loadAll(); }}
+                onUpdateStatus={async (id, st) => { await api.updateInsurancePolicyStatus(id, st); await loadAll(); }}
               />
             )}
 
@@ -945,6 +1014,24 @@ export default function App() {
                 assets={assets}
                 onCreate={async (rec) => { await api.createOperation(rec); await loadAll(); }}
                 onUpdateStatus={async (id, st) => { await api.updateOperationStatus(id, st); await loadAll(); }}
+              />
+            )}
+
+            {page === 'bidders' && (
+              <BiddersView
+                bidders={bidders}
+                assets={assets}
+                onCreate={async (b) => { await api.createBidder(b); await loadAll(); }}
+                onUpdateStatus={async (id, st) => { await api.updateBidderStatus(id, st); await loadAll(); }}
+              />
+            )}
+
+            {page === 'auctions' && (
+              <AuctionsView
+                auctions={auctions}
+                assets={assets}
+                onCreate={async (auc) => { await api.createAuction(auc); await loadAll(); }}
+                onUpdateStatus={async (id, st) => { await api.updateAuctionStatus(id, st); await loadAll(); }}
               />
             )}
 

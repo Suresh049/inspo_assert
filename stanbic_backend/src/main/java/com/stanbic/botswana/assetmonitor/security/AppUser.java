@@ -110,4 +110,17 @@ public class AppUser {
 
     public Instant getPasswordUpdatedAt() { return passwordUpdatedAt; }
     public void setPasswordUpdatedAt(Instant passwordUpdatedAt) { this.passwordUpdatedAt = passwordUpdatedAt; }
+
+    private boolean emailVerified = true;
+    private String activationToken;
+    private Instant activationTokenExpiresAt;
+
+    public boolean isEmailVerified() { return emailVerified; }
+    public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
+
+    public String getActivationToken() { return activationToken; }
+    public void setActivationToken(String activationToken) { this.activationToken = activationToken; }
+
+    public Instant getActivationTokenExpiresAt() { return activationTokenExpiresAt; }
+    public void setActivationTokenExpiresAt(Instant activationTokenExpiresAt) { this.activationTokenExpiresAt = activationTokenExpiresAt; }
 }

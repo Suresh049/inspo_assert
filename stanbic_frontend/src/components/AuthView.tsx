@@ -130,13 +130,12 @@ export const AuthView: React.FC<AuthViewProps> = ({
   const [mode, setMode] = useState<AuthMode>(initialMode);
 
   // Sign In state
-  const [loginEmail, setLoginEmail] = useState('admin@stanbic.co.bw');
-  const [loginPassword, setLoginPassword] = useState('Stanbic@2026');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [showLoginPassword, setShowLoginPassword] = useState(false);
-  const [selectedDemoEmail, setSelectedDemoEmail] = useState<string>('admin@stanbic.co.bw');
   const [lockout, setLockout] = useState<LockoutStatus>(() =>
-    getLockoutStatus('admin@stanbic.co.bw'),
+    getLockoutStatus(''),
   );
 
   // 2FA / OTP state
@@ -207,15 +206,6 @@ export const AuthView: React.FC<AuthViewProps> = ({
       setResetDemoHint(null);
     }
     onNavigateMode?.(nextMode);
-  };
-
-  const handleQuickFill = (email: string, passwordHint: string) => {
-    setLoginEmail(email);
-    setLoginPassword(passwordHint);
-    setSelectedDemoEmail(email);
-    setErrorMsg(null);
-    setFieldErrors({});
-    setLockout(getLockoutStatus(email));
   };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -382,8 +372,6 @@ export const AuthView: React.FC<AuthViewProps> = ({
       setSubmitting(false);
     }
   };
-
-  const selectedDemoAccount = DEMO_ACCOUNTS.find((d) => d.email === selectedDemoEmail);
 
   return (
     <div className="min-h-screen w-full flex flex-col lg:flex-row bg-white text-slate-900">
@@ -712,46 +700,10 @@ export const AuthView: React.FC<AuthViewProps> = ({
             </div>
           ) : (
             <>
-              {/* Mode Tabs for Login / Register */}
-              {mode !== 'forgot' && (
-                <div
-                  role="tablist"
-                  aria-label="Authentication mode"
-                  className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 border border-slate-200 mb-6"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === 'login'}
-                    onClick={() => switchMode('login')}
-                    className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                      mode === 'login'
-                        ? 'bg-white text-[#3da639] shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Sign In
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === 'register'}
-                    onClick={() => switchMode('register')}
-                    className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                      mode === 'register'
-                        ? 'bg-white text-[#3da639] shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Create Account
-                  </button>
-                </div>
-              )}
-
               {/* SIGN IN MODE */}
               {mode === 'login' && (
                 <div className="space-y-4">
-                  <div>
+                  <div className="text-center">
                     <h2 className="text-2xl font-bold text-slate-900">
                       Sign In
                     </h2>
@@ -897,58 +849,61 @@ export const AuthView: React.FC<AuthViewProps> = ({
                     </button>
                   </form>
 
-                  {/* Compact Demo Role Quick-Fill Bar */}
-                  <div className="pt-4 border-t border-slate-200 space-y-2.5">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-semibold text-slate-600 flex items-center gap-1.5">
-                        <UserCheck className="w-3.5 h-3.5 text-[#4eb849]" aria-hidden="true" />
-                        Demo Role Quick-Fill (RBAC Testing)
-                      </span>
-                      <span className="text-slate-400">1-click fill</span>
-                    </div>
-
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {DEMO_ACCOUNTS.map((acct) => {
-                        const active = loginEmail.trim().toLowerCase() === acct.email;
-                        return (
-                          <button
-                            key={acct.email}
-                            type="button"
-                            onClick={() => handleQuickFill(acct.email, acct.passwordHint)}
-                            title={`${acct.roleLabel} (${acct.email})`}
-                            className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
-                              active
-                                ? 'bg-[#eaf7eb] border-[#4eb849] text-[#3da639]'
-                                : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                            }`}
-                          >
-                            {SHORT_ROLE_LABELS[acct.role] ?? acct.roleLabel}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {selectedDemoAccount && (
-                      <div className="text-[11px] text-slate-500 flex items-center justify-between bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-200/70">
-                        <span className="truncate">
-                          <strong className="text-slate-700">
-                            {selectedDemoAccount.roleLabel}
-                          </strong>{' '}
-                          · {selectedDemoAccount.email}
+                  {import.meta.env.VITE_ENABLE_MOCK_LOGIN === 'true' && (
+                    <div className="pt-4 border-t border-slate-200 space-y-2">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-semibold text-slate-600 flex items-center gap-1.5">
+                          <UserCheck className="w-3.5 h-3.5 text-[#4eb849]" aria-hidden="true" />
+                          Demo Role Quick-Fill (Mock Login)
                         </span>
-                        <code className="font-mono text-[10px] text-slate-600 shrink-0 ml-2">
-                          {selectedDemoAccount.passwordHint}
-                        </code>
+                        <span className="text-slate-400">1-click fill</span>
                       </div>
-                    )}
-                  </div>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {DEMO_ACCOUNTS.map((acct) => {
+                          const active = loginEmail.trim().toLowerCase() === acct.email;
+                          return (
+                            <button
+                              key={acct.email}
+                              type="button"
+                              onClick={() => {
+                                setLoginEmail(acct.email);
+                                setLoginPassword(acct.passwordHint);
+                                setErrorMsg(null);
+                                setFieldErrors({});
+                                setLockout(getLockoutStatus(acct.email));
+                              }}
+                              title={`${acct.roleLabel} (${acct.email})`}
+                              className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                                active
+                                  ? 'bg-[#eaf7eb] border-[#4eb849] text-[#3da639]'
+                                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                              }`}
+                            >
+                              {SHORT_ROLE_LABELS[acct.role] ?? acct.roleLabel}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <p className="text-center text-xs text-slate-500 pt-2">
+                    Don&apos;t have an account?{' '}
+                    <button
+                      type="button"
+                      onClick={() => switchMode('register')}
+                      className="font-semibold text-[#3da639] hover:text-[#2e852b] hover:underline cursor-pointer"
+                    >
+                      Create Account
+                    </button>
+                  </p>
                 </div>
               )}
 
               {/* SIGN UP & SUBSCRIPTION PLANS MODE */}
               {mode === 'register' && (
                 <div className="space-y-4">
-                  <div>
+                  <div className="text-center">
                     <h2 className="text-2xl font-bold text-slate-900">
                       Create Organization Account
                     </h2>
@@ -1235,6 +1190,17 @@ export const AuthView: React.FC<AuthViewProps> = ({
                       {submitting ? 'Creating Account...' : 'Create Account'}
                     </button>
                   </form>
+
+                  <p className="text-center text-xs text-slate-500 pt-2">
+                    Already have an account?{' '}
+                    <button
+                      type="button"
+                      onClick={() => switchMode('login')}
+                      className="font-semibold text-[#3da639] hover:text-[#2e852b] hover:underline cursor-pointer"
+                    >
+                      Sign In
+                    </button>
+                  </p>
                 </div>
               )}
 

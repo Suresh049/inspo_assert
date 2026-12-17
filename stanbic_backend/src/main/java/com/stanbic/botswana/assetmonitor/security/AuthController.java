@@ -32,6 +32,7 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final RateLimitService rateLimitService;
+    private final EmailService emailService;
 
     public AuthController(
             AppUserRepository userRepo,
@@ -41,7 +42,8 @@ public class AuthController {
             TenantProvisioningService provisioningService,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
-            RateLimitService rateLimitService) {
+            RateLimitService rateLimitService,
+            EmailService emailService) {
         this.userRepo = userRepo;
         this.sessionRepo = sessionRepo;
         this.tenantRepo = tenantRepo;
@@ -50,6 +52,7 @@ public class AuthController {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.rateLimitService = rateLimitService;
+        this.emailService = emailService;
     }
 
     @GetMapping("/health")
@@ -268,10 +271,62 @@ public class AuthController {
         user.setDateFormat("YYYY-MM-DD");
         user.setTimezone("Africa/Gaborone");
         user.setPasswordUpdatedAt(now);
+        String activationToken = UUID.randomUUID().toString();
+        user.setEmailVerified(false);
+        user.setActivationToken(activationToken);
+        user.setActivationTokenExpiresAt(now.plus(24, ChronoUnit.HOURS));
         userRepo.save(user);
+
+        emailService.sendActivationEmail(email, fullName, orgName, activationToken);
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(createSessionAndBuildPayload(user, false, request));
+    }
+
+    @GetMapping("/activate")
+    public ResponseEntity<?> activateAccount(@RequestParam String token) {
+        if (token == null || token.isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "Activation token is required"));
+        }
+        Optional<AppUser> userOpt = userRepo.findByActivationToken(token.trim());
+        if (userOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "Invalid activation token"));
+        }
+        AppUser user = userOpt.get();
+        if (user.getActivationTokenExpiresAt() != null
+                && user.getActivationTokenExpiresAt().isBefore(Instant.now())) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "Activation token has expired"));
+        }
+        user.setEmailVerified(true);
+        user.setActive(true);
+        user.setActivationToken(null);
+        user.setActivationTokenExpiresAt(null);
+        userRepo.save(user);
+        return ResponseEntity.ok(Map.of("ok", true, "message", "Account activated successfully"));
+    }
+
+    @PostMapping("/resend-activation")
+    public ResponseEntity<?> resendActivation(@RequestBody Map<String, Object> body) {
+        String email = stringVal(body, "email").toLowerCase();
+        if (email.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "Email is required"));
+        }
+        Optional<AppUser> userOpt = userRepo.findByEmailIgnoreCase(email);
+        if (userOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("error", "No account found for that email address"));
+        }
+        AppUser user = userOpt.get();
+        String activationToken = UUID.randomUUID().toString();
+        user.setActivationToken(activationToken);
+        user.setActivationTokenExpiresAt(Instant.now().plus(24, ChronoUnit.HOURS));
+        userRepo.save(user);
+        emailService.sendActivationEmail(user.getEmail(), user.getFullName(), user.getOrgId(), activationToken);
+        return ResponseEntity.ok(Map.of("ok", true, "message", "Activation email sent to " + user.getEmail()));
     }
 
     @PostMapping("/forgot-password")
@@ -286,11 +341,13 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("error", "No account found for that email address"));
         }
+        AppUser user = userOpt.get();
+        emailService.sendPasswordResetEmail(user.getEmail(), user.getFullName(), POC_OTP_CODE);
         return ResponseEntity.ok(Map.of(
                 "ok", true,
-                "email", userOpt.get().getEmail(),
+                "email", user.getEmail(),
                 "demoCode", POC_OTP_CODE,
-                "message", "Verification code sent to " + userOpt.get().getEmail()
+                "message", "Verification code sent to " + user.getEmail()
         ));
     }
 

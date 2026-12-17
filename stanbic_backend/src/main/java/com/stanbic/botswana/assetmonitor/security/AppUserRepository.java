@@ -8,6 +8,8 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 
     Optional<AppUser> findByEmailIgnoreCase(String email);
 
+    Optional<AppUser> findByActivationToken(String activationToken);
+
     boolean existsByEmailIgnoreCase(String email);
 
     List<AppUser> findByOrgIdOrderByFullNameAsc(String orgId);

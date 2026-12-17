@@ -438,3 +438,39 @@ main table tbody:empty::after {
   font-weight: 500;
   pointer-events: none;
 }
+
+/* Light, thin modern scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+
+html.dark * {
+  scrollbar-color: #334155 transparent;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background-color: #334155;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background-color: #475569;
+}
