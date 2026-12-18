@@ -748,12 +748,14 @@ function buildOfflineSession(
 
 interface BackendAuthPayload {
   token?: string;
+  refreshToken?: string;
   sessionId?: string;
   expiresAt?: string | number;
   mfaRequired?: boolean;
   challengeToken?: string;
   email?: string;
   demoCode?: string;
+  demoOtpCode?: string;
   user?: Partial<AppUserRecord> & {
     id?: string | number;
     passwordUpdatedAt?: string;
@@ -801,6 +803,7 @@ function buildBackendSession(
   const authUser = mapBackendUserToAuthUser(payload.user, payload.tenant);
   return {
     token: payload.token,
+    refreshToken: payload.refreshToken,
     sessionId: payload.sessionId,
     user: authUser,
     issuedAt,
@@ -869,6 +872,10 @@ async function postAuthJson<T>(
 ): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    'X-Client-Platform': 'WEB',
+    'Cache-Control': 'no-store',
+    Pragma: 'no-cache',
+    'X-Requested-With': 'XMLHttpRequest',
   };
   if (options?.token) {
     headers.Authorization = `Bearer ${options.token}`;
@@ -1143,7 +1150,7 @@ export async function loginWithCredentials(
         ok: true,
         mfaRequired: true,
         session: pendingSession,
-        demoOtpCode: DEMO_OTP_CODE,
+        demoOtpCode: payload.demoOtpCode,
       };
     }
 
@@ -1287,42 +1294,150 @@ export async function verifyMfaOtp(
   return { ok: true, mfaRequired: false, session: verifiedSession };
 }
 
+export interface SignupOrganizationResult {
+  ok: boolean;
+  message?: string;
+  email?: string;
+  orgId?: string;
+  verificationRequired?: boolean;
+  verificationToken?: string;
+  error?: string;
+}
+
+export async function signupOrganization(
+  input: RegisterAccountInput,
+): Promise<SignupOrganizationResult> {
+  const orgName = input.orgName.trim();
+  const firstName = input.firstName?.trim() ?? '';
+  const lastName = input.lastName?.trim() ?? '';
+  const fullName = input.fullName?.trim() || `${firstName} ${lastName}`.trim();
+  const email = normalizeEmail(input.email);
+
+  if (orgName.length < 2) {
+    return { ok: false, error: 'Organization name must be at least 2 characters.' };
+  }
+  if (fullName.length < 2) {
+    return { ok: false, error: 'Please enter your first and last name.' };
+  }
+  if (!EMAIL_REGEX.test(email)) {
+    return { ok: false, error: 'Please enter a valid work email address.' };
+  }
+
+  try {
+    const payload = await postAuthJson<{
+      ok?: boolean;
+      message?: string;
+      orgId?: string;
+      email?: string;
+      verificationRequired?: boolean;
+      verificationToken?: string;
+    }>('/auth/signup', {
+      orgName,
+      firstName: firstName || undefined,
+      lastName: lastName || undefined,
+      fullName,
+      email,
+      phone: input.phone?.trim() || undefined,
+      address: input.address?.trim() || undefined,
+      companySize: input.companySize?.trim() || undefined,
+      industry: input.industry?.trim() || undefined,
+      agreeToTerms: true,
+      planId: input.planId ?? 'TRIAL',
+    });
+
+    return {
+      ok: true,
+      message: payload?.message || 'Registration done successfully, please check your email',
+      orgId: payload?.orgId,
+      email: payload?.email || email,
+      verificationRequired: payload?.verificationRequired ?? true,
+      verificationToken: payload?.verificationToken,
+    };
+  } catch (err) {
+    if (isBackendHttpError(err)) {
+      return { ok: false, error: err.message };
+    }
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Signup failed. Please try again.',
+    };
+  }
+}
+
+export async function setPasswordFromVerification(
+  token: string,
+  password: string,
+): Promise<{ ok: boolean; message?: string; error?: string }> {
+  try {
+    const payload = await postAuthJson<{ ok?: boolean; message?: string }>(
+      '/auth/set-password',
+      { token, password },
+    );
+    return {
+      ok: Boolean(payload?.ok ?? true),
+      message: payload?.message || 'Email verified and password set successfully. You can now sign in.',
+    };
+  } catch (err) {
+    if (isBackendHttpError(err)) {
+      return { ok: false, error: err.message };
+    }
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unable to verify email and set password.',
+    };
+  }
+}
+
 export async function registerAccount(
   input: RegisterAccountInput,
 ): Promise<AuthActionResult> {
   const orgName = input.orgName.trim();
-  const fullName = input.fullName.trim();
+  const firstName = input.firstName?.trim() ?? '';
+  const lastName = input.lastName?.trim() ?? '';
+  const fullName =
+    input.fullName?.trim() || `${firstName} ${lastName}`.trim();
   const email = normalizeEmail(input.email);
-  const password = input.password;
+  const phone = input.phone?.trim() ?? '';
+  const address = input.address?.trim() ?? '';
+  const companySize = input.companySize?.trim() ?? '';
+  const industry = input.industry?.trim() ?? '';
+  const password = input.password ?? '';
+  const planId: SubscriptionPlanId = input.planId ?? 'TRIAL';
   const settings = loadSecuritySettings();
 
   if (orgName.length < 2) {
     return { ok: false, error: 'Organization name must be at least 2 characters.' };
   }
   if (fullName.length < 2) {
-    return { ok: false, error: 'Please enter your full name.' };
+    return { ok: false, error: 'Please enter your first and last name.' };
   }
   if (!EMAIL_REGEX.test(email)) {
-    return { ok: false, error: 'Please enter a valid corporate email address.' };
+    return { ok: false, error: 'Please enter a valid work email address.' };
   }
-  if (password.length < settings.minPasswordLength) {
+  if (password && password.length < settings.minPasswordLength) {
     return {
       ok: false,
       error: `Password must be at least ${settings.minPasswordLength} characters long.`,
     };
   }
-  if (!(input.planId in SUBSCRIPTION_PLANS)) {
+  if (!(planId in SUBSCRIPTION_PLANS)) {
     return { ok: false, error: 'Please select a valid subscription plan.' };
   }
 
   try {
     const payload = await postAuthJson<BackendAuthPayload>('/auth/register', {
       orgName,
+      firstName: firstName || undefined,
+      lastName: lastName || undefined,
       fullName,
       email,
-      password,
-      plan: input.planId,
-      planId: input.planId,
+      phone: phone || undefined,
+      address: address || undefined,
+      companySize: companySize || undefined,
+      industry: industry || undefined,
+      ...(password ? { password } : {}),
+      plan: planId,
+      planId,
     });
 
     const session = buildBackendSession(payload, true);
@@ -1353,7 +1468,8 @@ export async function registerAccount(
     };
   }
 
-  const passwordHash = await hashPassword(password);
+  const effectivePassword = password || `Tmp@${generateNonceHex(4)}9aB!`;
+  const passwordHash = await hashPassword(effectivePassword);
   const orgId = `ORG-${generateNonceHex(3).toUpperCase()}`;
   const newUser: AuthUser = {
     id: `usr-${generateNonceHex(6)}`,
@@ -1364,9 +1480,10 @@ export async function registerAccount(
     roleLabel: ROLE_LABELS.SYSTEM_ADMIN,
     orgId,
     orgName,
-    planId: input.planId,
+    planId,
     mfaEnabled: false,
     passwordUpdatedAt: new Date().toISOString(),
+    phoneNo: phone || undefined,
     language: 'en',
     dateFormat: 'dd/MM/yyyy HH:mm',
     timezone: 'Africa/Gaborone',

@@ -22,10 +22,11 @@ import { useAuth } from '../auth/AuthContext';
 import {
   DEMO_ACCOUNTS,
   DEMO_OTP_CODE,
-  SUBSCRIPTION_PLANS,
   getLockoutStatus,
+  setPasswordFromVerification,
+  signupOrganization,
 } from '../auth/authService';
-import type { LockoutStatus, SubscriptionPlanId } from '../auth/authTypes';
+import type { LockoutStatus } from '../auth/authTypes';
 
 export type AuthMode = 'login' | 'register' | 'forgot';
 
@@ -48,7 +49,20 @@ interface PasswordStrength {
   };
 }
 
-const PLAN_ORDER: SubscriptionPlanId[] = ['TRIAL', 'STANDARD', 'ENTERPRISE'];
+const COMPANY_SIZES = ['1-10', '11-50', '51-200', '201-500', '500+'] as const;
+
+const INDUSTRIES = [
+  'Banking & Financial Services',
+  'Mining & Resources',
+  'Manufacturing',
+  'Logistics & Transport',
+  'Retail & Wholesale',
+  'Healthcare',
+  'Energy & Utilities',
+  'Technology',
+  'Government & Public Sector',
+  'Other',
+] as const;
 
 const SHORT_ROLE_LABELS: Record<string, string> = {
   SYSTEM_ADMIN: 'Admin',
@@ -142,13 +156,22 @@ export const AuthView: React.FC<AuthViewProps> = ({
   const [otpCode, setOtpCode] = useState('');
 
   // Sign Up state
-  const [orgName, setOrgName] = useState('');
-  const [fullName, setFullName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [regEmail, setRegEmail] = useState('');
-  const [regPassword, setRegPassword] = useState('');
-  const [showRegPassword, setShowRegPassword] = useState(false);
-  const [selectedPlanId, setSelectedPlanId] = useState<SubscriptionPlanId>('TRIAL');
+  const [phone, setPhone] = useState('');
+  const [orgName, setOrgName] = useState('');
+  const [address, setAddress] = useState('');
+  const [companySize, setCompanySize] = useState<string>('1-10');
+  const [industry, setIndustry] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [signupPendingVerify, setSignupPendingVerify] = useState<{
+    email: string;
+    message: string;
+    verificationToken?: string;
+  } | null>(null);
+  const [verifyPassword, setVerifyPassword] = useState('');
+  const [verifySuccessMsg, setVerifySuccessMsg] = useState<string | null>(null);
 
   // Forgot / Reset state
   const [forgotStep, setForgotStep] = useState<'request' | 'reset' | 'done'>('request');
@@ -182,11 +205,6 @@ export const AuthView: React.FC<AuthViewProps> = ({
     const timer = window.setInterval(syncLockout, 1000);
     return () => window.clearInterval(timer);
   }, [loginEmail]);
-
-  const regStrength = useMemo(
-    () => evaluatePasswordStrength(regPassword, securitySettings.minPasswordLength),
-    [regPassword, securitySettings.minPasswordLength],
-  );
 
   const resetStrength = useMemo(
     () => evaluatePasswordStrength(resetNewPassword, securitySettings.minPasswordLength),
@@ -274,20 +292,23 @@ export const AuthView: React.FC<AuthViewProps> = ({
     setErrorMsg(null);
     const errors: Record<string, string> = {};
 
-    if (orgName.trim().length < 2) {
-      errors.orgName = 'Organization name must be at least 2 characters.';
+    if (firstName.trim().length < 2) {
+      errors.firstName = 'First name is required';
     }
-    if (fullName.trim().length < 2) {
-      errors.fullName = 'Full name is required.';
+    if (lastName.trim().length < 2) {
+      errors.lastName = 'Last name is required';
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmail.trim())) {
-      errors.regEmail = 'Please enter a valid corporate email address.';
+      errors.regEmail = 'Please enter a valid work email address';
     }
-    if (regPassword.length < securitySettings.minPasswordLength) {
-      errors.regPassword = `Password must be at least ${securitySettings.minPasswordLength} characters.`;
+    if (orgName.trim().length < 2) {
+      errors.orgName = 'Organization name is required';
+    }
+    if (!companySize.trim()) {
+      errors.companySize = 'Company size is required';
     }
     if (!acceptedTerms) {
-      errors.acceptedTerms = 'Please accept the Terms of Service and Privacy Policy to continue.';
+      errors.acceptedTerms = 'You must agree to the terms';
     }
 
     if (Object.keys(errors).length > 0) {
@@ -298,18 +319,53 @@ export const AuthView: React.FC<AuthViewProps> = ({
     setFieldErrors({});
     setSubmitting(true);
     try {
-      const result = await register({
-        orgName,
-        fullName,
-        email: regEmail,
-        password: regPassword,
-        planId: selectedPlanId,
+      const result = await signupOrganization({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        fullName: `${firstName.trim()} ${lastName.trim()}`,
+        email: regEmail.trim(),
+        phone: phone.trim() || undefined,
+        orgName: orgName.trim(),
+        address: address.trim() || undefined,
+        companySize,
+        industry: industry.trim() || undefined,
+        planId: 'TRIAL',
       });
       if (!result.ok) {
         setErrorMsg(result.error ?? 'Registration failed.');
         return;
       }
-      onSuccess?.();
+      setSignupPendingVerify({
+        email: result.email || regEmail.trim(),
+        message: result.message || 'Registration done successfully, please check your email',
+        verificationToken: result.verificationToken,
+      });
+      setVerifyPassword('');
+      setVerifySuccessMsg(null);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSetPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!signupPendingVerify?.verificationToken) return;
+    setErrorMsg(null);
+    if (verifyPassword.length < securitySettings.minPasswordLength) {
+      setErrorMsg(`Password must be at least ${securitySettings.minPasswordLength} characters.`);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await setPasswordFromVerification(signupPendingVerify.verificationToken, verifyPassword);
+      if (!res.ok) {
+        setErrorMsg(res.error ?? 'Verification failed.');
+        return;
+      }
+      setVerifySuccessMsg(res.message || 'Account verified! You can now sign in.');
+      setLoginEmail(signupPendingVerify.email);
+      setSignupPendingVerify(null);
+      switchMode('login');
     } finally {
       setSubmitting(false);
     }
@@ -731,6 +787,13 @@ export const AuthView: React.FC<AuthViewProps> = ({
                     </div>
                   )}
 
+                  {verifySuccessMsg && (
+                    <div className="flex items-start gap-2 p-3 rounded-xl bg-[#eaf7eb] border border-[#4eb849]/30 text-xs text-[#2e852b]">
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{verifySuccessMsg}</span>
+                    </div>
+                  )}
+
                   {errorMsg && !lockout.isLockedOut && (
                     <div
                       role="alert"
@@ -900,15 +963,17 @@ export const AuthView: React.FC<AuthViewProps> = ({
                 </div>
               )}
 
-              {/* SIGN UP & SUBSCRIPTION PLANS MODE */}
-              {mode === 'register' && (
+              {/* SIGN UP MODE */}
+              {mode === 'register' && signupPendingVerify && (
                 <div className="space-y-4">
-                  <div className="text-center">
-                    <h2 className="text-2xl font-bold text-slate-900">
-                      Create Organization Account
-                    </h2>
-                    <p className="text-xs text-[#3da639] font-medium mt-0.5">
-                      14-day free trial included • No credit card required
+                  <div className="p-4 rounded-xl bg-[#eaf7eb] border border-[#4eb849]/30 text-xs text-slate-800 space-y-1.5">
+                    <div className="flex items-center gap-2 font-semibold text-[#2e852b]">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>Check your email</span>
+                    </div>
+                    <p>{signupPendingVerify.message}</p>
+                    <p className="text-slate-600">
+                      Verification link sent to <span className="font-semibold">{signupPendingVerify.email}</span>.
                     </p>
                   </div>
 
@@ -922,258 +987,255 @@ export const AuthView: React.FC<AuthViewProps> = ({
                     </div>
                   )}
 
-                  <form onSubmit={handleRegisterSubmit} className="space-y-3.5" noValidate>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label
-                          htmlFor="reg-org"
-                          className="block text-xs font-semibold text-slate-700 mb-1"
-                        >
-                          Organization Name
+                  {signupPendingVerify.verificationToken && (
+                    <form onSubmit={handleSetPasswordSubmit} className="space-y-3 border border-slate-200 rounded-xl p-3.5 bg-slate-50/60">
+                      <p className="text-[11px] font-medium text-slate-600">
+                        Dev mode (SMTP not configured): verify &amp; set your Admin password now:
+                      </p>
+                      <div className="space-y-1">
+                        <label htmlFor="verify-set-password" className="block text-xs font-medium text-slate-700">
+                          Set Admin Password <span className="text-red-500">*</span>
                         </label>
-                        <div className="relative">
-                          <Building2
-                            className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                            aria-hidden="true"
-                          />
-                          <input
-                            id="reg-org"
-                            type="text"
-                            value={orgName}
-                            onChange={(e) => setOrgName(e.target.value)}
-                            placeholder="INSPOASSET"
-                            aria-invalid={Boolean(fieldErrors.orgName)}
-                            className="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4eb849]"
-                          />
-                        </div>
-                        {fieldErrors.orgName && (
-                          <p role="alert" className="mt-1 text-[11px] text-red-600">
-                            {fieldErrors.orgName}
-                          </p>
-                        )}
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="reg-fullname"
-                          className="block text-xs font-semibold text-slate-700 mb-1"
-                        >
-                          Full Name
-                        </label>
-                        <div className="relative">
-                          <User
-                            className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                            aria-hidden="true"
-                          />
-                          <input
-                            id="reg-fullname"
-                            type="text"
-                            value={fullName}
-                            onChange={(e) => setFullName(e.target.value)}
-                            placeholder="Kagiso Molefe"
-                            aria-invalid={Boolean(fieldErrors.fullName)}
-                            className="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4eb849]"
-                          />
-                        </div>
-                        {fieldErrors.fullName && (
-                          <p role="alert" className="mt-1 text-[11px] text-red-600">
-                            {fieldErrors.fullName}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="reg-email"
-                        className="block text-xs font-semibold text-slate-700 mb-1"
-                      >
-                        Corporate Email
-                      </label>
-                      <div className="relative">
-                        <Mail
-                          className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                          aria-hidden="true"
+                        <input
+                          id="verify-set-password"
+                          type="password"
+                          value={verifyPassword}
+                          onChange={(e) => setVerifyPassword(e.target.value)}
+                          placeholder={`Minimum ${securitySettings.minPasswordLength} chars (A-z, 0-9, symbol)`}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4eb849]"
                         />
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={submitting}
+                        className="w-full h-9 px-4 rounded-lg bg-[#5cb83b] hover:bg-[#4ea330] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        {submitting ? 'Activating...' : 'Verify Email & Set Password'}
+                      </button>
+                    </form>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSignupPendingVerify(null);
+                      switchMode('login');
+                    }}
+                    className="w-full h-9 px-4 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Back to Sign in
+                  </button>
+                </div>
+              )}
+
+              {mode === 'register' && !signupPendingVerify && (
+                <div className="space-y-4">
+                  <div>
+                    <h2 className="text-xl font-bold text-slate-900">
+                      Create organization account
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-1">
+                      You become the Admin. Managers you invite have the same access.
+                    </p>
+                  </div>
+
+                  {errorMsg && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700"
+                    >
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{errorMsg}</span>
+                    </div>
+                  )}
+
+                  <form onSubmit={handleRegisterSubmit} className="space-y-3" noValidate>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="reg-first-name"
+                          className="block text-xs font-medium text-slate-700"
+                        >
+                          First name <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          id="reg-first-name"
+                          type="text"
+                          autoComplete="given-name"
+                          value={firstName}
+                          onChange={(e) => setFirstName(e.target.value)}
+                          aria-invalid={Boolean(fieldErrors.firstName)}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4eb849] focus:border-[#4eb849]"
+                        />
+                        {fieldErrors.firstName && (
+                          <p role="alert" className="text-[11px] text-red-600">
+                            {fieldErrors.firstName}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="reg-last-name"
+                          className="block text-xs font-medium text-slate-700"
+                        >
+                          Last name <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          id="reg-last-name"
+                          type="text"
+                          autoComplete="family-name"
+                          value={lastName}
+                          onChange={(e) => setLastName(e.target.value)}
+                          aria-invalid={Boolean(fieldErrors.lastName)}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4eb849] focus:border-[#4eb849]"
+                        />
+                        {fieldErrors.lastName && (
+                          <p role="alert" className="text-[11px] text-red-600">
+                            {fieldErrors.lastName}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="reg-email"
+                          className="block text-xs font-medium text-slate-700"
+                        >
+                          Work email <span className="text-red-500">*</span>
+                        </label>
                         <input
                           id="reg-email"
                           type="email"
                           autoComplete="email"
                           value={regEmail}
                           onChange={(e) => setRegEmail(e.target.value)}
-                          placeholder="assets@organization.co.bw"
                           aria-invalid={Boolean(fieldErrors.regEmail)}
-                          className="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4eb849]"
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4eb849] focus:border-[#4eb849]"
                         />
+                        {fieldErrors.regEmail && (
+                          <p role="alert" className="text-[11px] text-red-600">
+                            {fieldErrors.regEmail}
+                          </p>
+                        )}
                       </div>
-                      {fieldErrors.regEmail && (
-                        <p role="alert" className="mt-1 text-[11px] text-red-600">
-                          {fieldErrors.regEmail}
-                        </p>
-                      )}
-                    </div>
 
-                    <div>
-                      <label
-                        htmlFor="reg-password"
-                        className="block text-xs font-semibold text-slate-700 mb-1"
-                      >
-                        Password
-                      </label>
-                      <div className="relative">
-                        <Lock
-                          className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                          aria-hidden="true"
-                        />
-                        <input
-                          id="reg-password"
-                          type={showRegPassword ? 'text' : 'password'}
-                          autoComplete="new-password"
-                          value={regPassword}
-                          onChange={(e) => setRegPassword(e.target.value)}
-                          placeholder={`Minimum ${securitySettings.minPasswordLength} characters`}
-                          aria-invalid={Boolean(fieldErrors.regPassword)}
-                          className="w-full pl-8 pr-9 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4eb849]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowRegPassword((prev) => !prev)}
-                          aria-label={showRegPassword ? 'Hide password' : 'Show password'}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-[#4eb849] cursor-pointer"
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="reg-phone"
+                          className="block text-xs font-medium text-slate-700"
                         >
-                          {showRegPassword ? (
-                            <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                          ) : (
-                            <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                          )}
-                        </button>
+                          Phone
+                        </label>
+                        <input
+                          id="reg-phone"
+                          type="tel"
+                          autoComplete="tel"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4eb849] focus:border-[#4eb849]"
+                        />
                       </div>
 
-                      {/* Password Strength Meter */}
-                      <div className="mt-1.5 space-y-1">
-                        <div className="grid grid-cols-4 gap-1" aria-hidden="true">
-                          {[1, 2, 3, 4].map((seg) => (
-                            <div
-                              key={seg}
-                              className={`h-1.5 rounded-full transition-colors ${
-                                regStrength.score >= seg
-                                  ? regStrength.barClass
-                                  : 'bg-slate-200'
-                              }`}
-                            />
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="reg-org"
+                          className="block text-xs font-medium text-slate-700"
+                        >
+                          Organization name <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          id="reg-org"
+                          type="text"
+                          autoComplete="organization"
+                          value={orgName}
+                          onChange={(e) => setOrgName(e.target.value)}
+                          aria-invalid={Boolean(fieldErrors.orgName)}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4eb849] focus:border-[#4eb849]"
+                        />
+                        {fieldErrors.orgName && (
+                          <p role="alert" className="text-[11px] text-red-600">
+                            {fieldErrors.orgName}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="reg-address"
+                          className="block text-xs font-medium text-slate-700"
+                        >
+                          Address
+                        </label>
+                        <input
+                          id="reg-address"
+                          type="text"
+                          autoComplete="street-address"
+                          value={address}
+                          onChange={(e) => setAddress(e.target.value)}
+                          className="w-full h-9 px-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4eb849] focus:border-[#4eb849]"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="reg-company-size"
+                          className="block text-xs font-medium text-slate-700"
+                        >
+                          Company size <span className="text-red-500">*</span>
+                        </label>
+                        <select
+                          id="reg-company-size"
+                          value={companySize}
+                          onChange={(e) => setCompanySize(e.target.value)}
+                          aria-invalid={Boolean(fieldErrors.companySize)}
+                          className="w-full h-9 px-2.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4eb849] focus:border-[#4eb849]"
+                        >
+                          {COMPANY_SIZES.map((size) => (
+                            <option key={size} value={size}>
+                              {size} employees
+                            </option>
                           ))}
-                        </div>
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className={`font-semibold ${regStrength.textClass}`}>
-                            Strength: {regStrength.label}
-                          </span>
-                          <span className="text-slate-400">
-                            {securitySettings.minPasswordLength}+ chars, A-z, 0-9, symbol
-                          </span>
-                        </div>
+                        </select>
+                        {fieldErrors.companySize && (
+                          <p role="alert" className="text-[11px] text-red-600">
+                            {fieldErrors.companySize}
+                          </p>
+                        )}
                       </div>
 
-                      {fieldErrors.regPassword && (
-                        <p role="alert" className="mt-1 text-[11px] text-red-600">
-                          {fieldErrors.regPassword}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Interactive Subscription Plan Cards (commented out to keep signup form compact)
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-                          <Sparkles className="w-3.5 h-3.5 text-[#4eb849]" aria-hidden="true" />
-                          Select Subscription Plan
-                        </span>
-                        <span className="text-[11px] text-slate-400">Upgrade anytime</span>
-                      </div>
-
-                      <div className="space-y-2" role="radiogroup" aria-label="Subscription plans">
-                        {PLAN_ORDER.map((planKey) => {
-                          const plan = SUBSCRIPTION_PLANS[planKey];
-                          const selected = selectedPlanId === plan.id;
-                          return (
-                            <button
-                              key={plan.id}
-                              type="button"
-                              role="radio"
-                              aria-checked={selected}
-                              onClick={() => setSelectedPlanId(plan.id)}
-                              className={`w-full text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
-                                selected
-                                  ? 'bg-[#eaf7eb] border-[#4eb849] ring-1 ring-[#4eb849]'
-                                  : 'bg-white border-slate-200 hover:border-slate-300'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <span
-                                    className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
-                                      selected
-                                        ? 'border-[#4eb849] bg-[#4eb849] text-white'
-                                        : 'border-slate-300'
-                                    }`}
-                                  >
-                                    {selected && <Check className="w-2.5 h-2.5" aria-hidden="true" />}
-                                  </span>
-                                  <span className="text-xs font-bold text-slate-900 truncate">
-                                    {plan.name}
-                                  </span>
-                                  {plan.badge && (
-                                    <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#4eb849] text-white">
-                                      {plan.badge}
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="text-xs font-bold text-[#3da639] shrink-0">
-                                  {plan.priceLabel}{' '}
-                                  <span className="text-[10px] font-normal text-slate-500">
-                                    {plan.billingCycle}
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="mt-1 pl-6 text-[11px] text-slate-600 flex flex-wrap gap-x-2 gap-y-0.5">
-                                <span>
-                                  {plan.maxAssets === null ? 'Unlimited' : plan.maxAssets} assets
-                                </span>
-                                <span>•</span>
-                                <span>
-                                  {plan.maxGateways === null ? 'Unlimited' : plan.maxGateways} gateways
-                                </span>
-                                <span>•</span>
-                                <span>{plan.retentionDays}d retention</span>
-                              </div>
-                              <div className="mt-1 pl-6 text-[10px] text-slate-500 truncate">
-                                {plan.features.slice(0, 3).join(' · ')}
-                              </div>
-                            </button>
-                          );
-                        })}
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="reg-industry"
+                          className="block text-xs font-medium text-slate-700"
+                        >
+                          Industry
+                        </label>
+                        <select
+                          id="reg-industry"
+                          value={industry}
+                          onChange={(e) => setIndustry(e.target.value)}
+                          className="w-full h-9 px-2.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4eb849] focus:border-[#4eb849]"
+                        >
+                          <option value="">Select industry</option>
+                          {INDUSTRIES.map((ind) => (
+                            <option key={ind} value={ind}>
+                              {ind}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     </div>
-                    */}
 
                     <div>
-                      <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">
+                      <label className="flex items-center gap-2 text-xs text-slate-500 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={acceptedTerms}
                           onChange={(e) => setAcceptedTerms(e.target.checked)}
-                          className="mt-0.5 rounded border-slate-300 text-[#4eb849] focus:ring-[#4eb849]"
+                          className="h-4 w-4 rounded border-slate-300 text-[#4eb849] focus:ring-[#4eb849]"
                         />
-                        <span>
-                          I agree to the{' '}
-                          <span className="font-semibold text-[#3da639]">
-                            Terms of Service
-                          </span>{' '}
-                          and{' '}
-                          <span className="font-semibold text-[#3da639]">
-                            Data Security Policy
-                          </span>
-                          .
-                        </span>
+                        <span>I agree to the terms and conditions</span>
                       </label>
                       {fieldErrors.acceptedTerms && (
                         <p role="alert" className="mt-1 text-[11px] text-red-600">
@@ -1185,20 +1247,20 @@ export const AuthView: React.FC<AuthViewProps> = ({
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="w-full py-2.5 px-4 rounded-xl bg-[#4eb849] hover:bg-[#3da639] disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer"
+                      className="w-full h-10 px-4 rounded-lg bg-[#5cb83b] hover:bg-[#4ea330] disabled:opacity-60 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
                     >
-                      {submitting ? 'Creating Account...' : 'Create Account'}
+                      {submitting ? 'Creating account...' : 'Create account'}
                     </button>
                   </form>
 
-                  <p className="text-center text-xs text-slate-500 pt-2">
+                  <p className="text-center text-xs text-slate-500 pt-1">
                     Already have an account?{' '}
                     <button
                       type="button"
                       onClick={() => switchMode('login')}
-                      className="font-semibold text-[#3da639] hover:text-[#2e852b] hover:underline cursor-pointer"
+                      className="font-medium text-[#5cb83b] hover:text-[#4ea330] hover:underline cursor-pointer"
                     >
-                      Sign In
+                      Sign in
                     </button>
                   </p>
                 </div>

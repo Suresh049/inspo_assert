@@ -45,6 +45,7 @@ export interface AuthUser {
 
 export interface AuthSession {
   token: string;
+  refreshToken?: string;
   sessionId?: string;
   user: AuthUser;
   issuedAt: number;
@@ -55,6 +56,29 @@ export interface AuthSession {
   tenant?: TenantOrganization;
   features?: OrganizationFeatureConfig[];
   mfaChallengeToken?: string;
+}
+
+export interface PasswordPolicyConfig {
+  minLength: number;
+  maxLength: number;
+  requireUppercase: boolean;
+  requireLowercase: boolean;
+  requireNumbers: boolean;
+  requireSpecialChars: boolean;
+  preventSequentialChars: boolean;
+  preventRepeatedChars: boolean;
+}
+
+export interface LoginHistoryRecord {
+  id: number;
+  userId?: number;
+  orgId?: string;
+  email: string;
+  eventType: string;
+  ipAddress?: string;
+  userAgent?: string;
+  failureReason?: string;
+  createdAt: string;
 }
 
 export interface SecuritySettings {
@@ -75,10 +99,16 @@ export interface DemoAccountInfo {
 
 export interface RegisterAccountInput {
   orgName: string;
-  fullName: string;
+  firstName?: string;
+  lastName?: string;
+  fullName?: string;
   email: string;
-  password: string;
-  planId: SubscriptionPlanId;
+  phone?: string;
+  address?: string;
+  companySize?: string;
+  industry?: string;
+  password?: string;
+  planId?: SubscriptionPlanId;
 }
 
 export interface UpdateProfileInput {

@@ -18,10 +18,12 @@ import type {
   TenantOrganization,
   UserSessionRecord,
 } from './types';
+import type { LoginHistoryRecord, PasswordPolicyConfig } from './auth/authTypes';
 
 const API_BASE = '/api';
 const SESSION_STORAGE_KEY = 'stanbic_auth_session_v1';
 const ACTIVE_TENANT_STORAGE_KEY = 'stanbic_active_tenant_v1';
+const TOKEN_REFRESH_BUFFER_MS = 60_000;
 
 export const BACKEND_UNREACHABLE_MESSAGE =
   'Backend API unreachable (port 8085). Start the Spring Boot backend or check database connection.';
@@ -30,12 +32,15 @@ export const AUTH_UNAUTHORIZED_EVENT = 'stanbic-auth-unauthorized';
 
 interface StoredAuthHeaderState {
   token: string | null;
+  refreshToken: string | null;
+  expiresAt: number | null;
   orgId: string | null;
+  authMode: string | null;
 }
 
 function readStoredAuthHeaders(): StoredAuthHeaderState {
   if (typeof window === 'undefined') {
-    return { token: null, orgId: null };
+    return { token: null, refreshToken: null, expiresAt: null, orgId: null, authMode: null };
   }
   try {
     const rawSession =
@@ -46,25 +51,117 @@ function readStoredAuthHeaders(): StoredAuthHeaderState {
       window.localStorage.getItem(ACTIVE_TENANT_STORAGE_KEY);
 
     if (!rawSession) {
-      return { token: null, orgId: activeTenantOverride || null };
+      return {
+        token: null,
+        refreshToken: null,
+        expiresAt: null,
+        orgId: activeTenantOverride || null,
+        authMode: null,
+      };
     }
 
     const parsed = JSON.parse(rawSession) as {
       token?: string;
+      refreshToken?: string;
+      expiresAt?: number;
+      authMode?: string;
       user?: { orgId?: string };
       tenant?: { orgId?: string };
     };
     const token = typeof parsed?.token === 'string' && parsed.token ? parsed.token : null;
+    const refreshToken =
+      typeof parsed?.refreshToken === 'string' && parsed.refreshToken ? parsed.refreshToken : null;
+    const expiresAt = typeof parsed?.expiresAt === 'number' ? parsed.expiresAt : null;
+    const authMode = typeof parsed?.authMode === 'string' ? parsed.authMode : null;
     const orgId =
       activeTenantOverride ||
       parsed?.user?.orgId ||
       parsed?.tenant?.orgId ||
       null;
 
-    return { token, orgId };
+    return { token, refreshToken, expiresAt, orgId, authMode };
   } catch {
-    return { token: null, orgId: null };
+    return { token: null, refreshToken: null, expiresAt: null, orgId: null, authMode: null };
   }
+}
+
+function updateStoredSessionTokens(payload: {
+  token?: string;
+  refreshToken?: string;
+  expiresAt?: number | string;
+}): void {
+  if (typeof window === 'undefined' || !payload.token) return;
+  const updateInStorage = (storage: Storage) => {
+    const raw = storage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return false;
+    try {
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      parsed.token = payload.token;
+      if (payload.refreshToken) {
+        parsed.refreshToken = payload.refreshToken;
+      }
+      if (typeof payload.expiresAt === 'number') {
+        parsed.expiresAt = payload.expiresAt;
+      } else if (typeof payload.expiresAt === 'string') {
+        const ms = Date.parse(payload.expiresAt);
+        if (!Number.isNaN(ms)) parsed.expiresAt = ms;
+      }
+      storage.setItem(SESSION_STORAGE_KEY, JSON.stringify(parsed));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  if (!updateInStorage(window.sessionStorage)) {
+    updateInStorage(window.localStorage);
+  }
+}
+
+let refreshInFlight: Promise<string | null> | null = null;
+
+export async function refreshAccessToken(): Promise<string | null> {
+  if (refreshInFlight) {
+    return refreshInFlight;
+  }
+
+  refreshInFlight = (async () => {
+    const { refreshToken, authMode } = readStoredAuthHeaders();
+    if (!refreshToken || authMode === 'offline-demo') {
+      return null;
+    }
+    try {
+      const res = await fetch(`${API_BASE}/auth/token/refresh`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Client-Platform': 'WEB',
+          'Cache-Control': 'no-store',
+          Pragma: 'no-cache',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({ refreshToken }),
+      });
+      if (!res.ok) {
+        return null;
+      }
+      const data = (await res.json()) as {
+        token?: string;
+        refreshToken?: string;
+        expiresAt?: number | string;
+      };
+      if (!data.token) {
+        return null;
+      }
+      updateStoredSessionTokens(data);
+      return data.token;
+    } catch {
+      return null;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+
+  return refreshInFlight;
 }
 
 function looksLikeProxyFailure(status: number, bodyText: string): boolean {
@@ -119,22 +216,52 @@ function extractErrorMessage(status: number, bodyText: string): string {
 const PUBLIC_AUTH_PATHS = [
   '/auth/login',
   '/auth/register',
+  '/auth/refresh',
+  '/auth/token/refresh',
   '/auth/verify-otp',
   '/auth/forgot-password',
   '/auth/reset-password',
+  '/auth/verify-reset-token',
+  '/auth/password-policy',
   '/auth/activate',
   '/auth/resend-activation',
   '/auth/health',
 ];
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
+async function request<T>(path: string, options?: RequestInit, hasRetried = false): Promise<T> {
   const headers = new Headers(options?.headers);
   if (!headers.has('Content-Type') && !(options?.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
   }
+  if (!headers.has('X-Client-Platform')) {
+    headers.set('X-Client-Platform', 'WEB');
+  }
+  if (!headers.has('Cache-Control')) {
+    headers.set('Cache-Control', 'no-store');
+  }
+  if (!headers.has('Pragma')) {
+    headers.set('Pragma', 'no-cache');
+  }
+  if (!headers.has('X-Requested-With')) {
+    headers.set('X-Requested-With', 'XMLHttpRequest');
+  }
 
-  const { token, orgId } = readStoredAuthHeaders();
+  let { token, refreshToken, expiresAt, orgId, authMode } = readStoredAuthHeaders();
   const isPublicPath = PUBLIC_AUTH_PATHS.some((p) => path.startsWith(p));
+
+  if (
+    !isPublicPath &&
+    authMode === 'backend' &&
+    token &&
+    refreshToken &&
+    expiresAt !== null &&
+    expiresAt - Date.now() <= TOKEN_REFRESH_BUFFER_MS
+  ) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) {
+      token = refreshed;
+    }
+  }
 
   if (!isPublicPath && !token) {
     if (typeof window !== 'undefined') {
@@ -162,6 +289,15 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     });
   } catch {
     throw new Error(BACKEND_UNREACHABLE_MESSAGE);
+  }
+
+  if (res.status === 401 && !isPublicPath && !hasRetried && refreshToken && authMode === 'backend') {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) {
+      const retryHeaders = new Headers(options?.headers);
+      retryHeaders.set('Authorization', `Bearer ${refreshed}`);
+      return request<T>(path, { ...options, headers: retryHeaders }, true);
+    }
   }
 
   const rawText = await res.text();
@@ -352,6 +488,8 @@ export const api = {
     request<void>(`/security/sessions/${encodeURIComponent(sessionId)}`, {
       method: 'DELETE',
     }),
+  getLoginHistory: () => request<LoginHistoryRecord[]>('/security/login-history'),
+  getPasswordPolicy: () => request<PasswordPolicyConfig>('/auth/password-policy'),
   getRetentionPolicy: () => request<RetentionPolicyRecord>('/security/retention'),
   updateRetentionPolicy: (policy: { telemetryDays: number; auditDays: number }) =>
     request<RetentionPolicyRecord>('/security/retention', {

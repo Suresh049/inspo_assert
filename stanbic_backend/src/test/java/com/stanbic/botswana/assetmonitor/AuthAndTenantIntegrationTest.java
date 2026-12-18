@@ -10,11 +10,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -147,5 +147,100 @@ class AuthAndTenantIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].email").value("naledi@kalaharimining.co.bw"));
+    }
+
+    @Test
+    void securityHeadersRateLimitsPasswordPolicyAndTemplatesWork() throws Exception {
+        mockMvc.perform(get("/api/auth/password-policy"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Frame-Options", "DENY"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().exists("X-RateLimit-Limit"))
+                .andExpect(header().exists("X-RateLimit-Remaining"))
+                .andExpect(jsonPath("$.minLength").value(8))
+                .andExpect(jsonPath("$.requireSpecialChars").value(true));
+
+        String weakRegister = """
+                {
+                  "orgName": "Weak Pass Co",
+                  "fullName": "Test User",
+                  "email": "weak@test.co.bw",
+                  "password": "password",
+                  "planId": "TRIAL"
+                }
+                """;
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(weakRegister))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void refreshTokenRotationAndLogoutBlacklistWork() throws Exception {
+        String loginBody = """
+                {
+                  "email": "admin@stanbic.co.bw",
+                  "password": "Stanbic@2026",
+                  "rememberMe": false
+                }
+                """;
+
+        MvcResult loginRes = mockMvc.perform(post("/api/auth/login")
+                        .header("X-Client-Platform", "WEB")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token", not(emptyOrNullString())))
+                .andExpect(jsonPath("$.refreshToken", not(emptyOrNullString())))
+                .andReturn();
+
+        JsonNode loginJson = objectMapper.readTree(loginRes.getResponse().getContentAsString());
+        String accessToken = loginJson.get("token").asText();
+        String refreshToken = loginJson.get("refreshToken").asText();
+
+        // Admin can view seeded HTML email templates and login history
+        mockMvc.perform(get("/api/security/email-templates")
+                        .header("Authorization", "Bearer " + accessToken)
+                        .header("X-Client-Platform", "WEB"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].templateName", hasItems(
+                        "welcome-and-verification-email",
+                        "password-reset-email",
+                        "mfa-otp-email"
+                )));
+
+        mockMvc.perform(get("/api/security/login-history")
+                        .header("Authorization", "Bearer " + accessToken)
+                        .header("X-Client-Platform", "WEB"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].eventType").value("LOGIN_SUCCESS"));
+
+        // Refresh token rotates and issues new tokens
+        MvcResult refreshRes = mockMvc.perform(post("/api/auth/token/refresh")
+                        .header("X-Client-Platform", "WEB")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token", not(emptyOrNullString())))
+                .andExpect(jsonPath("$.refreshToken", not(emptyOrNullString())))
+                .andReturn();
+
+        String newAccessToken = objectMapper.readTree(refreshRes.getResponse().getContentAsString())
+                .get("token").asText();
+
+        // Old refresh token cannot be reused after rotation
+        mockMvc.perform(post("/api/auth/token/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
+                .andExpect(status().isUnauthorized());
+
+        // Logout blacklists the active access token
+        mockMvc.perform(post("/api/auth/logout")
+                        .header("Authorization", "Bearer " + newAccessToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/dashboard/summary")
+                        .header("Authorization", "Bearer " + newAccessToken))
+                .andExpect(status().isUnauthorized());
     }
 }

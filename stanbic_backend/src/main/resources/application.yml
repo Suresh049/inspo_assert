@@ -26,11 +26,40 @@ app:
     audit-days: 2555
   jwt:
     secret: ${JWT_SECRET:U3RhbmJpY0JvdHN3YW5hTGl2ZUFzc2V0TW9uaXRvckpXVFNlY3JldEtleTIwMjYhISE=}
-    expiration-minutes: 600
-    remember-me-days: 4
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:600}
+    remember-me-days: ${JWT_REMEMBER_ME_DAYS:4}
+    refresh-token:
+      expiration-days: ${JWT_REFRESH_TOKEN_EXPIRATION_DAYS:7}
+  auth:
+    password-reset:
+      expiration-hours: ${PASSWORD_RESET_EXPIRATION_HOURS:1}
+      max-attempts: ${PASSWORD_RESET_MAX_ATTEMPTS:3}
+      window-minutes: ${PASSWORD_RESET_WINDOW_MINUTES:15}
+    password:
+      history:
+        limit: ${PASSWORD_HISTORY_LIMIT:3}
+      min-length: ${PASSWORD_MIN_LENGTH:8}
+      max-length: ${PASSWORD_MAX_LENGTH:128}
+      require-uppercase: ${PASSWORD_REQUIRE_UPPERCASE:true}
+      require-lowercase: ${PASSWORD_REQUIRE_LOWERCASE:true}
+      require-numbers: ${PASSWORD_REQUIRE_NUMBERS:true}
+      require-special-chars: ${PASSWORD_REQUIRE_SPECIAL_CHARS:true}
+      prevent-sequential-chars: ${PASSWORD_PREVENT_SEQUENTIAL:false}
+      prevent-repeated-chars: ${PASSWORD_PREVENT_REPEATED:false}
   security:
-    max-failed-attempts: 5
-    lockout-seconds: 60
+    max-failed-attempts: ${MAX_FAILED_LOGIN_ATTEMPTS:5}
+    lockout-seconds: ${ACCOUNT_LOCKOUT_SECONDS:60}
+    progressive-lockout: ${PROGRESSIVE_LOCKOUT_ENABLED:true}
+    rate-limit:
+      global:
+        requests-per-minute: ${RATE_LIMIT_GLOBAL_RPM:1000}
+      tenant:
+        requests-per-minute: ${RATE_LIMIT_TENANT_RPM:120}
+  email:
+    from: ${EMAIL_FROM:noreply@stanbic.co.bw}
+    from-name: ${EMAIL_FROM_NAME:Stanbic Asset Monitor}
+    support-email: ${SUPPORT_EMAIL:assetops@stanbic.co.bw}
+  seed-demo-data: ${SEED_DEMO_DATA:false}
 
 ---
 spring:
@@ -45,6 +74,9 @@ spring:
   h2:
     console:
       enabled: true
+
+app:
+  seed-demo-data: true
 
 spring.mail:
   host: ${SMTP_HOST:}

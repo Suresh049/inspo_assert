@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { api, AUTH_UNAUTHORIZED_EVENT } from '../api';
+import { api, AUTH_UNAUTHORIZED_EVENT, refreshAccessToken } from '../api';
 import type { PageId } from '../navigation';
 import {
   canRoleAccessPage,
@@ -421,6 +421,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     securitySettings.sessionTimeoutMinutes,
     session,
   ]);
+
+  // Background periodic JWT refresh (FuelBee tokenRefreshService pattern)
+  useEffect(() => {
+    if (!isAuthenticated || session?.authMode !== 'backend' || !session.refreshToken) {
+      return;
+    }
+
+    const checkAndRefresh = async () => {
+      const current = loadSession();
+      if (!current || !current.refreshToken) return;
+      if (current.expiresAt - Date.now() <= 60_000) {
+        const refreshed = await refreshAccessToken();
+        if (refreshed) {
+          const updated = loadSession();
+          if (updated) setSession(updated);
+        } else {
+          logout();
+        }
+      }
+    };
+
+    const intervalId = window.setInterval(() => {
+      void checkAndRefresh();
+    }, 60_000);
+
+    return () => window.clearInterval(intervalId);
+  }, [isAuthenticated, logout, session?.authMode, session?.refreshToken]);
 
   // Clear expired/revoked backend session when api.ts receives HTTP 401
   useEffect(() => {
